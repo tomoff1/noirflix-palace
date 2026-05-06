@@ -55,6 +55,32 @@ function Admin() {
     );
   }
 
+  const [uploading, setUploading] = useState(false);
+
+  const uploadFile = async (file: File, bucket: "videos" | "posters") => {
+    const ext = file.name.split(".").pop();
+    const path = `${crypto.randomUUID()}.${ext}`;
+    const { error } = await supabase.storage.from(bucket).upload(path, file);
+    if (error) throw error;
+    return supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl;
+  };
+
+  const handleVideoFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]; if (!file) return;
+    setUploading(true);
+    try { const url = await uploadFile(file, "videos"); setForm((f) => ({ ...f, video_url: url })); toast.success("Vidéo uploadée"); }
+    catch (err: any) { toast.error(err.message); }
+    finally { setUploading(false); }
+  };
+
+  const handlePosterFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]; if (!file) return;
+    setUploading(true);
+    try { const url = await uploadFile(file, "posters"); setForm((f) => ({ ...f, poster_url: url })); toast.success("Poster uploadé"); }
+    catch (err: any) { toast.error(err.message); }
+    finally { setUploading(false); }
+  };
+
   const addMovie = async (e: React.FormEvent) => {
     e.preventDefault();
     const { error } = await supabase.from("movies").insert({
@@ -110,9 +136,18 @@ function Admin() {
               </Select>
             </div>
             <div className="md:col-span-2"><Label>Description</Label><Textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></div>
-            <div><Label>URL Poster (2:3)</Label><Input value={form.poster_url} onChange={(e) => setForm({ ...form, poster_url: e.target.value })} /></div>
+            <div>
+              <Label>Poster (2:3)</Label>
+              <Input value={form.poster_url} onChange={(e) => setForm({ ...form, poster_url: e.target.value })} placeholder="URL ou upload" />
+              <Input type="file" accept="image/*" onChange={handlePosterFile} disabled={uploading} className="mt-2" />
+            </div>
             <div><Label>URL Backdrop (16:9)</Label><Input value={form.backdrop_url} onChange={(e) => setForm({ ...form, backdrop_url: e.target.value })} /></div>
-            <div className="md:col-span-2"><Label>URL Vidéo (mp4) *</Label><Input required value={form.video_url} onChange={(e) => setForm({ ...form, video_url: e.target.value })} /></div>
+            <div className="md:col-span-2">
+              <Label>Vidéo (mp4) *</Label>
+              <Input required value={form.video_url} onChange={(e) => setForm({ ...form, video_url: e.target.value })} placeholder="URL ou upload" />
+              <Input type="file" accept="video/*" onChange={handleVideoFile} disabled={uploading} className="mt-2" />
+              {uploading && <p className="text-xs text-muted-foreground mt-1">Upload en cours...</p>}
+            </div>
             <div><Label>Durée (min)</Label><Input type="number" value={form.duration_minutes} onChange={(e) => setForm({ ...form, duration_minutes: e.target.value })} /></div>
             <div><Label>Année</Label><Input type="number" value={form.release_year} onChange={(e) => setForm({ ...form, release_year: e.target.value })} /></div>
             <label className="flex items-center gap-2 md:col-span-2"><input type="checkbox" checked={form.featured} onChange={(e) => setForm({ ...form, featured: e.target.checked })} /> En vedette (Hero)</label>
