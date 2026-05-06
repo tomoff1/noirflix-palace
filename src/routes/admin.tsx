@@ -35,7 +35,7 @@ function Admin() {
 
   useEffect(() => {
     if (loading) return;
-    if (!user) return navigate({ to: "/auth" });
+    if (!user) { navigate({ to: "/auth" }); return; }
     if (!isAdmin) return;
     reload();
   }, [user, isAdmin, loading]);
