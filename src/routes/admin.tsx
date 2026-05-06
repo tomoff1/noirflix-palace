@@ -81,6 +81,14 @@ function Admin() {
     finally { setUploading(false); }
   };
 
+  const handleBackdropFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]; if (!file) return;
+    setUploading(true);
+    try { const url = await uploadFile(file, "posters"); setForm((f) => ({ ...f, backdrop_url: url })); toast.success("Image uploadée"); }
+    catch (err: any) { toast.error(err.message); }
+    finally { setUploading(false); }
+  };
+
   const addMovie = async (e: React.FormEvent) => {
     e.preventDefault();
     const { error } = await supabase.from("movies").insert({
