@@ -1,0 +1,149 @@
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import { Navbar } from "@/components/Navbar";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Card } from "@/components/ui/card";
+import { Trash2, Shield } from "lucide-react";
+import { toast } from "sonner";
+
+export const Route = createFileRoute("/admin")({
+  component: Admin,
+});
+
+function Admin() {
+  const { user, isAdmin, loading } = useAuth();
+  const navigate = useNavigate();
+  const [cats, setCats] = useState<any[]>([]);
+  const [movies, setMovies] = useState<any[]>([]);
+  const [form, setForm] = useState({
+    title: "", description: "", poster_url: "", backdrop_url: "", video_url: "",
+    duration_minutes: "", release_year: "", category_id: "", featured: false,
+  });
+  const [makeAdminEmail, setMakeAdminEmail] = useState("");
+
+  const reload = async () => {
+    const { data: c } = await supabase.from("categories").select("*").order("name");
+    const { data: m } = await supabase.from("movies").select("*, categories(name)").order("created_at", { ascending: false });
+    setCats(c ?? []); setMovies(m ?? []);
+  };
+
+  useEffect(() => {
+    if (loading) return;
+    if (!user) return navigate({ to: "/auth" });
+    if (!isAdmin) return;
+    reload();
+  }, [user, isAdmin, loading]);
+
+  if (loading) return null;
+  if (!isAdmin) {
+    return (
+      <div className="min-h-screen">
+        <Navbar />
+        <div className="pt-32 px-6 text-center">
+          <Shield className="h-12 w-12 text-primary mx-auto mb-4" />
+          <h1 className="text-2xl font-bold mb-2">Accès admin requis</h1>
+          <p className="text-muted-foreground mb-6">Pour vous attribuer le rôle admin, utilisez le formulaire ci-dessous depuis un compte déjà admin, ou demandez à un admin existant.</p>
+          <p className="text-xs text-muted-foreground">Pour le tout premier admin, ajoutez votre user_id manuellement via la base de données.</p>
+        </div>
+      </div>
+    );
+  }
+
+  const addMovie = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const { error } = await supabase.from("movies").insert({
+      title: form.title,
+      description: form.description || null,
+      poster_url: form.poster_url || null,
+      backdrop_url: form.backdrop_url || null,
+      video_url: form.video_url,
+      duration_minutes: form.duration_minutes ? parseInt(form.duration_minutes) : null,
+      release_year: form.release_year ? parseInt(form.release_year) : null,
+      category_id: form.category_id || null,
+      featured: form.featured,
+    });
+    if (error) return toast.error(error.message);
+    toast.success("Film ajouté");
+    setForm({ title: "", description: "", poster_url: "", backdrop_url: "", video_url: "", duration_minutes: "", release_year: "", category_id: "", featured: false });
+    reload();
+  };
+
+  const deleteMovie = async (id: string) => {
+    if (!confirm("Supprimer ce film ?")) return;
+    const { error } = await supabase.from("movies").delete().eq("id", id);
+    if (error) return toast.error(error.message);
+    toast.success("Supprimé"); reload();
+  };
+
+  const grantAdmin = async () => {
+    if (!makeAdminEmail) return;
+    const { data: profile } = await supabase.from("profiles").select("id").ilike("display_name", makeAdminEmail).maybeSingle();
+    if (!profile) return toast.error("Utilisateur introuvable (cherche par display_name)");
+    const { error } = await supabase.from("user_roles").insert({ user_id: profile.id, role: "admin" });
+    if (error) return toast.error(error.message);
+    toast.success("Admin attribué"); setMakeAdminEmail("");
+  };
+
+  return (
+    <div className="min-h-screen pb-20">
+      <Navbar />
+      <div className="pt-24 px-4 md:px-12 max-w-6xl mx-auto">
+        <h1 className="text-display text-4xl md:text-5xl mb-8 flex items-center gap-3">
+          <Shield className="h-8 w-8 text-primary" /> Espace Admin
+        </h1>
+
+        <Card className="p-6 mb-8 gradient-card">
+          <h2 className="text-2xl text-display mb-4">Ajouter un film</h2>
+          <form onSubmit={addMovie} className="grid md:grid-cols-2 gap-4">
+            <div><Label>Titre *</Label><Input required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></div>
+            <div>
+              <Label>Catégorie</Label>
+              <Select value={form.category_id} onValueChange={(v) => setForm({ ...form, category_id: v })}>
+                <SelectTrigger><SelectValue placeholder="Choisir..." /></SelectTrigger>
+                <SelectContent>{cats.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+            <div className="md:col-span-2"><Label>Description</Label><Textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></div>
+            <div><Label>URL Poster (2:3)</Label><Input value={form.poster_url} onChange={(e) => setForm({ ...form, poster_url: e.target.value })} /></div>
+            <div><Label>URL Backdrop (16:9)</Label><Input value={form.backdrop_url} onChange={(e) => setForm({ ...form, backdrop_url: e.target.value })} /></div>
+            <div className="md:col-span-2"><Label>URL Vidéo (mp4) *</Label><Input required value={form.video_url} onChange={(e) => setForm({ ...form, video_url: e.target.value })} /></div>
+            <div><Label>Durée (min)</Label><Input type="number" value={form.duration_minutes} onChange={(e) => setForm({ ...form, duration_minutes: e.target.value })} /></div>
+            <div><Label>Année</Label><Input type="number" value={form.release_year} onChange={(e) => setForm({ ...form, release_year: e.target.value })} /></div>
+            <label className="flex items-center gap-2 md:col-span-2"><input type="checkbox" checked={form.featured} onChange={(e) => setForm({ ...form, featured: e.target.checked })} /> En vedette (Hero)</label>
+            <Button type="submit" className="md:col-span-2 shadow-red">Ajouter le film</Button>
+          </form>
+        </Card>
+
+        <Card className="p-6 mb-8 gradient-card">
+          <h2 className="text-2xl text-display mb-4">Promouvoir un utilisateur en admin</h2>
+          <div className="flex gap-2">
+            <Input placeholder="display_name de l'utilisateur" value={makeAdminEmail} onChange={(e) => setMakeAdminEmail(e.target.value)} />
+            <Button onClick={grantAdmin}>Attribuer admin</Button>
+          </div>
+        </Card>
+
+        <Card className="p-6 gradient-card">
+          <h2 className="text-2xl text-display mb-4">Catalogue ({movies.length})</h2>
+          <div className="space-y-2">
+            {movies.map((m) => (
+              <div key={m.id} className="flex items-center gap-3 p-3 bg-secondary/50 rounded-md">
+                {m.poster_url && <img src={m.poster_url} className="h-14 w-10 object-cover rounded" alt="" />}
+                <div className="flex-1 min-w-0">
+                  <div className="font-semibold truncate">{m.title}</div>
+                  <div className="text-xs text-muted-foreground">{m.categories?.name} · {m.release_year}</div>
+                </div>
+                <Button size="icon" variant="ghost" onClick={() => deleteMovie(m.id)}><Trash2 className="h-4 w-4 text-primary" /></Button>
+              </div>
+            ))}
+          </div>
+        </Card>
+      </div>
+    </div>
+  );
+}

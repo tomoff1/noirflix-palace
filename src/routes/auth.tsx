@@ -1,0 +1,93 @@
+import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
+import { useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { lovable } from "@/integrations/lovable/index";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { toast } from "sonner";
+import { Film } from "lucide-react";
+
+export const Route = createFileRoute("/auth")({
+  component: AuthPage,
+});
+
+function AuthPage() {
+  const navigate = useNavigate();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [name, setName] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const signIn = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    setLoading(false);
+    if (error) return toast.error(error.message);
+    toast.success("Connecté !");
+    navigate({ to: "/" });
+  };
+
+  const signUp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    const { error } = await supabase.auth.signUp({
+      email, password,
+      options: {
+        emailRedirectTo: `${window.location.origin}/`,
+        data: { display_name: name },
+      },
+    });
+    setLoading(false);
+    if (error) return toast.error(error.message);
+    toast.success("Compte créé ! Vous êtes connecté.");
+    navigate({ to: "/" });
+  };
+
+  const google = async () => {
+    const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin });
+    if (result.error) return toast.error("Erreur Google");
+    if (result.redirected) return;
+    navigate({ to: "/" });
+  };
+
+  return (
+    <div className="min-h-screen relative flex items-center justify-center px-4">
+      <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=1920')] bg-cover bg-center opacity-20" />
+      <div className="absolute inset-0 bg-gradient-to-b from-background/90 to-background" />
+      <div className="relative w-full max-w-md gradient-card p-8 rounded-lg shadow-card border border-border">
+        <Link to="/" className="flex flex-col items-center mb-6">
+          <Film className="h-10 w-10 text-primary" />
+          <h1 className="text-display text-4xl font-bold mt-2 tracking-wider">
+            <span className="text-primary">RED</span>FLIX
+          </h1>
+        </Link>
+        <Tabs defaultValue="signin">
+          <TabsList className="grid w-full grid-cols-2 mb-6">
+            <TabsTrigger value="signin">Connexion</TabsTrigger>
+            <TabsTrigger value="signup">Inscription</TabsTrigger>
+          </TabsList>
+          <TabsContent value="signin">
+            <form onSubmit={signIn} className="space-y-4">
+              <div><Label>Email</Label><Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
+              <div><Label>Mot de passe</Label><Input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} /></div>
+              <Button type="submit" className="w-full shadow-red" disabled={loading}>Se connecter</Button>
+            </form>
+          </TabsContent>
+          <TabsContent value="signup">
+            <form onSubmit={signUp} className="space-y-4">
+              <div><Label>Nom d'affichage</Label><Input required value={name} onChange={(e) => setName(e.target.value)} /></div>
+              <div><Label>Email</Label><Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
+              <div><Label>Mot de passe</Label><Input type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} /></div>
+              <Button type="submit" className="w-full shadow-red" disabled={loading}>Créer un compte</Button>
+            </form>
+          </TabsContent>
+        </Tabs>
+        <div className="my-6 flex items-center gap-3"><div className="h-px bg-border flex-1" /><span className="text-xs text-muted-foreground">OU</span><div className="h-px bg-border flex-1" /></div>
+        <Button variant="secondary" className="w-full" onClick={google}>Continuer avec Google</Button>
+      </div>
+    </div>
+  );
+}
