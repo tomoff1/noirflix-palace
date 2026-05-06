@@ -81,6 +81,14 @@ function Admin() {
     finally { setUploading(false); }
   };
 
+  const handleBackdropFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]; if (!file) return;
+    setUploading(true);
+    try { const url = await uploadFile(file, "posters"); setForm((f) => ({ ...f, backdrop_url: url })); toast.success("Image uploadée"); }
+    catch (err: any) { toast.error(err.message); }
+    finally { setUploading(false); }
+  };
+
   const addMovie = async (e: React.FormEvent) => {
     e.preventDefault();
     const { error } = await supabase.from("movies").insert({
@@ -141,7 +149,11 @@ function Admin() {
               <Input value={form.poster_url} onChange={(e) => setForm({ ...form, poster_url: e.target.value })} placeholder="URL ou upload" />
               <Input type="file" accept="image/*" onChange={handlePosterFile} disabled={uploading} className="mt-2" />
             </div>
-            <div><Label>URL Backdrop (16:9)</Label><Input value={form.backdrop_url} onChange={(e) => setForm({ ...form, backdrop_url: e.target.value })} /></div>
+            <div>
+              <Label>Image Backdrop (16:9)</Label>
+              <Input value={form.backdrop_url} onChange={(e) => setForm({ ...form, backdrop_url: e.target.value })} placeholder="URL ou upload" />
+              <Input type="file" accept="image/*" onChange={handleBackdropFile} disabled={uploading} className="mt-2" />
+            </div>
             <div className="md:col-span-2">
               <Label>Vidéo (mp4) *</Label>
               <Input required value={form.video_url} onChange={(e) => setForm({ ...form, video_url: e.target.value })} placeholder="URL ou upload" />
