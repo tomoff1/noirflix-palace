@@ -55,6 +55,32 @@ function Admin() {
     );
   }
 
+  const [uploading, setUploading] = useState(false);
+
+  const uploadFile = async (file: File, bucket: "videos" | "posters") => {
+    const ext = file.name.split(".").pop();
+    const path = `${crypto.randomUUID()}.${ext}`;
+    const { error } = await supabase.storage.from(bucket).upload(path, file);
+    if (error) throw error;
+    return supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl;
+  };
+
+  const handleVideoFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]; if (!file) return;
+    setUploading(true);
+    try { const url = await uploadFile(file, "videos"); setForm((f) => ({ ...f, video_url: url })); toast.success("Vidéo uploadée"); }
+    catch (err: any) { toast.error(err.message); }
+    finally { setUploading(false); }
+  };
+
+  const handlePosterFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]; if (!file) return;
+    setUploading(true);
+    try { const url = await uploadFile(file, "posters"); setForm((f) => ({ ...f, poster_url: url })); toast.success("Poster uploadé"); }
+    catch (err: any) { toast.error(err.message); }
+    finally { setUploading(false); }
+  };
+
   const addMovie = async (e: React.FormEvent) => {
     e.preventDefault();
     const { error } = await supabase.from("movies").insert({
