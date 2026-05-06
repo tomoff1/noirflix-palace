@@ -149,7 +149,11 @@ function Admin() {
               <Input value={form.poster_url} onChange={(e) => setForm({ ...form, poster_url: e.target.value })} placeholder="URL ou upload" />
               <Input type="file" accept="image/*" onChange={handlePosterFile} disabled={uploading} className="mt-2" />
             </div>
-            <div><Label>URL Backdrop (16:9)</Label><Input value={form.backdrop_url} onChange={(e) => setForm({ ...form, backdrop_url: e.target.value })} /></div>
+            <div>
+              <Label>Image Backdrop (16:9)</Label>
+              <Input value={form.backdrop_url} onChange={(e) => setForm({ ...form, backdrop_url: e.target.value })} placeholder="URL ou upload" />
+              <Input type="file" accept="image/*" onChange={handleBackdropFile} disabled={uploading} className="mt-2" />
+            </div>
             <div className="md:col-span-2">
               <Label>Vidéo (mp4) *</Label>
               <Input required value={form.video_url} onChange={(e) => setForm({ ...form, video_url: e.target.value })} placeholder="URL ou upload" />
