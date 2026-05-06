@@ -136,9 +136,18 @@ function Admin() {
               </Select>
             </div>
             <div className="md:col-span-2"><Label>Description</Label><Textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></div>
-            <div><Label>URL Poster (2:3)</Label><Input value={form.poster_url} onChange={(e) => setForm({ ...form, poster_url: e.target.value })} /></div>
+            <div>
+              <Label>Poster (2:3)</Label>
+              <Input value={form.poster_url} onChange={(e) => setForm({ ...form, poster_url: e.target.value })} placeholder="URL ou upload" />
+              <Input type="file" accept="image/*" onChange={handlePosterFile} disabled={uploading} className="mt-2" />
+            </div>
             <div><Label>URL Backdrop (16:9)</Label><Input value={form.backdrop_url} onChange={(e) => setForm({ ...form, backdrop_url: e.target.value })} /></div>
-            <div className="md:col-span-2"><Label>URL Vidéo (mp4) *</Label><Input required value={form.video_url} onChange={(e) => setForm({ ...form, video_url: e.target.value })} /></div>
+            <div className="md:col-span-2">
+              <Label>Vidéo (mp4) *</Label>
+              <Input required value={form.video_url} onChange={(e) => setForm({ ...form, video_url: e.target.value })} placeholder="URL ou upload" />
+              <Input type="file" accept="video/*" onChange={handleVideoFile} disabled={uploading} className="mt-2" />
+              {uploading && <p className="text-xs text-muted-foreground mt-1">Upload en cours...</p>}
+            </div>
             <div><Label>Durée (min)</Label><Input type="number" value={form.duration_minutes} onChange={(e) => setForm({ ...form, duration_minutes: e.target.value })} /></div>
             <div><Label>Année</Label><Input type="number" value={form.release_year} onChange={(e) => setForm({ ...form, release_year: e.target.value })} /></div>
             <label className="flex items-center gap-2 md:col-span-2"><input type="checkbox" checked={form.featured} onChange={(e) => setForm({ ...form, featured: e.target.checked })} /> En vedette (Hero)</label>
