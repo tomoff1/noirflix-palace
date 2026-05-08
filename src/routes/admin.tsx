@@ -26,6 +26,8 @@ function Admin() {
     duration_minutes: "", release_year: "", category_id: "", featured: false,
   });
   const [makeAdminEmail, setMakeAdminEmail] = useState("");
+  const [uploading, setUploading] = useState(false);
+  const [progress, setProgress] = useState(0);
 
   const reload = async () => {
     const { data: c } = await supabase.from("categories").select("*").order("name");
@@ -55,9 +57,6 @@ function Admin() {
     );
   }
 
-  const [uploading, setUploading] = useState(false);
-  const [progress, setProgress] = useState(0);
-
   const uploadFile = async (file: File, bucket: "videos" | "posters") => {
     const ext = file.name.split(".").pop();
     const path = `${crypto.randomUUID()}.${ext}`;
@@ -73,6 +72,7 @@ function Admin() {
         retryDelays: [0, 3000, 5000, 10000, 20000],
         headers: {
           authorization: `Bearer ${session.access_token}`,
+          apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
           "x-upsert": "true",
         },
         uploadDataDuringCreation: true,
