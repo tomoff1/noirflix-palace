@@ -26,6 +26,9 @@ function Admin() {
     duration_minutes: "", release_year: "", category_id: "", featured: false,
   });
   const [makeAdminEmail, setMakeAdminEmail] = useState("");
+  const [uploading, setUploading] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [uploadMessage, setUploadMessage] = useState("");
 
   const reload = async () => {
     const { data: c } = await supabase.from("categories").select("*").order("name");
@@ -55,17 +58,16 @@ function Admin() {
     );
   }
 
-  const [uploading, setUploading] = useState(false);
-  const [progress, setProgress] = useState(0);
-
   const uploadFile = async (file: File, bucket: "videos" | "posters") => {
     const ext = file.name.split(".").pop();
     const path = `${crypto.randomUUID()}.${ext}`;
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) throw new Error("Non authentifié");
 
-    const { default: tus } = await import("tus-js-client");
+    const tus = await import("tus-js-client");
     const projectUrl = import.meta.env.VITE_SUPABASE_URL;
+    setProgress(0);
+    setUploadMessage(`Préparation de l'upload de ${file.name}...`);
 
     await new Promise<void>((resolve, reject) => {
       const upload = new tus.Upload(file, {
@@ -73,6 +75,7 @@ function Admin() {
         retryDelays: [0, 3000, 5000, 10000, 20000],
         headers: {
           authorization: `Bearer ${session.access_token}`,
+          apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
           "x-upsert": "true",
         },
         uploadDataDuringCreation: true,
@@ -84,9 +87,19 @@ function Admin() {
           cacheControl: "3600",
         },
         chunkSize: 6 * 1024 * 1024,
-        onError: (err) => reject(err),
-        onProgress: (sent, total) => setProgress(Math.round((sent / total) * 100)),
-        onSuccess: () => resolve(),
+        onError: (err) => {
+          const details = err instanceof tus.DetailedError ? ` (${err.originalResponse?.getStatus()} ${err.originalResponse?.getBody()})` : "";
+          reject(new Error(`${err.message}${details}`));
+        },
+        onProgress: (sent, total) => {
+          const percent = Math.round((sent / total) * 100);
+          setProgress(percent);
+          setUploadMessage(`Upload en cours... ${percent}%`);
+        },
+        onSuccess: () => {
+          setUploadMessage("Upload terminé");
+          resolve();
+        },
       });
       upload.findPreviousUploads().then((prev) => {
         if (prev.length) upload.resumeFromPreviousUpload(prev[0]);
@@ -102,7 +115,7 @@ function Admin() {
     const file = e.target.files?.[0]; if (!file) return;
     setUploading(true);
     try { const url = await uploadFile(file, "videos"); setForm((f) => ({ ...f, video_url: url })); toast.success("Vidéo uploadée"); }
-    catch (err: any) { toast.error(err.message); }
+    catch (err: any) { setUploadMessage(`Erreur upload : ${err.message}`); toast.error(err.message); }
     finally { setUploading(false); }
   };
 
@@ -110,7 +123,7 @@ function Admin() {
     const file = e.target.files?.[0]; if (!file) return;
     setUploading(true);
     try { const url = await uploadFile(file, "posters"); setForm((f) => ({ ...f, poster_url: url })); toast.success("Poster uploadé"); }
-    catch (err: any) { toast.error(err.message); }
+    catch (err: any) { setUploadMessage(`Erreur upload : ${err.message}`); toast.error(err.message); }
     finally { setUploading(false); }
   };
 
@@ -118,7 +131,7 @@ function Admin() {
     const file = e.target.files?.[0]; if (!file) return;
     setUploading(true);
     try { const url = await uploadFile(file, "posters"); setForm((f) => ({ ...f, backdrop_url: url })); toast.success("Image uploadée"); }
-    catch (err: any) { toast.error(err.message); }
+    catch (err: any) { setUploadMessage(`Erreur upload : ${err.message}`); toast.error(err.message); }
     finally { setUploading(false); }
   };
 
@@ -190,8 +203,8 @@ function Admin() {
             <div className="md:col-span-2">
               <Label>Vidéo (mp4) *</Label>
               <Input required value={form.video_url} onChange={(e) => setForm({ ...form, video_url: e.target.value })} placeholder="URL ou upload" />
-              <Input type="file" accept="video/*" onChange={handleVideoFile} disabled={uploading} className="mt-2" />
-              {uploading && <p className="text-xs text-muted-foreground mt-1">Upload en cours... {progress}%</p>}
+              <Input type="file" accept="video/*,.mkv" onChange={handleVideoFile} disabled={uploading} className="mt-2" />
+              {uploadMessage && <p className="text-xs text-muted-foreground mt-1">{uploadMessage}</p>}
             </div>
             <div><Label>Durée (min)</Label><Input type="number" value={form.duration_minutes} onChange={(e) => setForm({ ...form, duration_minutes: e.target.value })} /></div>
             <div><Label>Année</Label><Input type="number" value={form.release_year} onChange={(e) => setForm({ ...form, release_year: e.target.value })} /></div>
