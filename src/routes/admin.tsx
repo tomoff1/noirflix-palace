@@ -28,6 +28,7 @@ function Admin() {
   const [makeAdminEmail, setMakeAdminEmail] = useState("");
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [uploadMessage, setUploadMessage] = useState("");
 
   const reload = async () => {
     const { data: c } = await supabase.from("categories").select("*").order("name");
@@ -63,8 +64,10 @@ function Admin() {
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) throw new Error("Non authentifié");
 
-    const { default: tus } = await import("tus-js-client");
+    const tus = await import("tus-js-client");
     const projectUrl = import.meta.env.VITE_SUPABASE_URL;
+    setProgress(0);
+    setUploadMessage(`Préparation de l'upload de ${file.name}...`);
 
     await new Promise<void>((resolve, reject) => {
       const upload = new tus.Upload(file, {
@@ -84,9 +87,19 @@ function Admin() {
           cacheControl: "3600",
         },
         chunkSize: 6 * 1024 * 1024,
-        onError: (err) => reject(err),
-        onProgress: (sent, total) => setProgress(Math.round((sent / total) * 100)),
-        onSuccess: () => resolve(),
+        onError: (err) => {
+          const details = err instanceof tus.DetailedError ? ` (${err.originalResponse?.getStatus()} ${err.originalResponse?.getBody()})` : "";
+          reject(new Error(`${err.message}${details}`));
+        },
+        onProgress: (sent, total) => {
+          const percent = Math.round((sent / total) * 100);
+          setProgress(percent);
+          setUploadMessage(`Upload en cours... ${percent}%`);
+        },
+        onSuccess: () => {
+          setUploadMessage("Upload terminé");
+          resolve();
+        },
       });
       upload.findPreviousUploads().then((prev) => {
         if (prev.length) upload.resumeFromPreviousUpload(prev[0]);
