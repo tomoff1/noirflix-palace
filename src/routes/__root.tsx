@@ -76,10 +76,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "description", content: "REDFLIX, votre plateforme de streaming aux mille couleurs. Films, séries et documentaires en illimité." },
       { name: "author", content: "REDFLIX" },
       { property: "og:title", content: "REDFLIX — Streaming illimité" },
-      { property: "og:description", content: "Films, séries et documentaires en illimité." },
+      { property: "og:description", content: "REDFLIX, votre plateforme de streaming aux mille couleurs. Films, séries et documentaires en illimité." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "twitter:site", content: "@Lovable" },
+      { name: "twitter:title", content: "REDFLIX — Streaming illimité" },
+      { name: "twitter:description", content: "REDFLIX, votre plateforme de streaming aux mille couleurs. Films, séries et documentaires en illimité." },
+      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/2a2f3a3c-5f59-4cd9-b3fc-75791c23352d" },
+      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/2a2f3a3c-5f59-4cd9-b3fc-75791c23352d" },
     ],
     links: [
       {
