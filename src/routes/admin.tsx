@@ -191,7 +191,7 @@ function Admin() {
               <Label>Vidéo (mp4) *</Label>
               <Input required value={form.video_url} onChange={(e) => setForm({ ...form, video_url: e.target.value })} placeholder="URL ou upload" />
               <Input type="file" accept="video/*" onChange={handleVideoFile} disabled={uploading} className="mt-2" />
-              {uploading && <p className="text-xs text-muted-foreground mt-1">Upload en cours...</p>}
+              {uploading && <p className="text-xs text-muted-foreground mt-1">Upload en cours... {progress}%</p>}
             </div>
             <div><Label>Durée (min)</Label><Input type="number" value={form.duration_minutes} onChange={(e) => setForm({ ...form, duration_minutes: e.target.value })} /></div>
             <div><Label>Année</Label><Input type="number" value={form.release_year} onChange={(e) => setForm({ ...form, release_year: e.target.value })} /></div>
