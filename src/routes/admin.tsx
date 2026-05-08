@@ -56,12 +56,45 @@ function Admin() {
   }
 
   const [uploading, setUploading] = useState(false);
+  const [progress, setProgress] = useState(0);
 
   const uploadFile = async (file: File, bucket: "videos" | "posters") => {
     const ext = file.name.split(".").pop();
     const path = `${crypto.randomUUID()}.${ext}`;
-    const { error } = await supabase.storage.from(bucket).upload(path, file);
-    if (error) throw error;
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) throw new Error("Non authentifié");
+
+    const { default: tus } = await import("tus-js-client");
+    const projectUrl = import.meta.env.VITE_SUPABASE_URL;
+
+    await new Promise<void>((resolve, reject) => {
+      const upload = new tus.Upload(file, {
+        endpoint: `${projectUrl}/storage/v1/upload/resumable`,
+        retryDelays: [0, 3000, 5000, 10000, 20000],
+        headers: {
+          authorization: `Bearer ${session.access_token}`,
+          "x-upsert": "true",
+        },
+        uploadDataDuringCreation: true,
+        removeFingerprintOnSuccess: true,
+        metadata: {
+          bucketName: bucket,
+          objectName: path,
+          contentType: file.type || "application/octet-stream",
+          cacheControl: "3600",
+        },
+        chunkSize: 6 * 1024 * 1024,
+        onError: (err) => reject(err),
+        onProgress: (sent, total) => setProgress(Math.round((sent / total) * 100)),
+        onSuccess: () => resolve(),
+      });
+      upload.findPreviousUploads().then((prev) => {
+        if (prev.length) upload.resumeFromPreviousUpload(prev[0]);
+        upload.start();
+      });
+    });
+
+    setProgress(0);
     return supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl;
   };
 
@@ -158,7 +191,7 @@ function Admin() {
               <Label>Vidéo (mp4) *</Label>
               <Input required value={form.video_url} onChange={(e) => setForm({ ...form, video_url: e.target.value })} placeholder="URL ou upload" />
               <Input type="file" accept="video/*" onChange={handleVideoFile} disabled={uploading} className="mt-2" />
-              {uploading && <p className="text-xs text-muted-foreground mt-1">Upload en cours...</p>}
+              {uploading && <p className="text-xs text-muted-foreground mt-1">Upload en cours... {progress}%</p>}
             </div>
             <div><Label>Durée (min)</Label><Input type="number" value={form.duration_minutes} onChange={(e) => setForm({ ...form, duration_minutes: e.target.value })} /></div>
             <div><Label>Année</Label><Input type="number" value={form.release_year} onChange={(e) => setForm({ ...form, release_year: e.target.value })} /></div>
