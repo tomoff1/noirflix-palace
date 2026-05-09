@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card } from "@/components/ui/card";
-import { Trash2, Shield, ScrollText } from "lucide-react";
+import { Trash2, Shield, ScrollText, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import { logAdminAction } from "@/lib/admin-log";
 
@@ -23,6 +23,8 @@ function Admin() {
   const [cats, setCats] = useState<any[]>([]);
   const [movies, setMovies] = useState<any[]>([]);
   const [logs, setLogs] = useState<any[]>([]);
+  const [suspicious, setSuspicious] = useState<any[]>([]);
+  const [recentAttempts, setRecentAttempts] = useState<any[]>([]);
   const [form, setForm] = useState({
     title: "", description: "", poster_url: "", backdrop_url: "", video_url: "",
     duration_minutes: "", release_year: "", category_id: "", featured: false,
@@ -36,7 +38,9 @@ function Admin() {
     const { data: c } = await supabase.from("categories").select("*").order("name");
     const { data: m } = await supabase.from("movies").select("*, categories(name)").order("created_at", { ascending: false });
     const { data: l } = await supabase.from("admin_logs").select("*").order("created_at", { ascending: false }).limit(50);
-    setCats(c ?? []); setMovies(m ?? []); setLogs(l ?? []);
+    const { data: s } = await supabase.rpc("suspicious_login_emails");
+    const { data: a } = await supabase.from("login_attempts").select("*").order("created_at", { ascending: false }).limit(30);
+    setCats(c ?? []); setMovies(m ?? []); setLogs(l ?? []); setSuspicious(s ?? []); setRecentAttempts(a ?? []);
   };
 
   useEffect(() => {
@@ -329,6 +333,40 @@ function Admin() {
               <div key={l.id} className="text-xs p-2 bg-secondary/30 rounded flex justify-between gap-2">
                 <span><span className="text-primary font-mono">{l.action}</span> {l.details?.title || l.details?.name || ""}</span>
                 <span className="text-muted-foreground shrink-0">{new Date(l.created_at).toLocaleString("fr-FR")}</span>
+              </div>
+            ))}
+          </div>
+        </Card>
+
+        <Card className="p-6 mt-8 gradient-card border-primary/30">
+          <h2 className="text-2xl text-display mb-4 flex items-center gap-2">
+            <AlertTriangle className="h-6 w-6 text-primary" /> Sécurité — Tentatives suspectes
+          </h2>
+          {suspicious.length === 0 ? (
+            <p className="text-sm text-muted-foreground mb-4">Aucune activité suspecte (5+ échecs/heure) détectée.</p>
+          ) : (
+            <div className="space-y-1 mb-4">
+              {suspicious.map((s) => (
+                <div key={s.email} className="text-sm p-2 bg-primary/10 border border-primary/30 rounded flex justify-between">
+                  <span className="font-mono">{s.email}</span>
+                  <span className="text-primary font-bold">{s.fails} échecs · {new Date(s.last_try).toLocaleTimeString("fr-FR")}</span>
+                </div>
+              ))}
+            </div>
+          )}
+          <h3 className="text-sm font-semibold mb-2 text-muted-foreground">30 dernières tentatives</h3>
+          <div className="space-y-1 max-h-72 overflow-y-auto">
+            {recentAttempts.length === 0 && <p className="text-xs text-muted-foreground">Aucune tentative enregistrée.</p>}
+            {recentAttempts.map((a) => (
+              <div key={a.id} className="text-xs p-2 bg-secondary/30 rounded flex justify-between gap-2">
+                <span className="truncate">
+                  <span className={a.success ? "text-green-500" : "text-primary"}>
+                    {a.success ? "✓" : "✗"}
+                  </span>{" "}
+                  <span className="font-mono">{a.email}</span>
+                  {a.ip_address && <span className="text-muted-foreground"> · {a.ip_address}</span>}
+                </span>
+                <span className="text-muted-foreground shrink-0">{new Date(a.created_at).toLocaleString("fr-FR")}</span>
               </div>
             ))}
           </div>
