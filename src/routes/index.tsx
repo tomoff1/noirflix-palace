@@ -5,6 +5,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { Navbar } from "@/components/Navbar";
 import { Hero } from "@/components/Hero";
 import { MovieRow, type Movie } from "@/components/MovieRow";
+import { ContinueWatchingRow, type ContinueItem } from "@/components/ContinueWatchingRow";
 import { Button } from "@/components/ui/button";
 import { Play, Film } from "lucide-react";
 
@@ -19,13 +20,54 @@ function Index() {
   const navigate = useNavigate();
   const [hero, setHero] = useState<Movie | null>(null);
   const [byCategory, setByCategory] = useState<{ cat: Cat; movies: Movie[] }[]>([]);
+  const [continueItems, setContinueItems] = useState<ContinueItem[]>([]);
+  const [trending, setTrending] = useState<Movie[]>([]);
+  const [recommended, setRecommended] = useState<Movie[]>([]);
 
   useEffect(() => {
     if (!user) return;
     (async () => {
-      const { data: cats } = await supabase.from("categories").select("*").order("name");
-      const { data: movies } = await supabase.from("movies").select("*").order("created_at", { ascending: false });
+      const [{ data: cats }, { data: movies }, { data: hist }] = await Promise.all([
+        supabase.from("categories").select("*").order("name"),
+        supabase.from("movies").select("*").order("created_at", { ascending: false }),
+        supabase.from("watch_history").select("movie_id, progress_seconds, duration_seconds, updated_at, completed").eq("user_id", user.id).eq("completed", false).order("updated_at", { ascending: false }).limit(10),
+      ]);
+
       if (movies?.length) setHero((movies.find((m) => m.featured) ?? movies[0]) as Movie);
+
+      const movieMap = new Map((movies ?? []).map((m: any) => [m.id, m]));
+      if (hist) {
+        const items: ContinueItem[] = hist
+          .map((h: any) => {
+            const m = movieMap.get(h.movie_id) as any;
+            if (!m || !h.progress_seconds || h.progress_seconds < 30) return null;
+            return {
+              id: m.id, title: m.title,
+              backdrop_url: m.backdrop_url, poster_url: m.poster_url,
+              progress_seconds: h.progress_seconds, duration_seconds: h.duration_seconds,
+            };
+          })
+          .filter(Boolean) as ContinueItem[];
+        setContinueItems(items);
+      }
+
+      // trending = top views
+      setTrending([...(movies ?? [])].sort((a: any, b: any) => (b.views_count ?? 0) - (a.views_count ?? 0)).slice(0, 12) as Movie[]);
+
+      // recommended: same categories as user's watch history
+      if (hist?.length && movies?.length) {
+        const watchedCatIds = new Set<string>();
+        const watchedIds = new Set(hist.map((h: any) => h.movie_id));
+        hist.forEach((h: any) => {
+          const m = movieMap.get(h.movie_id) as any;
+          if (m?.category_id) watchedCatIds.add(m.category_id);
+        });
+        const recs = (movies as any[])
+          .filter((m) => watchedCatIds.has(m.category_id) && !watchedIds.has(m.id))
+          .slice(0, 12);
+        setRecommended(recs as Movie[]);
+      }
+
       if (cats && movies) {
         setByCategory(cats.map((c) => ({
           cat: c,
@@ -67,6 +109,9 @@ function Index() {
       <Navbar />
       {hero && <Hero movie={hero} />}
       <div className="-mt-20 relative z-10">
+        <ContinueWatchingRow items={continueItems} />
+        {recommended.length > 0 && <MovieRow title="Recommandé pour toi" movies={recommended} />}
+        <MovieRow title="Tendances" movies={trending} />
         {byCategory.map(({ cat, movies }) => (
           <MovieRow key={cat.id} title={cat.name} movies={movies} />
         ))}

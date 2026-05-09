@@ -21,7 +21,7 @@ export function Hero({ movie }: { movie: Movie }) {
             </Link>
           </Button>
           <Button asChild size="lg" variant="secondary" className="gap-2">
-            <Link to="/watch/$id" params={{ id: movie.id }}>
+            <Link to="/movie/$id" params={{ id: movie.id }}>
               <Info className="h-5 w-5" /> Plus d'infos
             </Link>
           </Button>

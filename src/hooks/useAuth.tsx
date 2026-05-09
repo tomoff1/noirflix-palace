@@ -25,6 +25,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession(s);
       if (s?.user) {
         setTimeout(async () => {
+          // Check ban
+          const { data: ban } = await supabase
+            .from("banned_users")
+            .select("user_id")
+            .eq("user_id", s.user.id)
+            .maybeSingle();
+          if (ban) {
+            await supabase.auth.signOut();
+            setSession(null);
+            setIsAdmin(false);
+            if (typeof window !== "undefined") {
+              alert("Ton compte a été banni. Contacte un admin.");
+            }
+            return;
+          }
           const { data } = await supabase
             .from("user_roles")
             .select("role")
