@@ -16,6 +16,9 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as WatchIdRouteImport } from './routes/watch.$id'
 import { Route as MovieIdRouteImport } from './routes/movie.$id'
+import { Route as LegalTermsRouteImport } from './routes/legal.terms'
+import { Route as LegalPrivacyRouteImport } from './routes/legal.privacy'
+import { Route as LegalCookiesRouteImport } from './routes/legal.cookies'
 import { Route as ApiPublicUploadVideoChunkRouteImport } from './routes/api/public/upload-video-chunk'
 import { Route as ApiPublicLogLoginRouteImport } from './routes/api/public/log-login'
 import { Route as ApiPublicVideoIdRouteImport } from './routes/api/public/video/$id'
@@ -55,6 +58,21 @@ const MovieIdRoute = MovieIdRouteImport.update({
   path: '/movie/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LegalTermsRoute = LegalTermsRouteImport.update({
+  id: '/legal/terms',
+  path: '/legal/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LegalPrivacyRoute = LegalPrivacyRouteImport.update({
+  id: '/legal/privacy',
+  path: '/legal/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LegalCookiesRoute = LegalCookiesRouteImport.update({
+  id: '/legal/cookies',
+  path: '/legal/cookies',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicUploadVideoChunkRoute =
   ApiPublicUploadVideoChunkRouteImport.update({
     id: '/api/public/upload-video-chunk',
@@ -78,6 +96,9 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/browse': typeof BrowseRoute
   '/favorites': typeof FavoritesRoute
+  '/legal/cookies': typeof LegalCookiesRoute
+  '/legal/privacy': typeof LegalPrivacyRoute
+  '/legal/terms': typeof LegalTermsRoute
   '/movie/$id': typeof MovieIdRoute
   '/watch/$id': typeof WatchIdRoute
   '/api/public/log-login': typeof ApiPublicLogLoginRoute
@@ -90,6 +111,9 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/browse': typeof BrowseRoute
   '/favorites': typeof FavoritesRoute
+  '/legal/cookies': typeof LegalCookiesRoute
+  '/legal/privacy': typeof LegalPrivacyRoute
+  '/legal/terms': typeof LegalTermsRoute
   '/movie/$id': typeof MovieIdRoute
   '/watch/$id': typeof WatchIdRoute
   '/api/public/log-login': typeof ApiPublicLogLoginRoute
@@ -103,6 +127,9 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/browse': typeof BrowseRoute
   '/favorites': typeof FavoritesRoute
+  '/legal/cookies': typeof LegalCookiesRoute
+  '/legal/privacy': typeof LegalPrivacyRoute
+  '/legal/terms': typeof LegalTermsRoute
   '/movie/$id': typeof MovieIdRoute
   '/watch/$id': typeof WatchIdRoute
   '/api/public/log-login': typeof ApiPublicLogLoginRoute
@@ -117,6 +144,9 @@ export interface FileRouteTypes {
     | '/auth'
     | '/browse'
     | '/favorites'
+    | '/legal/cookies'
+    | '/legal/privacy'
+    | '/legal/terms'
     | '/movie/$id'
     | '/watch/$id'
     | '/api/public/log-login'
@@ -129,6 +159,9 @@ export interface FileRouteTypes {
     | '/auth'
     | '/browse'
     | '/favorites'
+    | '/legal/cookies'
+    | '/legal/privacy'
+    | '/legal/terms'
     | '/movie/$id'
     | '/watch/$id'
     | '/api/public/log-login'
@@ -141,6 +174,9 @@ export interface FileRouteTypes {
     | '/auth'
     | '/browse'
     | '/favorites'
+    | '/legal/cookies'
+    | '/legal/privacy'
+    | '/legal/terms'
     | '/movie/$id'
     | '/watch/$id'
     | '/api/public/log-login'
@@ -154,6 +190,9 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   BrowseRoute: typeof BrowseRoute
   FavoritesRoute: typeof FavoritesRoute
+  LegalCookiesRoute: typeof LegalCookiesRoute
+  LegalPrivacyRoute: typeof LegalPrivacyRoute
+  LegalTermsRoute: typeof LegalTermsRoute
   MovieIdRoute: typeof MovieIdRoute
   WatchIdRoute: typeof WatchIdRoute
   ApiPublicLogLoginRoute: typeof ApiPublicLogLoginRoute
@@ -212,6 +251,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MovieIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/legal/terms': {
+      id: '/legal/terms'
+      path: '/legal/terms'
+      fullPath: '/legal/terms'
+      preLoaderRoute: typeof LegalTermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/legal/privacy': {
+      id: '/legal/privacy'
+      path: '/legal/privacy'
+      fullPath: '/legal/privacy'
+      preLoaderRoute: typeof LegalPrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/legal/cookies': {
+      id: '/legal/cookies'
+      path: '/legal/cookies'
+      fullPath: '/legal/cookies'
+      preLoaderRoute: typeof LegalCookiesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/upload-video-chunk': {
       id: '/api/public/upload-video-chunk'
       path: '/api/public/upload-video-chunk'
@@ -242,6 +302,9 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   BrowseRoute: BrowseRoute,
   FavoritesRoute: FavoritesRoute,
+  LegalCookiesRoute: LegalCookiesRoute,
+  LegalPrivacyRoute: LegalPrivacyRoute,
+  LegalTermsRoute: LegalTermsRoute,
   MovieIdRoute: MovieIdRoute,
   WatchIdRoute: WatchIdRoute,
   ApiPublicLogLoginRoute: ApiPublicLogLoginRoute,
