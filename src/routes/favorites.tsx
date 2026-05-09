@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Navbar } from "@/components/Navbar";
+import { Footer } from "@/components/Footer";
 import { MovieRow, type Movie } from "@/components/MovieRow";
 import { Heart } from "lucide-react";
 
@@ -35,15 +36,21 @@ function Favs() {
   }, [user, loading]);
 
   return (
-    <div className="min-h-screen pb-20">
+    <div className="min-h-screen pb-10">
       <Navbar />
-      <div className="pt-24 px-4 md:px-12 mb-8">
-        <h1 className="text-display text-4xl md:text-5xl tracking-wide flex items-center gap-3">
-          <Heart className="h-8 w-8 text-primary fill-current" /> Mon espace
+      <div className="pt-28 px-4 md:px-10 lg:px-14 max-w-7xl mx-auto mb-10">
+        <div className="flex items-end gap-3 mb-2">
+          <div className="h-9 w-1.5 gradient-red rounded-full" />
+          <span className="text-[10px] uppercase tracking-[0.3em] text-primary/80">Personnel</span>
+        </div>
+        <h1 className="text-display text-5xl md:text-6xl tracking-wide flex items-center gap-4">
+          <Heart className="h-10 w-10 text-primary fill-current animate-pulse" /> Mon espace
         </h1>
+        <p className="text-muted-foreground mt-3">Tes coups de cœur et ce que tu as déjà regardé.</p>
       </div>
-      <MovieRow title="Mes favoris" movies={movies} />
-      <MovieRow title="Mon historique" movies={history} />
+      <MovieRow title="Mes favoris" movies={movies} accent="Coups de cœur" />
+      <MovieRow title="Mon historique" movies={history} accent="Récemment regardé" />
+      <Footer />
     </div>
   );
 }
