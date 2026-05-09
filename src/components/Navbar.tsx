@@ -2,7 +2,8 @@ import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
-import { LogOut, Shield, Heart, Search, Menu, X, Clapperboard, Home, Compass } from "lucide-react";
+import { LogOut, Shield, Heart, Search, Menu, X, Home, Compass } from "lucide-react";
+import { Logo } from "@/components/Logo";
 
 export function Navbar() {
   const { user, isAdmin, signOut } = useAuth();
@@ -48,15 +49,12 @@ export function Navbar() {
       >
         <div className="flex items-center justify-between gap-4 px-4 md:px-10 lg:px-14 h-16 md:h-[72px]">
           {/* Logo */}
-          <Link to="/" className="flex items-center gap-2 group shrink-0">
-            <div className="relative">
-              <Clapperboard className="h-7 w-7 text-primary transition-transform group-hover:rotate-[-6deg] group-hover:scale-110 duration-500 ease-cinema" />
-              <div className="absolute inset-0 blur-xl bg-primary/40 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-            </div>
-            <span className="text-display text-2xl md:text-3xl font-bold tracking-[0.18em]">
-              <span className="text-primary text-glow-red">RED</span>
-              <span className="text-foreground">FLIX</span>
-            </span>
+          <Link
+            to="/"
+            aria-label="REDFLIX — accueil"
+            className="group shrink-0 transition-transform duration-500 ease-cinema hover:scale-[1.04]"
+          >
+            <Logo size={36} />
           </Link>
 
           {/* Desktop nav */}
