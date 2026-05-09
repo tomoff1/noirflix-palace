@@ -461,7 +461,15 @@ function Admin() {
                     <SelectContent>{cats.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
                   </Select>
                 </div>
-                <div className="md:col-span-2"><Label>Description</Label><Textarea rows={4} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></div>
+                <div className="md:col-span-2">
+                  <div className="flex items-center justify-between mb-1">
+                    <Label>Description</Label>
+                    <Button type="button" size="sm" variant="ghost" onClick={generateDescription} disabled={genLoading}>
+                      <Sparkles className="h-3 w-3 mr-1" />{genLoading ? "Génération..." : "Générer avec IA"}
+                    </Button>
+                  </div>
+                  <Textarea rows={4} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+                </div>
                 <div>
                   <Label>Poster (2:3)</Label>
                   <Input value={form.poster_url} onChange={(e) => setForm({ ...form, poster_url: e.target.value })} placeholder="URL ou upload" />
