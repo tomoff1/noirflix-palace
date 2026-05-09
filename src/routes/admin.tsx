@@ -14,9 +14,12 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import {
   Trash2, Shield, ScrollText, AlertTriangle, BarChart3, Users, Tag, Film,
   Pencil, Eye, MessageSquare, Star, Ban, ShieldCheck, ShieldOff,
+  Bot, Sparkles, Send, Wand2,
 } from "lucide-react";
 import { toast } from "sonner";
 import { logAdminAction } from "@/lib/admin-log";
+import { useServerFn } from "@tanstack/react-start";
+import { adminChat, generateMovieMeta, moderateComment, telegramNotify } from "@/lib/admin-ai.functions";
 
 export const Route = createFileRoute("/admin")({ component: Admin });
 
