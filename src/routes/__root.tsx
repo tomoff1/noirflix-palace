@@ -114,6 +114,7 @@ function RootShell({ children }: { children: React.ReactNode }) {
 
 import { AuthProvider } from "@/hooks/useAuth";
 import { Toaster } from "@/components/ui/sonner";
+import { UserChatBot } from "@/components/UserChatBot";
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
@@ -122,6 +123,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <Outlet />
+        <UserChatBot />
         <Toaster theme="dark" />
       </AuthProvider>
     </QueryClientProvider>

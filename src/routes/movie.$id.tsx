@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { MovieCard } from "@/components/MovieCard";
 import { StarRating } from "@/components/StarRating";
+import { CommentsAISummary } from "@/components/CommentsAISummary";
 import { Play, Heart, Eye, Trash2, ArrowLeft, Film } from "lucide-react";
 import { toast } from "sonner";
 
@@ -140,6 +141,7 @@ function MoviePage() {
 
         <div className="mb-10">
           <h3 className="text-display text-2xl mb-4">Commentaires ({comments.length})</h3>
+          <CommentsAISummary movieId={id} count={comments.length} />
           <div className="flex gap-2 mb-4">
             <Textarea
               value={newComment}
