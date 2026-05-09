@@ -87,7 +87,7 @@ function Watch() {
       <div className="w-full aspect-video max-h-[80vh] bg-black flex items-center justify-center">
         <video
           ref={videoRef}
-          src={movie.video_url.startsWith("chunked://") ? `/api/public/video/${movie.id}` : movie.video_url}
+          src={movie.video_url.startsWith("chunked://") ? `/api/public/video/${movie.id}?t=${encodeURIComponent(accessToken)}` : movie.video_url}
           controls
           autoPlay
           playsInline
