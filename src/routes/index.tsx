@@ -2,206 +2,181 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Navbar } from "@/components/Navbar";
+import { PillNavbar } from "@/components/PillNavbar";
 import { Footer } from "@/components/Footer";
-import { Hero } from "@/components/Hero";
-import { MovieRow, type Movie } from "@/components/MovieRow";
-import { ContinueWatchingRow, type ContinueItem } from "@/components/ContinueWatchingRow";
-import { ReviewsWall } from "@/components/ReviewsWall";
-import { Button } from "@/components/ui/button";
-import { Play, Film, Sparkles, Tv, Smartphone, Download, Check } from "lucide-react";
+import { LiveTicker } from "@/components/LiveTicker";
+import { PresencePanel } from "@/components/PresencePanel";
+import { DownloadCard, type DownloadItem } from "@/components/DownloadCard";
+import { Logo } from "@/components/Logo";
+import { Play, Film, Download, MessageSquare, Gamepad2, MailPlus, ArrowRight, Sparkles } from "lucide-react";
 
 export const Route = createFileRoute("/")({
   component: Index,
 });
 
-type Cat = { id: string; name: string; slug: string };
+type Movie = { id: string; title: string; poster_url: string | null; backdrop_url: string | null; release_year: number | null; views_count: number; created_at: string };
+
+const greeting = () => {
+  const h = new Date().getHours();
+  if (h < 6) return "Bonne nuit";
+  if (h < 12) return "Bonjour";
+  if (h < 18) return "Bon après-midi";
+  return "Bonsoir";
+};
 
 function Index() {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
-  const [hero, setHero] = useState<Movie | null>(null);
-  const [byCategory, setByCategory] = useState<{ cat: Cat; movies: Movie[] }[]>([]);
-  const [continueItems, setContinueItems] = useState<ContinueItem[]>([]);
-  const [trending, setTrending] = useState<Movie[]>([]);
-  const [recommended, setRecommended] = useState<Movie[]>([]);
+  const [films, setFilms] = useState<Movie[]>([]);
+  const [downloads, setDownloads] = useState<DownloadItem[]>([]);
 
   useEffect(() => {
     if (!user) return;
-    (async () => {
-      const [{ data: cats }, { data: movies }, { data: hist }] = await Promise.all([
-        supabase.from("categories").select("*").order("name"),
-        supabase.from("movies").select("*").order("created_at", { ascending: false }),
-        supabase.from("watch_history").select("movie_id, progress_seconds, duration_seconds, updated_at, completed").eq("user_id", user.id).eq("completed", false).order("updated_at", { ascending: false }).limit(10),
-      ]);
-
-      if (movies?.length) setHero((movies.find((m) => m.featured) ?? movies[0]) as Movie);
-
-      const movieMap = new Map((movies ?? []).map((m: any) => [m.id, m]));
-      if (hist) {
-        const items: ContinueItem[] = hist
-          .map((h: any) => {
-            const m = movieMap.get(h.movie_id) as any;
-            if (!m || !h.progress_seconds || h.progress_seconds < 30) return null;
-            return {
-              id: m.id, title: m.title,
-              backdrop_url: m.backdrop_url, poster_url: m.poster_url,
-              progress_seconds: h.progress_seconds, duration_seconds: h.duration_seconds,
-            };
-          })
-          .filter(Boolean) as ContinueItem[];
-        setContinueItems(items);
-      }
-
-      // trending = top views
-      setTrending([...(movies ?? [])].sort((a: any, b: any) => (b.views_count ?? 0) - (a.views_count ?? 0)).slice(0, 12) as Movie[]);
-
-      // recommended: same categories as user's watch history
-      if (hist?.length && movies?.length) {
-        const watchedCatIds = new Set<string>();
-        const watchedIds = new Set(hist.map((h: any) => h.movie_id));
-        hist.forEach((h: any) => {
-          const m = movieMap.get(h.movie_id) as any;
-          if (m?.category_id) watchedCatIds.add(m.category_id);
-        });
-        const recs = (movies as any[])
-          .filter((m) => watchedCatIds.has(m.category_id) && !watchedIds.has(m.id))
-          .slice(0, 12);
-        setRecommended(recs as Movie[]);
-      }
-
-      if (cats && movies) {
-        setByCategory(cats.map((c) => ({
-          cat: c,
-          movies: (movies as Movie[]).filter((m: any) => m.category_id === c.id),
-        })));
-      }
-    })();
+    supabase.from("movies").select("*").order("created_at", { ascending: false }).limit(5)
+      .then(({ data }) => setFilms((data as Movie[]) ?? []));
+    supabase.from("downloads").select("*").order("created_at", { ascending: false }).limit(3)
+      .then(({ data }) => setDownloads((data as DownloadItem[]) ?? []));
   }, [user]);
 
-  if (loading) return <div className="min-h-screen flex items-center justify-center"><Film className="h-10 w-10 text-primary animate-pulse" /></div>;
+  if (loading) {
+    return <div className="min-h-screen flex items-center justify-center"><Film className="h-10 w-10 text-violet-neon animate-pulse" /></div>;
+  }
 
   if (!user) {
     return (
       <div className="min-h-screen relative overflow-hidden">
-        <Navbar />
-
-        {/* Hero landing */}
-        <section className="relative min-h-screen flex items-center justify-center px-6 pt-20 pb-16 overflow-hidden grain">
-          <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1574267432553-4b4628081c31?w=1920&q=80')] bg-cover bg-center opacity-25 animate-ken-burns" />
-          <div className="absolute inset-0 bg-gradient-to-b from-background/60 via-background/85 to-background" />
-          <div className="absolute -top-40 -left-40 w-[600px] h-[600px] gradient-radial-red opacity-50 blur-2xl" />
-          <div className="absolute -bottom-40 -right-40 w-[700px] h-[700px] gradient-radial-red opacity-40 blur-3xl" />
-
-          <div className="relative z-10 text-center max-w-4xl mx-auto">
-            <div className="inline-flex items-center gap-2 mb-8 px-4 py-2 rounded-full bg-primary/10 ring-1 ring-primary/30 backdrop-blur-sm animate-fade-up">
-              <Sparkles className="h-3.5 w-3.5 text-primary" />
-              <span className="text-xs uppercase tracking-[0.3em] text-primary font-bold">Streaming nouvelle génération</span>
+        <PillNavbar />
+        <section className="relative min-h-screen flex items-center justify-center px-4 pt-28 pb-16">
+          <div className="relative z-10 text-center max-w-3xl mx-auto">
+            <div className="inline-flex items-center gap-2 mb-8 pill glass px-4 py-2 animate-fade-up">
+              <Sparkles className="h-3.5 w-3.5 text-pink-neon" />
+              <span className="text-xs font-semibold tracking-wider text-white/80">Tout-en-un · Films · Apps · Communauté</span>
             </div>
-
-            <h1 className="text-display text-7xl md:text-9xl font-bold mb-6 tracking-[0.05em] leading-none animate-fade-up delay-100">
-              <span className="text-primary text-glow-red">RED</span>
-              <span className="text-foreground">FLIX</span>
+            <h1 className="text-display text-6xl md:text-8xl font-extrabold mb-6 leading-[0.95] animate-fade-up delay-100">
+              <span className="text-gradient-neon">NOIRFLIX</span>
             </h1>
-
-            <p className="text-serif text-2xl md:text-4xl italic text-foreground/90 mb-4 animate-fade-up delay-200">
-              Le cinéma, en rouge sang.
+            <p className="text-xl md:text-2xl text-white/80 mb-10 animate-fade-up delay-200">
+              Films illimités, applis vérifiées, chat en direct, quiz et plus encore.
             </p>
-            <p className="text-base md:text-lg text-muted-foreground max-w-2xl mx-auto mb-10 leading-relaxed animate-fade-up delay-300">
-              Films, séries et documentaires en illimité. Une expérience cinéma immersive, partout, tout le temps.
-            </p>
-
-            <div className="flex flex-wrap items-center justify-center gap-3 animate-fade-up delay-500">
-              <Button size="lg" className="gap-2 shadow-red text-base px-8 h-14 font-semibold tracking-wide uppercase" onClick={() => navigate({ to: "/auth" })}>
-                <Play className="h-5 w-5 fill-current" /> Commencer
-              </Button>
-              <Link to="/auth" className="text-sm text-muted-foreground hover:text-primary transition tracking-wide uppercase">
-                Déjà inscrit ? <span className="text-primary underline-offset-4 hover:underline">Connectez-vous</span>
+            <div className="flex flex-wrap items-center justify-center gap-3 animate-fade-up delay-300">
+              <button onClick={() => navigate({ to: "/auth" })} className="pill gradient-cyber px-7 h-14 inline-flex items-center gap-2 font-semibold text-white shadow-pink-glow text-base">
+                <Play className="h-5 w-5 fill-current" /> Commencer gratuitement
+              </button>
+              <Link to="/auth" className="pill glass px-6 h-14 inline-flex items-center text-sm text-white/80 hover:bg-white/10 transition-colors">
+                Déjà inscrit ? <span className="ml-2 text-cyan-neon font-semibold">Se connecter</span>
               </Link>
             </div>
-
-            {/* Stats bar */}
-            <div className="grid grid-cols-3 gap-6 max-w-2xl mx-auto mt-16 pt-10 border-t border-border/40 animate-fade-up delay-500">
-              {[
-                { n: "10K+", l: "Films" },
-                { n: "4K", l: "Qualité Ultra HD" },
-                { n: "∞", l: "Visionnage illimité" },
-              ].map((s) => (
-                <div key={s.l}>
-                  <div className="text-display text-3xl md:text-4xl text-primary font-bold">{s.n}</div>
-                  <div className="text-xs uppercase tracking-widest text-muted-foreground mt-1">{s.l}</div>
+            <div className="grid grid-cols-3 gap-4 max-w-xl mx-auto mt-16 animate-fade-up delay-500">
+              {[{ n: "10K+", l: "Films" }, { n: "500+", l: "Apps" }, { n: "24/7", l: "Communauté" }].map((s) => (
+                <div key={s.l} className="glass rounded-2xl p-4">
+                  <div className="text-display text-2xl md:text-3xl font-extrabold text-gradient-neon">{s.n}</div>
+                  <div className="text-[11px] uppercase tracking-wider text-white/50 mt-0.5">{s.l}</div>
                 </div>
               ))}
             </div>
           </div>
         </section>
-
-        {/* Features */}
-        <section className="relative px-6 py-20 max-w-6xl mx-auto">
-          <div className="text-center mb-14">
-            <span className="text-xs uppercase tracking-[0.3em] text-primary font-bold">Pourquoi REDFLIX</span>
-            <h2 className="text-display text-4xl md:text-5xl mt-3">Une expérience taillée pour le 7ᵉ art</h2>
-          </div>
-          <div className="grid md:grid-cols-3 gap-6">
-            {[
-              { icon: Tv, title: "Sur tous tes écrans", desc: "TV, ordinateur, tablette, smartphone — synchronisé partout." },
-              { icon: Smartphone, title: "Reprends où tu étais", desc: "Ta progression suit chaque épisode, chaque film." },
-              { icon: Download, title: "Sans publicité", desc: "Le contenu, rien que le contenu. Immersion totale." },
-            ].map((f) => (
-              <div key={f.title} className="relative p-8 rounded-2xl gradient-card ring-1 ring-border hover:ring-primary/60 transition-all duration-500 ease-cinema hover:-translate-y-1 hover:shadow-card-hover group">
-                <div className="absolute top-0 right-0 w-32 h-32 gradient-radial-red opacity-0 group-hover:opacity-60 transition-opacity duration-500 blur-2xl" />
-                <div className="relative">
-                  <div className="inline-flex items-center justify-center h-12 w-12 rounded-xl bg-primary/15 ring-1 ring-primary/30 text-primary mb-5">
-                    <f.icon className="h-6 w-6" />
-                  </div>
-                  <h3 className="text-display text-2xl mb-2 tracking-wide">{f.title}</h3>
-                  <p className="text-sm text-muted-foreground leading-relaxed">{f.desc}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* Avis des spectateurs */}
-        <ReviewsWall />
-
-        {/* CTA */}
-        <section className="relative px-6 py-20 max-w-4xl mx-auto text-center">
-          <div className="absolute inset-0 gradient-radial-red opacity-30 blur-3xl" />
-          <div className="relative">
-            <h2 className="text-display text-4xl md:text-6xl mb-4 tracking-wide">Prêt pour la séance ?</h2>
-            <p className="text-muted-foreground mb-8 max-w-xl mx-auto">Rejoins REDFLIX en 30 secondes. Aucun engagement.</p>
-            <ul className="flex flex-wrap justify-center gap-4 mb-8 text-sm">
-              {["Sans publicité", "Annulable à tout moment", "Qualité 4K"].map((t) => (
-                <li key={t} className="flex items-center gap-2 text-foreground/80">
-                  <Check className="h-4 w-4 text-primary" /> {t}
-                </li>
-              ))}
-            </ul>
-            <Button size="lg" className="gap-2 shadow-red text-base px-10 h-14 font-semibold tracking-wide uppercase" onClick={() => navigate({ to: "/auth" })}>
-              <Play className="h-5 w-5 fill-current" /> Commencer maintenant
-            </Button>
-          </div>
-        </section>
-
         <Footer />
       </div>
     );
   }
 
+  const displayName = (user.user_metadata as any)?.display_name || user.email?.split("@")[0] || "Invité";
+
   return (
     <div className="min-h-screen pb-10">
-      <Navbar />
-      {hero && <Hero movie={hero} />}
-      <div className="-mt-24 relative z-10">
-        <ContinueWatchingRow items={continueItems} />
-        {recommended.length > 0 && <MovieRow title="Recommandé pour toi" movies={recommended} accent="Pour vous" />}
-        <MovieRow title="Tendances" movies={trending} accent="Top de la semaine" />
-        {byCategory.map(({ cat, movies }) => (
-          <MovieRow key={cat.id} title={cat.name} movies={movies} accent="Catégorie" />
-        ))}
-      </div>
-      <ReviewsWall />
+      <PillNavbar />
+      <main className="pt-28 pb-10 px-4 md:px-6 max-w-6xl mx-auto space-y-6">
+        {/* Welcome card */}
+        <section className="glass-strong rounded-3xl p-6 md:p-8 animate-fade-up shadow-pop relative overflow-hidden">
+          <div className="absolute -top-20 -right-20 w-72 h-72 rounded-full gradient-cyber opacity-20 blur-3xl" />
+          <div className="relative flex items-start justify-between gap-4 flex-wrap">
+            <div>
+              <div className="inline-flex items-center gap-2 mb-3">
+                <span className="live-dot" />
+                <span className="tag">Accueil</span>
+                <span className="tag text-green-neon">en ligne</span>
+              </div>
+              <h1 className="text-display text-3xl md:text-5xl font-extrabold leading-tight">
+                {greeting()}, <span className="text-gradient-neon">{displayName}</span> 👋
+              </h1>
+              <p className="text-white/60 mt-2 text-sm md:text-base">Bienvenue sur ton espace. Explore, télécharge, discute.</p>
+            </div>
+            <Logo size={48} />
+          </div>
+        </section>
+
+        <LiveTicker />
+
+        {/* Quick actions */}
+        <section className="grid grid-cols-2 md:grid-cols-5 gap-3">
+          {[
+            { to: "/browse", label: "Films", icon: Film, color: "text-cyan-neon" },
+            { to: "/telechargements", label: "Téléchargements", icon: Download, color: "text-green-neon" },
+            { to: "/discussion", label: "Discussion", icon: MessageSquare, color: "text-pink-neon" },
+            { to: "/quiz", label: "Quiz", icon: Gamepad2, color: "text-violet-neon" },
+            { to: "/demande-film", label: "Demande", icon: MailPlus, color: "text-yellow-neon" },
+          ].map((a) => {
+            const I = a.icon;
+            return (
+              <Link key={a.to} to={a.to} className="glass rounded-2xl p-4 hover:bg-white/10 hover:-translate-y-0.5 transition-all flex flex-col items-start gap-2">
+                <I className={`h-5 w-5 ${a.color}`} />
+                <span className="font-semibold text-sm">{a.label}</span>
+              </Link>
+            );
+          })}
+        </section>
+
+        {/* Presence */}
+        <PresencePanel />
+
+        {/* Latest films */}
+        <section>
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="text-display text-xl md:text-2xl font-bold inline-flex items-center gap-2">
+              <Film className="h-5 w-5 text-cyan-neon" /> Derniers films ajoutés
+              <span className="tag text-white/60 ml-2 hidden sm:inline">Les 5 plus récents</span>
+            </h2>
+            <Link to="/browse" className="text-xs text-cyan-neon inline-flex items-center gap-1 hover:underline">Tout voir <ArrowRight className="h-3 w-3" /></Link>
+          </div>
+          {films.length === 0 ? (
+            <div className="glass rounded-2xl p-8 text-center text-white/50">Aucun film pour le moment.</div>
+          ) : (
+            <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+              {films.map((m) => (
+                <Link key={m.id} to="/movie/$id" params={{ id: m.id }} className="group glass rounded-2xl overflow-hidden hover:-translate-y-0.5 transition-all">
+                  <div className="aspect-[2/3] bg-white/5 overflow-hidden">
+                    {m.poster_url ? (
+                      <img src={m.poster_url} alt={m.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                    ) : <div className="w-full h-full flex items-center justify-center text-3xl">🎬</div>}
+                  </div>
+                  <div className="p-3">
+                    <div className="text-sm font-semibold truncate">{m.title}</div>
+                    <div className="text-[10px] text-white/50 mt-0.5">{m.release_year ?? "—"} · {m.views_count} vues</div>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* Latest downloads */}
+        <section>
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="text-display text-xl md:text-2xl font-bold inline-flex items-center gap-2">
+              <Download className="h-5 w-5 text-green-neon" /> Derniers téléchargements
+            </h2>
+            <Link to="/telechargements" className="text-xs text-green-neon inline-flex items-center gap-1 hover:underline">Tout voir <ArrowRight className="h-3 w-3" /></Link>
+          </div>
+          {downloads.length === 0 ? (
+            <div className="glass rounded-2xl p-8 text-center text-white/50">Bientôt des apps à télécharger.</div>
+          ) : (
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {downloads.map((d) => <DownloadCard key={d.id} item={d} />)}
+            </div>
+          )}
+        </section>
+      </main>
       <Footer />
     </div>
   );
