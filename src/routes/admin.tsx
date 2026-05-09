@@ -119,42 +119,74 @@ function Admin() {
 
   const uploadLargeVideoInChunks = async (file: File) => {
     const chunkSize = 5 * 1024 * 1024;
+    const concurrentUploads = 4;
+    const maxRetries = 3;
+    const chunkTimeoutMs = 120000;
     const uploadId = crypto.randomUUID();
     const totalChunks = Math.ceil(file.size / chunkSize);
     const ext = file.name.split(".").pop() || "bin";
-    const chunks: { path: string; size: number }[] = [];
+    const chunks: { path: string; size: number }[] = new Array(totalChunks);
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) throw new Error("Non authentifié");
 
-    const uploadChunk = async (chunkPath: string, body: Blob, contentType = "application/octet-stream") => {
-      const response = await fetch("/api/public/upload-video-chunk", {
-        method: "POST",
-        headers: {
-          authorization: `Bearer ${session.access_token}`,
-          "content-type": contentType,
-          "x-upload-path": chunkPath,
-        },
-        body,
-      });
+    const uploadChunk = async (chunkPath: string, body: Blob, contentType = "application/octet-stream", attempt = 1): Promise<void> => {
+      const controller = new AbortController();
+      const timeout = window.setTimeout(() => controller.abort(), chunkTimeoutMs);
 
-      if (!response.ok) throw new Error(await response.text());
+      try {
+        const response = await fetch("/api/public/upload-video-chunk", {
+          method: "POST",
+          headers: {
+            authorization: `Bearer ${session.access_token}`,
+            "content-type": contentType,
+            "x-upload-path": chunkPath,
+          },
+          body,
+          signal: controller.signal,
+        });
+
+        if (!response.ok) throw new Error(await response.text());
+      } catch (error: any) {
+        if (attempt < maxRetries) {
+          await new Promise((resolve) => window.setTimeout(resolve, 1000 * attempt * attempt));
+          return uploadChunk(chunkPath, body, contentType, attempt + 1);
+        }
+        const reason = error?.name === "AbortError" ? "délai dépassé" : error?.message || "erreur réseau";
+        throw new Error(`Upload bloqué sur ${chunkPath.split("/").pop()} : ${reason}`);
+      } finally {
+        window.clearTimeout(timeout);
+      }
     };
 
     setProgress(0);
-    setUploadMessage(`Gros film détecté : découpage en ${totalChunks} morceaux...`);
+    setUploadMessage(`Gros film détecté : upload rapide en ${totalChunks} morceaux...`);
 
-    for (let index = 0; index < totalChunks; index += 1) {
-      const start = index * chunkSize;
-      const end = Math.min(start + chunkSize, file.size);
-      const chunk = file.slice(start, end);
-      const chunkPath = `chunked/${uploadId}/part-${String(index).padStart(5, "0")}.${ext}.part`;
-      await uploadChunk(chunkPath, chunk);
+    let completedChunks = 0;
+    let nextChunkIndex = 0;
+    const uploadWorker = async () => {
+      while (nextChunkIndex < totalChunks) {
+        const index = nextChunkIndex;
+        nextChunkIndex += 1;
 
-      chunks.push({ path: chunkPath, size: chunk.size });
-      const percent = Math.round(((index + 1) / totalChunks) * 100);
-      setProgress(percent);
-      setUploadMessage(`Upload gros film... ${percent}% (${index + 1}/${totalChunks})`);
-    }
+        const start = index * chunkSize;
+        const end = Math.min(start + chunkSize, file.size);
+        const chunk = file.slice(start, end);
+        const chunkPath = `chunked/${uploadId}/part-${String(index).padStart(5, "0")}.${ext}.part`;
+        await uploadChunk(chunkPath, chunk);
+
+        chunks[index] = { path: chunkPath, size: chunk.size };
+        completedChunks += 1;
+        const percent = Math.round((completedChunks / totalChunks) * 100);
+        setProgress(percent);
+        setUploadMessage(`Upload gros film rapide... ${percent}% (${completedChunks}/${totalChunks})`);
+      }
+    };
+
+    await Promise.all(
+      Array.from({ length: Math.min(concurrentUploads, totalChunks) }, () => uploadWorker()),
+    );
+
+    if (chunks.some((chunk) => !chunk)) throw new Error("Upload incomplet, réessaie avec une connexion stable.");
 
     const manifestPath = `chunked/${uploadId}/manifest.json`;
     const manifest = {
