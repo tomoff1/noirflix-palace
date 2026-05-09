@@ -23,6 +23,8 @@ function Admin() {
   const [cats, setCats] = useState<any[]>([]);
   const [movies, setMovies] = useState<any[]>([]);
   const [logs, setLogs] = useState<any[]>([]);
+  const [suspicious, setSuspicious] = useState<any[]>([]);
+  const [recentAttempts, setRecentAttempts] = useState<any[]>([]);
   const [form, setForm] = useState({
     title: "", description: "", poster_url: "", backdrop_url: "", video_url: "",
     duration_minutes: "", release_year: "", category_id: "", featured: false,
