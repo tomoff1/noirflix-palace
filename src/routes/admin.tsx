@@ -64,6 +64,10 @@ function Admin() {
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) throw new Error("Non authentifié");
 
+    if (bucket === "videos" && file.size > 40 * 1024 * 1024) {
+      return uploadLargeVideoInChunks(file);
+    }
+
     const tus = await import("tus-js-client");
     const projectUrl = import.meta.env.VITE_SUPABASE_URL;
     const projectId = import.meta.env.VITE_SUPABASE_PROJECT_ID || new URL(projectUrl).hostname.split(".")[0];
@@ -111,6 +115,56 @@ function Admin() {
 
     setProgress(0);
     return supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl;
+  };
+
+  const uploadLargeVideoInChunks = async (file: File) => {
+    const chunkSize = 5 * 1024 * 1024;
+    const uploadId = crypto.randomUUID();
+    const totalChunks = Math.ceil(file.size / chunkSize);
+    const ext = file.name.split(".").pop() || "bin";
+    const chunks: { path: string; size: number }[] = [];
+
+    setProgress(0);
+    setUploadMessage(`Gros film détecté : découpage en ${totalChunks} morceaux...`);
+
+    for (let index = 0; index < totalChunks; index += 1) {
+      const start = index * chunkSize;
+      const end = Math.min(start + chunkSize, file.size);
+      const chunk = file.slice(start, end);
+      const chunkPath = `chunked/${uploadId}/part-${String(index).padStart(5, "0")}.${ext}.part`;
+      const { error } = await supabase.storage.from("videos").upload(chunkPath, chunk, {
+        contentType: "application/octet-stream",
+        upsert: true,
+      });
+
+      if (error) throw new Error(`Morceau ${index + 1}/${totalChunks} refusé : ${error.message}`);
+
+      chunks.push({ path: chunkPath, size: chunk.size });
+      const percent = Math.round(((index + 1) / totalChunks) * 100);
+      setProgress(percent);
+      setUploadMessage(`Upload gros film... ${percent}% (${index + 1}/${totalChunks})`);
+    }
+
+    const manifestPath = `chunked/${uploadId}/manifest.json`;
+    const manifest = {
+      version: 1,
+      fileName: file.name,
+      fileSize: file.size,
+      contentType: file.type || (ext.toLowerCase() === "mkv" ? "video/x-matroska" : "video/mp4"),
+      chunkSize,
+      chunks,
+    };
+
+    const { error } = await supabase.storage.from("videos").upload(
+      manifestPath,
+      new Blob([JSON.stringify(manifest)], { type: "application/json" }),
+      { contentType: "application/json", upsert: true },
+    );
+
+    if (error) throw new Error(`Manifest refusé : ${error.message}`);
+    setUploadMessage("Gros film uploadé, tu peux ajouter le film.");
+    setProgress(0);
+    return `chunked://videos/${manifestPath}`;
   };
 
   const handleVideoFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
