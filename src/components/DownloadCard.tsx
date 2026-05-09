@@ -56,10 +56,21 @@ export function DownloadCard({ item }: { item: DownloadItem }) {
     }
   };
 
-  const startDownload = async () => {
-    await supabase.rpc("increment_download", { _id: item.id });
+  const startDownload = () => {
+    if (!item.file_url) {
+      toast.error("Fichier indisponible");
+      return;
+    }
+    // Ouvrir immédiatement pour éviter le blocage popup du navigateur
+    const win = window.open(item.file_url, "_blank", "noopener,noreferrer");
+    if (!win) {
+      // Fallback : navigation directe
+      window.location.href = item.file_url;
+    }
     setCount((n) => n + 1);
-    window.open(item.file_url, "_blank", "noopener,noreferrer");
+    supabase.rpc("increment_download", { _id: item.id }).then(({ error }) => {
+      if (error) console.error("increment_download:", error);
+    });
   };
 
   return (
