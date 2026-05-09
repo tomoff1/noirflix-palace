@@ -176,6 +176,24 @@ export function Navbar() {
                   <Shield className="h-4 w-4" /> Admin
                 </Link>
               )}
+
+              <div className="mt-3 pt-3 border-t border-border/40 flex items-center gap-3 px-2">
+                <div className="h-9 w-9 rounded-full bg-gradient-to-br from-primary to-primary-deep flex items-center justify-center text-xs font-bold uppercase ring-2 ring-background">
+                  {(user.email ?? "U")[0]}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs text-muted-foreground">Connecté</p>
+                  <p className="text-sm font-medium truncate">{user.email}</p>
+                </div>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  className="gap-2"
+                  onClick={async () => { await signOut(); setMobileOpen(false); navigate({ to: "/" }); }}
+                >
+                  <LogOut className="h-4 w-4" /> Quitter
+                </Button>
+              </div>
             </div>
           </nav>
         )}
