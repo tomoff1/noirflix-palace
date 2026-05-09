@@ -311,9 +311,24 @@ function Admin() {
                 {m.poster_url && <img src={m.poster_url} className="h-14 w-10 object-cover rounded" alt="" />}
                 <div className="flex-1 min-w-0">
                   <div className="font-semibold truncate">{m.title}</div>
-                  <div className="text-xs text-muted-foreground">{m.categories?.name} · {m.release_year}</div>
+                  <div className="text-xs text-muted-foreground">{m.categories?.name} · {m.release_year} · {m.views_count ?? 0} vues</div>
                 </div>
                 <Button size="icon" variant="ghost" onClick={() => deleteMovie(m.id)}><Trash2 className="h-4 w-4 text-primary" /></Button>
+              </div>
+            ))}
+          </div>
+        </Card>
+
+        <Card className="p-6 mt-8 gradient-card">
+          <h2 className="text-2xl text-display mb-4 flex items-center gap-2">
+            <ScrollText className="h-6 w-6 text-primary" /> Journal admin ({logs.length})
+          </h2>
+          <div className="space-y-1 max-h-96 overflow-y-auto">
+            {logs.length === 0 && <p className="text-sm text-muted-foreground">Aucune action enregistrée.</p>}
+            {logs.map((l) => (
+              <div key={l.id} className="text-xs p-2 bg-secondary/30 rounded flex justify-between gap-2">
+                <span><span className="text-primary font-mono">{l.action}</span> {l.details?.title || l.details?.name || ""}</span>
+                <span className="text-muted-foreground shrink-0">{new Date(l.created_at).toLocaleString("fr-FR")}</span>
               </div>
             ))}
           </div>
