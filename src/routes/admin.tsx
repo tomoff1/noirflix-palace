@@ -605,7 +605,12 @@ function Admin() {
                         <span className="text-xs text-muted-foreground"> sur </span>
                         <Link to="/movie/$id" params={{ id: c.movie_id }} className="text-xs text-primary hover:underline">{c.movies?.title}</Link>
                       </div>
-                      <Button size="icon" variant="ghost" onClick={() => deleteComment(c.id)}><Trash2 className="h-4 w-4 text-primary" /></Button>
+                      <div className="flex gap-1">
+                        <Button size="icon" variant="ghost" onClick={() => autoModerate(c)} disabled={modLoadingId === c.id} title="Auto-modérer (IA)">
+                          <Wand2 className={`h-4 w-4 ${modLoadingId === c.id ? "animate-pulse" : "text-primary"}`} />
+                        </Button>
+                        <Button size="icon" variant="ghost" onClick={() => deleteComment(c.id)}><Trash2 className="h-4 w-4 text-primary" /></Button>
+                      </div>
                     </div>
                     <p className="text-sm text-foreground/80 whitespace-pre-wrap">{c.content}</p>
                     <p className="text-xs text-muted-foreground mt-1">{new Date(c.created_at).toLocaleString("fr-FR")}</p>
