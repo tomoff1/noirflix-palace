@@ -86,6 +86,101 @@ export type Database = {
         }
         Relationships: []
       }
+      chat_messages: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      download_votes: {
+        Row: {
+          created_at: string
+          download_id: string
+          id: string
+          user_id: string
+          value: number
+        }
+        Insert: {
+          created_at?: string
+          download_id: string
+          id?: string
+          user_id: string
+          value: number
+        }
+        Update: {
+          created_at?: string
+          download_id?: string
+          id?: string
+          user_id?: string
+          value?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "download_votes_download_id_fkey"
+            columns: ["download_id"]
+            isOneToOne: false
+            referencedRelation: "downloads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      downloads: {
+        Row: {
+          category: string
+          created_at: string
+          description: string | null
+          downloads_count: number
+          file_url: string
+          id: string
+          image_url: string | null
+          platform: string
+          size_mb: number | null
+          title: string
+          version: string | null
+        }
+        Insert: {
+          category?: string
+          created_at?: string
+          description?: string | null
+          downloads_count?: number
+          file_url: string
+          id?: string
+          image_url?: string | null
+          platform?: string
+          size_mb?: number | null
+          title: string
+          version?: string | null
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          description?: string | null
+          downloads_count?: number
+          file_url?: string
+          id?: string
+          image_url?: string | null
+          platform?: string
+          size_mb?: number | null
+          title?: string
+          version?: string | null
+        }
+        Relationships: []
+      }
       favorites: {
         Row: {
           created_at: string
@@ -104,6 +199,36 @@ export type Database = {
           id?: string
           movie_id?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      film_requests: {
+        Row: {
+          created_at: string
+          id: string
+          note: string | null
+          status: string
+          title: string
+          user_id: string
+          year: number | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          note?: string | null
+          status?: string
+          title: string
+          user_id: string
+          year?: number | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          note?: string | null
+          status?: string
+          title?: string
+          user_id?: string
+          year?: number | null
         }
         Relationships: []
       }
@@ -238,6 +363,27 @@ export type Database = {
           },
         ]
       }
+      notifications: {
+        Row: {
+          body: string | null
+          created_at: string
+          id: string
+          title: string
+        }
+        Insert: {
+          body?: string | null
+          created_at?: string
+          id?: string
+          title: string
+        }
+        Update: {
+          body?: string | null
+          created_at?: string
+          id?: string
+          title?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -339,6 +485,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      increment_download: { Args: { _id: string }; Returns: undefined }
       increment_movie_view: { Args: { _movie_id: string }; Returns: undefined }
       movie_rating_avg: {
         Args: { _movie_id: string }
