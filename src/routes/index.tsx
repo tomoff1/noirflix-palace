@@ -7,6 +7,7 @@ import { Footer } from "@/components/Footer";
 import { Hero } from "@/components/Hero";
 import { MovieRow, type Movie } from "@/components/MovieRow";
 import { ContinueWatchingRow, type ContinueItem } from "@/components/ContinueWatchingRow";
+import { ReviewsWall } from "@/components/ReviewsWall";
 import { Button } from "@/components/ui/button";
 import { Play, Film, Sparkles, Tv, Smartphone, Download, Check } from "lucide-react";
 
@@ -197,6 +198,7 @@ function Index() {
           <MovieRow key={cat.id} title={cat.name} movies={movies} accent="Catégorie" />
         ))}
       </div>
+      <ReviewsWall />
       <Footer />
     </div>
   );
