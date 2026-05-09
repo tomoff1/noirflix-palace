@@ -66,19 +66,21 @@ function Admin() {
 
     const tus = await import("tus-js-client");
     const projectUrl = import.meta.env.VITE_SUPABASE_URL;
+    const projectId = import.meta.env.VITE_SUPABASE_PROJECT_ID || new URL(projectUrl).hostname.split(".")[0];
+    const storageEndpoint = `https://${projectId}.storage.supabase.co/storage/v1/upload/resumable`;
     setProgress(0);
     setUploadMessage(`Préparation de l'upload de ${file.name}...`);
 
     await new Promise<void>((resolve, reject) => {
       const upload = new tus.Upload(file, {
-        endpoint: `${projectUrl}/storage/v1/upload/resumable`,
+        endpoint: storageEndpoint,
         retryDelays: [0, 3000, 5000, 10000, 20000],
         headers: {
           authorization: `Bearer ${session.access_token}`,
           apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
           "x-upsert": "true",
         },
-        uploadDataDuringCreation: true,
+        uploadDataDuringCreation: false,
         removeFingerprintOnSuccess: true,
         metadata: {
           bucketName: bucket,
@@ -89,7 +91,7 @@ function Admin() {
         chunkSize: 6 * 1024 * 1024,
         onError: (err) => {
           const details = err instanceof tus.DetailedError ? ` (${err.originalResponse?.getStatus()} ${err.originalResponse?.getBody()})` : "";
-          reject(new Error(`${err.message}${details}`));
+          reject(new Error(`Upload refusé par le serveur. Vérifie que le site publié est bien mis à jour puis réessaie. Détail: ${err.message}${details}`));
         },
         onProgress: (sent, total) => {
           const percent = Math.round((sent / total) * 100);
