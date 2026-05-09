@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { Sparkles, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { summarizeComments } from "@/lib/user-ai.functions";
+import { supabase } from "@/integrations/supabase/client";
 
 export function CommentsAISummary({ movieId, count }: { movieId: string; count: number }) {
   const [text, setText] = useState<string | null>(null);
