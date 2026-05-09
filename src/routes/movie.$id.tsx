@@ -162,37 +162,54 @@ function MoviePage() {
         </div>
       </div>
 
-      <div className="px-4 md:px-12 max-w-4xl">
-        <p className="text-foreground/80 leading-relaxed mb-8">{movie.description}</p>
+      <div className="px-4 md:px-12 lg:px-16 max-w-5xl">
+        <p className="text-serif text-lg md:text-xl italic text-foreground/80 leading-relaxed mb-10 mt-2 max-w-3xl">
+          {movie.description}
+        </p>
 
-        <div className="mb-10 p-5 rounded-lg gradient-card ring-1 ring-border">
-          <h3 className="text-display text-xl mb-3">Ta note</h3>
-          <StarRating value={myRating} onChange={rate} size={32} />
-          {avg.count > 0 && <p className="text-sm text-muted-foreground mt-2">Moyenne : {avg.avg}/5 sur {avg.count} note{avg.count > 1 ? "s" : ""}</p>}
+        <div className="mb-12 p-6 rounded-2xl gradient-card ring-1 ring-border shadow-card">
+          <div className="flex items-center gap-3 mb-4">
+            <div className="h-6 w-1 gradient-red rounded-full" />
+            <h3 className="text-display text-2xl tracking-wide">Ta note</h3>
+          </div>
+          <StarRating value={myRating} onChange={rate} size={36} />
+          {avg.count > 0 && (
+            <p className="text-sm text-muted-foreground mt-3">
+              Moyenne <span className="text-yellow-400 font-semibold">★ {avg.avg}/5</span> sur {avg.count} note{avg.count > 1 ? "s" : ""}
+            </p>
+          )}
         </div>
 
-        <div className="mb-10">
-          <h3 className="text-display text-2xl mb-4">Commentaires ({comments.length})</h3>
+        <div className="mb-12">
+          <div className="flex items-center gap-3 mb-5">
+            <div className="h-6 w-1 gradient-red rounded-full" />
+            <h3 className="text-display text-2xl md:text-3xl tracking-wide">Commentaires <span className="text-muted-foreground">({comments.length})</span></h3>
+          </div>
           <CommentsAISummary movieId={id} count={comments.length} />
-          <div className="flex gap-2 mb-4">
+          <div className="flex flex-col gap-3 mb-6">
             <Textarea
               value={newComment}
               onChange={(e) => setNewComment(e.target.value)}
-              placeholder="Ton avis sur ce film..."
+              placeholder="Partage ton avis sur ce film…"
               maxLength={2000}
               rows={3}
+              className="bg-card/60 backdrop-blur ring-1 ring-border focus-visible:ring-primary resize-none"
             />
+            <div className="flex justify-end">
+              <Button onClick={addComment} disabled={posting || !newComment.trim()} className="shadow-red font-semibold uppercase tracking-wide text-xs">
+                Publier
+              </Button>
+            </div>
           </div>
-          <Button onClick={addComment} disabled={posting || !newComment.trim()} className="mb-6">Publier</Button>
           <div className="space-y-3">
             {comments.map((c) => (
-              <div key={c.id} className="p-4 rounded-lg bg-secondary/40 ring-1 ring-border">
-                <div className="flex items-center justify-between mb-2">
-                  <div className="flex items-center gap-2">
+              <div key={c.id} className="p-5 rounded-xl gradient-card ring-1 ring-border hover:ring-primary/40 transition">
+                <div className="flex items-start justify-between mb-3">
+                  <div className="flex items-center gap-3">
                     {c.profiles?.avatar_url ? (
-                      <img src={c.profiles.avatar_url} className="h-8 w-8 rounded-full" alt="" />
+                      <img src={c.profiles.avatar_url} className="h-10 w-10 rounded-full ring-2 ring-border" alt="" />
                     ) : (
-                      <div className="h-8 w-8 rounded-full bg-primary/20 flex items-center justify-center text-xs">
+                      <div className="h-10 w-10 rounded-full bg-gradient-to-br from-primary to-primary-deep flex items-center justify-center text-sm font-bold ring-2 ring-background">
                         {(c.profiles?.display_name ?? "?")[0]?.toUpperCase()}
                       </div>
                     )}
@@ -202,25 +219,26 @@ function MoviePage() {
                     </div>
                   </div>
                   {c.user_id === user?.id && (
-                    <Button size="icon" variant="ghost" onClick={() => deleteComment(c.id)}>
-                      <Trash2 className="h-4 w-4 text-primary" />
+                    <Button size="icon" variant="ghost" onClick={() => deleteComment(c.id)} className="hover:bg-primary/15 hover:text-primary">
+                      <Trash2 className="h-4 w-4" />
                     </Button>
                   )}
                 </div>
-                <p className="text-sm whitespace-pre-wrap">{c.content}</p>
+                <p className="text-sm leading-relaxed whitespace-pre-wrap text-foreground/90">{c.content}</p>
               </div>
             ))}
-            {comments.length === 0 && <p className="text-sm text-muted-foreground">Sois le premier à commenter.</p>}
+            {comments.length === 0 && (
+              <p className="text-sm text-muted-foreground italic text-center py-8">
+                Sois le premier à donner ton avis sur ce film.
+              </p>
+            )}
           </div>
         </div>
       </div>
 
       {similar.length > 0 && (
-        <div className="px-4 md:px-12 mt-4">
-          <h2 className="text-display text-2xl md:text-3xl mb-4">Films similaires</h2>
-          <div className="flex gap-3 overflow-x-auto scrollbar-hide pb-2 -mx-4 md:-mx-12 px-4 md:px-12">
-            {similar.map((m) => <MovieCard key={m.id} m={m} />)}
-          </div>
+        <div className="mt-8">
+          <MovieRow title="Films similaires" movies={similar} accent="À découvrir aussi" />
         </div>
       )}
     </div>
