@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
-import { Clapperboard, Github, Twitter, Instagram } from "lucide-react";
+import { Github, Twitter, Instagram } from "lucide-react";
+import { Logo } from "@/components/Logo";
 
 export function Footer() {
   return (
@@ -7,11 +8,8 @@ export function Footer() {
       <div className="absolute inset-x-0 -top-px h-px bg-gradient-to-r from-transparent via-primary/60 to-transparent" />
       <div className="max-w-7xl mx-auto px-4 md:px-10 lg:px-14 py-14 grid grid-cols-2 md:grid-cols-4 gap-10">
         <div className="col-span-2">
-          <Link to="/" className="flex items-center gap-2 group">
-            <Clapperboard className="h-6 w-6 text-primary" />
-            <span className="text-display text-2xl tracking-[0.18em]">
-              <span className="text-primary text-glow-red">RED</span>FLIX
-            </span>
+          <Link to="/" aria-label="REDFLIX — accueil" className="inline-flex">
+            <Logo size={34} />
           </Link>
           <p className="text-sm text-muted-foreground max-w-sm mt-4 leading-relaxed">
             Le cinéma à l'état pur. Films, séries et documentaires en streaming illimité, partout, tout le temps.
