@@ -25,6 +25,11 @@ function AuthPage() {
     setLoading(true);
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     setLoading(false);
+    fetch("/api/public/log-login", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email, success: !error }),
+    }).catch(() => {});
     if (error) return toast.error(error.message);
     toast.success("Connecté !");
     navigate({ to: "/" });
