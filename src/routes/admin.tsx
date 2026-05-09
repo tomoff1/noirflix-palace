@@ -54,6 +54,19 @@ function Admin() {
   const [movieSearch, setMovieSearch] = useState("");
   const [userSearch, setUserSearch] = useState("");
 
+  // === Downloads / Demandes / Notifications ===
+  const emptyDl = {
+    title: "", description: "", image_url: "", file_url: "",
+    platform: "pc", category: "jeu", version: "", size_mb: "",
+  };
+  const [downloads, setDownloads] = useState<any[]>([]);
+  const [dlForm, setDlForm] = useState({ ...emptyDl });
+  const [dlEditId, setDlEditId] = useState<string | null>(null);
+  const [dlUploading, setDlUploading] = useState(false);
+  const [requests, setRequests] = useState<any[]>([]);
+  const [notifs, setNotifs] = useState<any[]>([]);
+  const [notifForm, setNotifForm] = useState({ title: "", body: "" });
+
   // === AI ===
   const chatFn = useServerFn(adminChat);
   const genFn = useServerFn(generateMovieMeta);
