@@ -1,7 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
-import { LogOut, Shield, Film } from "lucide-react";
+import { LogOut, Shield, Film, Heart } from "lucide-react";
 
 export function Navbar() {
   const { user, isAdmin, signOut } = useAuth();
@@ -18,6 +18,9 @@ export function Navbar() {
           {user ? (
             <>
               <Link to="/browse" className="text-sm hover:text-primary transition-colors hidden sm:inline">Films</Link>
+              <Link to="/favorites" className="flex items-center gap-1 text-sm hover:text-primary transition-colors">
+                <Heart className="h-4 w-4" /> <span className="hidden sm:inline">Favoris</span>
+              </Link>
               {isAdmin && (
                 <Link to="/admin" className="flex items-center gap-1 text-sm hover:text-primary transition-colors">
                   <Shield className="h-4 w-4" /> Admin
