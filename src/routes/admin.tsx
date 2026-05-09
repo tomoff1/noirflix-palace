@@ -399,6 +399,7 @@ function Admin() {
             <TabsTrigger value="users"><Users className="h-4 w-4 mr-1" />Utilisateurs</TabsTrigger>
             <TabsTrigger value="comments"><MessageSquare className="h-4 w-4 mr-1" />Commentaires</TabsTrigger>
             <TabsTrigger value="security"><AlertTriangle className="h-4 w-4 mr-1" />Sécurité</TabsTrigger>
+            <TabsTrigger value="ai"><Bot className="h-4 w-4 mr-1" />Assistant IA</TabsTrigger>
             <TabsTrigger value="logs"><ScrollText className="h-4 w-4 mr-1" />Journal</TabsTrigger>
           </TabsList>
 
