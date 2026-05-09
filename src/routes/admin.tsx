@@ -152,7 +152,7 @@ function Admin() {
   };
 
   const reload = async () => {
-    const [{ data: c }, { data: m }, { data: l }, { data: s }, { data: a }, statsRes, usersRes, { data: cm }] = await Promise.all([
+    const [{ data: c }, { data: m }, { data: l }, { data: s }, { data: a }, statsRes, usersRes, { data: cm }, { data: dl }, { data: rq }, { data: nf }] = await Promise.all([
       supabase.from("categories").select("*").order("name"),
       supabase.from("movies").select("*, categories(name)").order("created_at", { ascending: false }),
       supabase.from("admin_logs").select("*").order("created_at", { ascending: false }).limit(100),
@@ -161,12 +161,16 @@ function Admin() {
       supabase.rpc("admin_dashboard_stats"),
       supabase.rpc("admin_list_users"),
       supabase.from("movie_comments").select("*, profiles(display_name), movies(title)").order("created_at", { ascending: false }).limit(50),
+      supabase.from("downloads").select("*").order("created_at", { ascending: false }),
+      supabase.from("film_requests").select("*, profiles(display_name)").order("created_at", { ascending: false }).limit(100),
+      supabase.from("notifications").select("*").order("created_at", { ascending: false }).limit(50),
     ]);
     setCats(c ?? []); setMovies(m ?? []); setLogs(l ?? []);
     setSuspicious(s ?? []); setRecentAttempts(a ?? []);
     setStats(statsRes.data ?? null);
     setUsers(usersRes.data ?? []);
     setComments(cm ?? []);
+    setDownloads(dl ?? []); setRequests(rq ?? []); setNotifs(nf ?? []);
   };
 
   useEffect(() => {
