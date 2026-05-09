@@ -14,7 +14,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import {
   Trash2, Shield, ScrollText, AlertTriangle, BarChart3, Users, Tag, Film,
   Pencil, Eye, MessageSquare, Star, Ban, ShieldCheck, ShieldOff,
-  Bot, Sparkles, Send, Wand2,
+  Bot, Sparkles, Send, Wand2, Download as DLIcon, Inbox, Bell, Check, X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { logAdminAction } from "@/lib/admin-log";
