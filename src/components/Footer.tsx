@@ -42,9 +42,9 @@ export function Footer() {
         <div>
           <h4 className="text-xs uppercase tracking-widest text-muted-foreground mb-4 font-semibold">Légal</h4>
           <ul className="space-y-2 text-sm">
-            <li><a href="#" className="hover:text-primary transition">Conditions</a></li>
-            <li><a href="#" className="hover:text-primary transition">Confidentialité</a></li>
-            <li><a href="#" className="hover:text-primary transition">Cookies</a></li>
+            <li><Link to="/legal/terms" className="hover:text-primary transition">Conditions</Link></li>
+            <li><Link to="/legal/privacy" className="hover:text-primary transition">Confidentialité</Link></li>
+            <li><Link to="/legal/cookies" className="hover:text-primary transition">Cookies</Link></li>
           </ul>
         </div>
       </div>
