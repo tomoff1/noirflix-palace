@@ -226,6 +226,7 @@ function Admin() {
       featured: form.featured,
     });
     if (error) return toast.error(error.message);
+    await logAdminAction("create_movie", "movie", null as any, { title: form.title });
     toast.success("Film ajouté");
     setForm({ title: "", description: "", poster_url: "", backdrop_url: "", video_url: "", duration_minutes: "", release_year: "", category_id: "", featured: false });
     reload();
@@ -233,8 +234,10 @@ function Admin() {
 
   const deleteMovie = async (id: string) => {
     if (!confirm("Supprimer ce film ?")) return;
+    const movie = movies.find((m) => m.id === id);
     const { error } = await supabase.from("movies").delete().eq("id", id);
     if (error) return toast.error(error.message);
+    await logAdminAction("delete_movie", "movie", id, { title: movie?.title });
     toast.success("Supprimé"); reload();
   };
 
@@ -244,7 +247,9 @@ function Admin() {
     if (!profile) return toast.error("Utilisateur introuvable (cherche par display_name)");
     const { error } = await supabase.from("user_roles").insert({ user_id: profile.id, role: "admin" });
     if (error) return toast.error(error.message);
+    await logAdminAction("grant_admin", "user", profile.id, { name: makeAdminEmail });
     toast.success("Admin attribué"); setMakeAdminEmail("");
+    reload();
   };
 
   return (
