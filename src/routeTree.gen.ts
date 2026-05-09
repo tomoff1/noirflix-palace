@@ -15,6 +15,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as WatchIdRouteImport } from './routes/watch.$id'
+import { Route as MovieIdRouteImport } from './routes/movie.$id'
 import { Route as ApiPublicUploadVideoChunkRouteImport } from './routes/api/public/upload-video-chunk'
 import { Route as ApiPublicLogLoginRouteImport } from './routes/api/public/log-login'
 import { Route as ApiPublicVideoIdRouteImport } from './routes/api/public/video/$id'
@@ -49,6 +50,11 @@ const WatchIdRoute = WatchIdRouteImport.update({
   path: '/watch/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MovieIdRoute = MovieIdRouteImport.update({
+  id: '/movie/$id',
+  path: '/movie/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicUploadVideoChunkRoute =
   ApiPublicUploadVideoChunkRouteImport.update({
     id: '/api/public/upload-video-chunk',
@@ -72,6 +78,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/browse': typeof BrowseRoute
   '/favorites': typeof FavoritesRoute
+  '/movie/$id': typeof MovieIdRoute
   '/watch/$id': typeof WatchIdRoute
   '/api/public/log-login': typeof ApiPublicLogLoginRoute
   '/api/public/upload-video-chunk': typeof ApiPublicUploadVideoChunkRoute
@@ -83,6 +90,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/browse': typeof BrowseRoute
   '/favorites': typeof FavoritesRoute
+  '/movie/$id': typeof MovieIdRoute
   '/watch/$id': typeof WatchIdRoute
   '/api/public/log-login': typeof ApiPublicLogLoginRoute
   '/api/public/upload-video-chunk': typeof ApiPublicUploadVideoChunkRoute
@@ -95,6 +103,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/browse': typeof BrowseRoute
   '/favorites': typeof FavoritesRoute
+  '/movie/$id': typeof MovieIdRoute
   '/watch/$id': typeof WatchIdRoute
   '/api/public/log-login': typeof ApiPublicLogLoginRoute
   '/api/public/upload-video-chunk': typeof ApiPublicUploadVideoChunkRoute
@@ -108,6 +117,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/browse'
     | '/favorites'
+    | '/movie/$id'
     | '/watch/$id'
     | '/api/public/log-login'
     | '/api/public/upload-video-chunk'
@@ -119,6 +129,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/browse'
     | '/favorites'
+    | '/movie/$id'
     | '/watch/$id'
     | '/api/public/log-login'
     | '/api/public/upload-video-chunk'
@@ -130,6 +141,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/browse'
     | '/favorites'
+    | '/movie/$id'
     | '/watch/$id'
     | '/api/public/log-login'
     | '/api/public/upload-video-chunk'
@@ -142,6 +154,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   BrowseRoute: typeof BrowseRoute
   FavoritesRoute: typeof FavoritesRoute
+  MovieIdRoute: typeof MovieIdRoute
   WatchIdRoute: typeof WatchIdRoute
   ApiPublicLogLoginRoute: typeof ApiPublicLogLoginRoute
   ApiPublicUploadVideoChunkRoute: typeof ApiPublicUploadVideoChunkRoute
@@ -192,6 +205,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WatchIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/movie/$id': {
+      id: '/movie/$id'
+      path: '/movie/$id'
+      fullPath: '/movie/$id'
+      preLoaderRoute: typeof MovieIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/upload-video-chunk': {
       id: '/api/public/upload-video-chunk'
       path: '/api/public/upload-video-chunk'
@@ -222,6 +242,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   BrowseRoute: BrowseRoute,
   FavoritesRoute: FavoritesRoute,
+  MovieIdRoute: MovieIdRoute,
   WatchIdRoute: WatchIdRoute,
   ApiPublicLogLoginRoute: ApiPublicLogLoginRoute,
   ApiPublicUploadVideoChunkRoute: ApiPublicUploadVideoChunkRoute,
