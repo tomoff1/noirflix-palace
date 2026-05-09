@@ -86,6 +86,33 @@ export type Database = {
         }
         Relationships: []
       }
+      login_attempts: {
+        Row: {
+          created_at: string
+          email: string
+          id: string
+          ip_address: string | null
+          success: boolean
+          user_agent: string | null
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          id?: string
+          ip_address?: string | null
+          success?: boolean
+          user_agent?: string | null
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          id?: string
+          ip_address?: string | null
+          success?: boolean
+          user_agent?: string | null
+        }
+        Relationships: []
+      }
       movies: {
         Row: {
           backdrop_url: string | null
@@ -227,6 +254,14 @@ export type Database = {
         Returns: boolean
       }
       increment_movie_view: { Args: { _movie_id: string }; Returns: undefined }
+      suspicious_login_emails: {
+        Args: never
+        Returns: {
+          email: string
+          fails: number
+          last_try: string
+        }[]
+      }
     }
     Enums: {
       app_role: "admin" | "user"
