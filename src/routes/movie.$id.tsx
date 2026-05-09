@@ -5,7 +5,6 @@ import { useAuth } from "@/hooks/useAuth";
 import { Navbar } from "@/components/Navbar";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { MovieCard } from "@/components/MovieCard";
 import { MovieRow } from "@/components/MovieRow";
 import { StarRating } from "@/components/StarRating";
 import { CommentsAISummary } from "@/components/CommentsAISummary";
