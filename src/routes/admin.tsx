@@ -14,7 +14,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import {
   Trash2, Shield, ScrollText, AlertTriangle, BarChart3, Users, Tag, Film,
   Pencil, Eye, MessageSquare, Star, Ban, ShieldCheck, ShieldOff,
-  Bot, Sparkles, Send, Wand2,
+  Bot, Sparkles, Send, Wand2, Download as DLIcon, Inbox, Bell, Check, X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { logAdminAction } from "@/lib/admin-log";
@@ -53,6 +53,19 @@ function Admin() {
   const [uploadMessage, setUploadMessage] = useState("");
   const [movieSearch, setMovieSearch] = useState("");
   const [userSearch, setUserSearch] = useState("");
+
+  // === Downloads / Demandes / Notifications ===
+  const emptyDl = {
+    title: "", description: "", image_url: "", file_url: "",
+    platform: "pc", category: "jeu", version: "", size_mb: "",
+  };
+  const [downloads, setDownloads] = useState<any[]>([]);
+  const [dlForm, setDlForm] = useState({ ...emptyDl });
+  const [dlEditId, setDlEditId] = useState<string | null>(null);
+  const [dlUploading, setDlUploading] = useState(false);
+  const [requests, setRequests] = useState<any[]>([]);
+  const [notifs, setNotifs] = useState<any[]>([]);
+  const [notifForm, setNotifForm] = useState({ title: "", body: "" });
 
   // === AI ===
   const chatFn = useServerFn(adminChat);
@@ -139,7 +152,7 @@ function Admin() {
   };
 
   const reload = async () => {
-    const [{ data: c }, { data: m }, { data: l }, { data: s }, { data: a }, statsRes, usersRes, { data: cm }] = await Promise.all([
+    const [{ data: c }, { data: m }, { data: l }, { data: s }, { data: a }, statsRes, usersRes, { data: cm }, { data: dl }, { data: rq }, { data: nf }] = await Promise.all([
       supabase.from("categories").select("*").order("name"),
       supabase.from("movies").select("*, categories(name)").order("created_at", { ascending: false }),
       supabase.from("admin_logs").select("*").order("created_at", { ascending: false }).limit(100),
@@ -148,12 +161,16 @@ function Admin() {
       supabase.rpc("admin_dashboard_stats"),
       supabase.rpc("admin_list_users"),
       supabase.from("movie_comments").select("*, profiles(display_name), movies(title)").order("created_at", { ascending: false }).limit(50),
+      supabase.from("downloads").select("*").order("created_at", { ascending: false }),
+      supabase.from("film_requests").select("*, profiles(display_name)").order("created_at", { ascending: false }).limit(100),
+      supabase.from("notifications").select("*").order("created_at", { ascending: false }).limit(50),
     ]);
     setCats(c ?? []); setMovies(m ?? []); setLogs(l ?? []);
     setSuspicious(s ?? []); setRecentAttempts(a ?? []);
     setStats(statsRes.data ?? null);
     setUsers(usersRes.data ?? []);
     setComments(cm ?? []);
+    setDownloads(dl ?? []); setRequests(rq ?? []); setNotifs(nf ?? []);
   };
 
   useEffect(() => {
@@ -385,6 +402,92 @@ function Admin() {
     reload();
   };
 
+  // === Downloads handlers ===
+  const onDlFile = (target: "image_url" | "file_url") => async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]; if (!file) return;
+    setDlUploading(true);
+    try {
+      const ext = file.name.split(".").pop() ?? "bin";
+      const path = `${target === "image_url" ? "img" : "file"}/${crypto.randomUUID()}.${ext}`;
+      const { error } = await supabase.storage.from("downloads").upload(path, file, { upsert: false, contentType: file.type || undefined });
+      if (error) throw error;
+      const { data: { publicUrl } } = supabase.storage.from("downloads").getPublicUrl(path);
+      setDlForm((f) => ({ ...f, [target]: publicUrl, ...(target === "file_url" && !f.size_mb ? { size_mb: (file.size / 1024 / 1024).toFixed(1) } : {}) }));
+      toast.success("Upload OK");
+    } catch (err: any) { toast.error(err?.message ?? "Erreur upload"); }
+    finally { setDlUploading(false); }
+  };
+
+  const submitDl = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!dlForm.title || !dlForm.file_url) return toast.error("Titre + fichier requis");
+    const payload = {
+      title: dlForm.title,
+      description: dlForm.description || null,
+      image_url: dlForm.image_url || null,
+      file_url: dlForm.file_url,
+      platform: dlForm.platform,
+      category: dlForm.category,
+      version: dlForm.version || null,
+      size_mb: dlForm.size_mb ? Number(dlForm.size_mb) : null,
+    };
+    if (dlEditId) {
+      const { error } = await supabase.from("downloads").update(payload).eq("id", dlEditId);
+      if (error) return toast.error(error.message);
+      await logAdminAction("update_download", "download", dlEditId, { title: payload.title });
+      toast.success("Téléchargement modifié");
+    } else {
+      const { error } = await supabase.from("downloads").insert(payload);
+      if (error) return toast.error(error.message);
+      await logAdminAction("create_download", "download", null as any, { title: payload.title });
+      toast.success("Téléchargement ajouté");
+    }
+    setDlForm({ ...emptyDl }); setDlEditId(null); reload();
+  };
+
+  const startDlEdit = (d: any) => {
+    setDlEditId(d.id);
+    setDlForm({
+      title: d.title ?? "", description: d.description ?? "",
+      image_url: d.image_url ?? "", file_url: d.file_url ?? "",
+      platform: d.platform ?? "pc", category: d.category ?? "jeu",
+      version: d.version ?? "", size_mb: d.size_mb ? String(d.size_mb) : "",
+    });
+  };
+
+  const deleteDl = async (id: string, title: string) => {
+    if (!confirm(`Supprimer "${title}" ?`)) return;
+    const { error } = await supabase.from("downloads").delete().eq("id", id);
+    if (error) return toast.error(error.message);
+    await logAdminAction("delete_download", "download", id, { title });
+    toast.success("Supprimé"); reload();
+  };
+
+  const setRequestStatus = async (id: string, status: "approved" | "rejected" | "pending") => {
+    const { error } = await supabase.from("film_requests").update({ status }).eq("id", id);
+    if (error) return toast.error(error.message);
+    await logAdminAction("update_request", "request", id, { status });
+    reload();
+  };
+  const deleteRequest = async (id: string) => {
+    if (!confirm("Supprimer cette demande ?")) return;
+    await supabase.from("film_requests").delete().eq("id", id);
+    reload();
+  };
+
+  const postNotif = async () => {
+    if (!notifForm.title.trim()) return toast.error("Titre requis");
+    const { error } = await supabase.from("notifications").insert({ title: notifForm.title, body: notifForm.body || null });
+    if (error) return toast.error(error.message);
+    await logAdminAction("create_notification", "notification", null as any, { title: notifForm.title });
+    toast.success("Notification publiée");
+    setNotifForm({ title: "", body: "" }); reload();
+  };
+  const deleteNotif = async (id: string) => {
+    await supabase.from("notifications").delete().eq("id", id);
+    reload();
+  };
+
   const filteredMovies = movies.filter((m) =>
     !movieSearch || m.title.toLowerCase().includes(movieSearch.toLowerCase()),
   );
@@ -409,6 +512,9 @@ function Admin() {
             <TabsTrigger value="users"><Users className="h-4 w-4 mr-1" />Utilisateurs</TabsTrigger>
             <TabsTrigger value="comments"><MessageSquare className="h-4 w-4 mr-1" />Commentaires</TabsTrigger>
             <TabsTrigger value="security"><AlertTriangle className="h-4 w-4 mr-1" />Sécurité</TabsTrigger>
+            <TabsTrigger value="downloads"><DLIcon className="h-4 w-4 mr-1" />Téléchargements</TabsTrigger>
+            <TabsTrigger value="requests"><Inbox className="h-4 w-4 mr-1" />Demandes</TabsTrigger>
+            <TabsTrigger value="notifs"><Bell className="h-4 w-4 mr-1" />Notifications</TabsTrigger>
             <TabsTrigger value="ai"><Bot className="h-4 w-4 mr-1" />Assistant IA</TabsTrigger>
             <TabsTrigger value="logs"><ScrollText className="h-4 w-4 mr-1" />Journal</TabsTrigger>
           </TabsList>
@@ -719,6 +825,152 @@ function Admin() {
                 </div>
               </Card>
             </div>
+          </TabsContent>
+
+          {/* DOWNLOADS */}
+          <TabsContent value="downloads">
+            <Card className="p-6 mb-6 gradient-card">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-2xl text-display">{dlEditId ? "Modifier le téléchargement" : "Ajouter un jeu / appli / logiciel"}</h2>
+                {dlEditId && <Button variant="ghost" size="sm" onClick={() => { setDlEditId(null); setDlForm({ ...emptyDl }); }}>Annuler</Button>}
+              </div>
+              <p className="text-sm text-muted-foreground mb-4">
+                Astuce : choisis une plateforme (PC/iOS/Android…) et une catégorie (Jeu, Outil, Musique…), puis téléverse le fichier ou colle un lien direct.
+              </p>
+              <form onSubmit={submitDl} className="grid md:grid-cols-2 gap-4">
+                <div><Label>Titre *</Label><Input required value={dlForm.title} onChange={(e) => setDlForm({ ...dlForm, title: e.target.value })} /></div>
+                <div><Label>Version</Label><Input value={dlForm.version} onChange={(e) => setDlForm({ ...dlForm, version: e.target.value })} placeholder="ex: 1.4.2" /></div>
+                <div>
+                  <Label>Plateforme</Label>
+                  <Select value={dlForm.platform} onValueChange={(v) => setDlForm({ ...dlForm, platform: v })}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="pc">💻 PC</SelectItem>
+                      <SelectItem value="mac">🖥️ Mac</SelectItem>
+                      <SelectItem value="ios">🍎 iOS</SelectItem>
+                      <SelectItem value="android">🤖 Android</SelectItem>
+                      <SelectItem value="web">🌐 Web</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label>Catégorie</Label>
+                  <Select value={dlForm.category} onValueChange={(v) => setDlForm({ ...dlForm, category: v })}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="jeu">🎮 Jeu</SelectItem>
+                      <SelectItem value="outil">🛠️ Outil</SelectItem>
+                      <SelectItem value="musique">🎵 Musique</SelectItem>
+                      <SelectItem value="video">🎬 Vidéo</SelectItem>
+                      <SelectItem value="systeme">⚙️ Système</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="md:col-span-2">
+                  <Label>Description</Label>
+                  <Textarea rows={3} value={dlForm.description} onChange={(e) => setDlForm({ ...dlForm, description: e.target.value })} />
+                </div>
+                <div>
+                  <Label>Image / Cover</Label>
+                  <Input value={dlForm.image_url} onChange={(e) => setDlForm({ ...dlForm, image_url: e.target.value })} placeholder="URL ou téléverse" />
+                  <Input type="file" accept="image/*" onChange={onDlFile("image_url")} disabled={dlUploading} className="mt-2" />
+                </div>
+                <div>
+                  <Label>Taille (Mo)</Label>
+                  <Input type="number" step="0.1" value={dlForm.size_mb} onChange={(e) => setDlForm({ ...dlForm, size_mb: e.target.value })} />
+                </div>
+                <div className="md:col-span-2">
+                  <Label>Fichier à télécharger *</Label>
+                  <Input required value={dlForm.file_url} onChange={(e) => setDlForm({ ...dlForm, file_url: e.target.value })} placeholder="URL directe (.ipa/.apk/.exe/.zip…) ou téléverse" />
+                  <Input type="file" onChange={onDlFile("file_url")} disabled={dlUploading} className="mt-2" />
+                  {dlUploading && <p className="text-xs text-muted-foreground mt-1 animate-pulse">Upload en cours…</p>}
+                </div>
+                <Button type="submit" className="md:col-span-2 shadow-red" disabled={dlUploading}>
+                  {dlEditId ? "Enregistrer" : "Publier le téléchargement"}
+                </Button>
+              </form>
+            </Card>
+
+            <Card className="p-6 gradient-card">
+              <h2 className="text-2xl text-display mb-4">Téléchargements ({downloads.length})</h2>
+              <div className="space-y-2 max-h-[600px] overflow-y-auto">
+                {downloads.length === 0 && <p className="text-sm text-muted-foreground">Aucun téléchargement encore. Ajoute le premier ci-dessus !</p>}
+                {downloads.map((d) => (
+                  <div key={d.id} className="flex items-center gap-3 p-3 bg-secondary/50 rounded-md">
+                    {d.image_url
+                      ? <img src={d.image_url} className="h-12 w-12 object-cover rounded" alt="" />
+                      : <div className="h-12 w-12 rounded bg-primary/20 flex items-center justify-center">📦</div>}
+                    <div className="flex-1 min-w-0">
+                      <div className="font-semibold truncate">{d.title} {d.version && <span className="text-xs text-muted-foreground">v{d.version}</span>}</div>
+                      <div className="text-xs text-muted-foreground">{d.platform} · {d.category} · {d.size_mb ? `${d.size_mb} Mo · ` : ""}{d.downloads_count} DL</div>
+                    </div>
+                    <Button size="icon" variant="ghost" onClick={() => startDlEdit(d)}><Pencil className="h-4 w-4" /></Button>
+                    <Button size="icon" variant="ghost" onClick={() => deleteDl(d.id, d.title)}><Trash2 className="h-4 w-4 text-primary" /></Button>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          </TabsContent>
+
+          {/* REQUESTS */}
+          <TabsContent value="requests">
+            <Card className="p-6 gradient-card">
+              <h2 className="text-2xl text-display mb-4">Demandes de films ({requests.length})</h2>
+              <div className="space-y-2 max-h-[700px] overflow-y-auto">
+                {requests.length === 0 && <p className="text-sm text-muted-foreground">Aucune demande.</p>}
+                {requests.map((r) => (
+                  <div key={r.id} className="p-3 bg-secondary/50 rounded-md">
+                    <div className="flex items-start justify-between gap-2 mb-1 flex-wrap">
+                      <div>
+                        <span className="font-semibold">{r.title}</span>
+                        {r.year && <span className="text-xs text-muted-foreground"> ({r.year})</span>}
+                        <span className={`ml-2 text-xs px-2 py-0.5 rounded ${
+                          r.status === "approved" ? "bg-green-500/20 text-green-400"
+                          : r.status === "rejected" ? "bg-destructive/20 text-destructive"
+                          : "bg-secondary text-muted-foreground"
+                        }`}>{r.status}</span>
+                      </div>
+                      <div className="flex gap-1">
+                        <Button size="icon" variant="ghost" title="Approuver" onClick={() => setRequestStatus(r.id, "approved")}><Check className="h-4 w-4 text-green-500" /></Button>
+                        <Button size="icon" variant="ghost" title="Rejeter" onClick={() => setRequestStatus(r.id, "rejected")}><X className="h-4 w-4 text-primary" /></Button>
+                        <Button size="icon" variant="ghost" onClick={() => deleteRequest(r.id)}><Trash2 className="h-4 w-4 text-primary" /></Button>
+                      </div>
+                    </div>
+                    {r.note && <p className="text-sm text-foreground/80 whitespace-pre-wrap">{r.note}</p>}
+                    <p className="text-xs text-muted-foreground mt-1">par {r.profiles?.display_name ?? "?"} · {new Date(r.created_at).toLocaleString("fr-FR")}</p>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          </TabsContent>
+
+          {/* NOTIFICATIONS */}
+          <TabsContent value="notifs">
+            <Card className="p-6 mb-6 gradient-card">
+              <h2 className="text-2xl text-display mb-4">Publier une annonce</h2>
+              <div className="grid gap-3">
+                <div><Label>Titre *</Label><Input value={notifForm.title} onChange={(e) => setNotifForm({ ...notifForm, title: e.target.value })} placeholder="ex: Nouveau jeu disponible !" /></div>
+                <div><Label>Contenu</Label><Textarea rows={3} value={notifForm.body} onChange={(e) => setNotifForm({ ...notifForm, body: e.target.value })} /></div>
+                <Button onClick={postNotif} className="shadow-red"><Send className="h-4 w-4 mr-2" />Publier</Button>
+              </div>
+            </Card>
+            <Card className="p-6 gradient-card">
+              <h2 className="text-2xl text-display mb-4">Annonces ({notifs.length})</h2>
+              <div className="space-y-2 max-h-[600px] overflow-y-auto">
+                {notifs.length === 0 && <p className="text-sm text-muted-foreground">Aucune annonce.</p>}
+                {notifs.map((n) => (
+                  <div key={n.id} className="p-3 bg-secondary/50 rounded-md flex items-start gap-3">
+                    <Bell className="h-4 w-4 text-primary mt-1" />
+                    <div className="flex-1 min-w-0">
+                      <div className="font-semibold">{n.title}</div>
+                      {n.body && <p className="text-sm text-foreground/80 whitespace-pre-wrap">{n.body}</p>}
+                      <p className="text-xs text-muted-foreground mt-1">{new Date(n.created_at).toLocaleString("fr-FR")}</p>
+                    </div>
+                    <Button size="icon" variant="ghost" onClick={() => deleteNotif(n.id)}><Trash2 className="h-4 w-4 text-primary" /></Button>
+                  </div>
+                ))}
+              </div>
+            </Card>
           </TabsContent>
 
           {/* LOGS */}
