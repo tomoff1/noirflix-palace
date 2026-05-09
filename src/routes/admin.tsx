@@ -14,9 +14,12 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import {
   Trash2, Shield, ScrollText, AlertTriangle, BarChart3, Users, Tag, Film,
   Pencil, Eye, MessageSquare, Star, Ban, ShieldCheck, ShieldOff,
+  Bot, Sparkles, Send, Wand2,
 } from "lucide-react";
 import { toast } from "sonner";
 import { logAdminAction } from "@/lib/admin-log";
+import { useServerFn } from "@tanstack/react-start";
+import { adminChat, generateMovieMeta, moderateComment, telegramNotify } from "@/lib/admin-ai.functions";
 
 export const Route = createFileRoute("/admin")({ component: Admin });
 
@@ -50,6 +53,90 @@ function Admin() {
   const [uploadMessage, setUploadMessage] = useState("");
   const [movieSearch, setMovieSearch] = useState("");
   const [userSearch, setUserSearch] = useState("");
+
+  // === AI ===
+  const chatFn = useServerFn(adminChat);
+  const genFn = useServerFn(generateMovieMeta);
+  const modFn = useServerFn(moderateComment);
+  const tgFn = useServerFn(telegramNotify);
+  const [chatMessages, setChatMessages] = useState<{ role: "user" | "assistant"; content: string }[]>([]);
+  const [chatInput, setChatInput] = useState("");
+  const [chatLoading, setChatLoading] = useState(false);
+  const [genLoading, setGenLoading] = useState(false);
+  const [modLoadingId, setModLoadingId] = useState<string | null>(null);
+  const [tgText, setTgText] = useState("");
+
+  const getToken = async () => {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) throw new Error("Non authentifié");
+    return session.access_token;
+  };
+
+  const sendChat = async () => {
+    if (!chatInput.trim() || chatLoading) return;
+    const next = [...chatMessages, { role: "user" as const, content: chatInput.trim() }];
+    setChatMessages(next);
+    setChatInput("");
+    setChatLoading(true);
+    try {
+      const accessToken = await getToken();
+      const { text } = await chatFn({ data: { accessToken, messages: next } });
+      setChatMessages([...next, { role: "assistant", content: text }]);
+    } catch (e: any) {
+      toast.error(e?.message ?? "Erreur IA");
+    } finally {
+      setChatLoading(false);
+    }
+  };
+
+  const generateDescription = async () => {
+    if (!form.title.trim()) return toast.error("Saisis d'abord un titre");
+    setGenLoading(true);
+    try {
+      const accessToken = await getToken();
+      const out = await genFn({ data: { accessToken, title: form.title } });
+      setForm((f) => ({
+        ...f,
+        description: out.description ?? f.description,
+        release_year: out.release_year ? String(out.release_year) : f.release_year,
+        duration_minutes: out.duration_minutes ? String(out.duration_minutes) : f.duration_minutes,
+      }));
+      toast.success("Métadonnées générées" + (out.category_suggestion ? ` · genre: ${out.category_suggestion}` : ""));
+    } catch (e: any) {
+      toast.error(e?.message ?? "Erreur IA");
+    } finally {
+      setGenLoading(false);
+    }
+  };
+
+  const autoModerate = async (c: any) => {
+    setModLoadingId(c.id);
+    try {
+      const accessToken = await getToken();
+      const out = await modFn({ data: { accessToken, content: c.content } });
+      if (out.severity === "block") {
+        await supabase.from("movie_comments").delete().eq("id", c.id);
+        toast.success(`Supprimé (${out.reason})`);
+        reload();
+      } else {
+        toast(out.severity === "warn" ? `⚠️ Limite: ${out.reason}` : `✅ OK: ${out.reason}`);
+      }
+    } catch (e: any) {
+      toast.error(e?.message ?? "Erreur IA");
+    } finally {
+      setModLoadingId(null);
+    }
+  };
+
+  const sendTg = async () => {
+    if (!tgText.trim()) return;
+    try {
+      const accessToken = await getToken();
+      const r: any = await tgFn({ data: { accessToken, text: tgText } });
+      if (r.ok) { toast.success("Envoyé sur Telegram"); setTgText(""); }
+      else toast.error(r.error ?? JSON.stringify(r.body));
+    } catch (e: any) { toast.error(e?.message ?? "Erreur"); }
+  };
 
   const reload = async () => {
     const [{ data: c }, { data: m }, { data: l }, { data: s }, { data: a }, statsRes, usersRes, { data: cm }] = await Promise.all([
@@ -322,6 +409,7 @@ function Admin() {
             <TabsTrigger value="users"><Users className="h-4 w-4 mr-1" />Utilisateurs</TabsTrigger>
             <TabsTrigger value="comments"><MessageSquare className="h-4 w-4 mr-1" />Commentaires</TabsTrigger>
             <TabsTrigger value="security"><AlertTriangle className="h-4 w-4 mr-1" />Sécurité</TabsTrigger>
+            <TabsTrigger value="ai"><Bot className="h-4 w-4 mr-1" />Assistant IA</TabsTrigger>
             <TabsTrigger value="logs"><ScrollText className="h-4 w-4 mr-1" />Journal</TabsTrigger>
           </TabsList>
 
@@ -383,7 +471,15 @@ function Admin() {
                     <SelectContent>{cats.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
                   </Select>
                 </div>
-                <div className="md:col-span-2"><Label>Description</Label><Textarea rows={4} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></div>
+                <div className="md:col-span-2">
+                  <div className="flex items-center justify-between mb-1">
+                    <Label>Description</Label>
+                    <Button type="button" size="sm" variant="ghost" onClick={generateDescription} disabled={genLoading}>
+                      <Sparkles className="h-3 w-3 mr-1" />{genLoading ? "Génération..." : "Générer avec IA"}
+                    </Button>
+                  </div>
+                  <Textarea rows={4} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+                </div>
                 <div>
                   <Label>Poster (2:3)</Label>
                   <Input value={form.poster_url} onChange={(e) => setForm({ ...form, poster_url: e.target.value })} placeholder="URL ou upload" />
@@ -519,7 +615,12 @@ function Admin() {
                         <span className="text-xs text-muted-foreground"> sur </span>
                         <Link to="/movie/$id" params={{ id: c.movie_id }} className="text-xs text-primary hover:underline">{c.movies?.title}</Link>
                       </div>
-                      <Button size="icon" variant="ghost" onClick={() => deleteComment(c.id)}><Trash2 className="h-4 w-4 text-primary" /></Button>
+                      <div className="flex gap-1">
+                        <Button size="icon" variant="ghost" onClick={() => autoModerate(c)} disabled={modLoadingId === c.id} title="Auto-modérer (IA)">
+                          <Wand2 className={`h-4 w-4 ${modLoadingId === c.id ? "animate-pulse" : "text-primary"}`} />
+                        </Button>
+                        <Button size="icon" variant="ghost" onClick={() => deleteComment(c.id)}><Trash2 className="h-4 w-4 text-primary" /></Button>
+                      </div>
                     </div>
                     <p className="text-sm text-foreground/80 whitespace-pre-wrap">{c.content}</p>
                     <p className="text-xs text-muted-foreground mt-1">{new Date(c.created_at).toLocaleString("fr-FR")}</p>
@@ -562,6 +663,62 @@ function Admin() {
                 ))}
               </div>
             </Card>
+          </TabsContent>
+
+          {/* AI ASSISTANT */}
+          <TabsContent value="ai">
+            <div className="grid lg:grid-cols-3 gap-4">
+              <Card className="p-5 gradient-card lg:col-span-2 flex flex-col h-[600px]">
+                <h2 className="text-2xl text-display mb-3 flex items-center gap-2">
+                  <Bot className="h-6 w-6 text-primary" /> Chat avec ton bot admin
+                </h2>
+                <div className="flex-1 overflow-y-auto space-y-3 mb-3 pr-2">
+                  {chatMessages.length === 0 && (
+                    <p className="text-sm text-muted-foreground">
+                      Demande-moi : "quels films marchent le mieux ?", "suggère 5 films d'horreur à ajouter", "résume l'activité de la semaine"...
+                    </p>
+                  )}
+                  {chatMessages.map((m, i) => (
+                    <div key={i} className={m.role === "user" ? "flex justify-end" : ""}>
+                      <div className={`max-w-[85%] rounded-lg px-3 py-2 text-sm whitespace-pre-wrap ${m.role === "user" ? "bg-primary text-primary-foreground" : "bg-secondary"}`}>
+                        {m.content}
+                      </div>
+                    </div>
+                  ))}
+                  {chatLoading && <div className="text-sm text-muted-foreground animate-pulse">Réflexion...</div>}
+                </div>
+                <div className="flex gap-2">
+                  <Input
+                    value={chatInput}
+                    onChange={(e) => setChatInput(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendChat(); } }}
+                    placeholder="Pose ta question..."
+                    disabled={chatLoading}
+                  />
+                  <Button onClick={sendChat} disabled={chatLoading || !chatInput.trim()}>
+                    <Send className="h-4 w-4" />
+                  </Button>
+                </div>
+              </Card>
+
+              <Card className="p-5 gradient-card">
+                <h2 className="text-2xl text-display mb-3">Notif Telegram</h2>
+                <p className="text-xs text-muted-foreground mb-3">
+                  Envoie un message manuel à ton canal Telegram. Nécessite le connecteur Telegram + secret <code>TELEGRAM_CHAT_ID</code>.
+                </p>
+                <Textarea rows={4} value={tgText} onChange={(e) => setTgText(e.target.value)} placeholder="Message..." className="mb-2" />
+                <Button onClick={sendTg} disabled={!tgText.trim()} className="w-full">
+                  <Send className="h-4 w-4 mr-2" /> Envoyer
+                </Button>
+
+                <div className="mt-6 text-xs text-muted-foreground space-y-1">
+                  <p className="font-semibold text-foreground">Outils IA actifs :</p>
+                  <p>• Chat assistant (cet onglet)</p>
+                  <p>• Génération auto de description (onglet Films)</p>
+                  <p>• Auto-modération commentaires (onglet Commentaires)</p>
+                </div>
+              </Card>
+            </div>
           </TabsContent>
 
           {/* LOGS */}
