@@ -9,7 +9,13 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as TelechargementsRouteImport } from './routes/telechargements'
+import { Route as SupportRouteImport } from './routes/support'
+import { Route as QuizRouteImport } from './routes/quiz'
 import { Route as FavoritesRouteImport } from './routes/favorites'
+import { Route as DiscussionRouteImport } from './routes/discussion'
+import { Route as DemandeFilmRouteImport } from './routes/demande-film'
+import { Route as CommunauteRouteImport } from './routes/communaute'
 import { Route as BrowseRouteImport } from './routes/browse'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AdminRouteImport } from './routes/admin'
@@ -23,9 +29,39 @@ import { Route as ApiPublicUploadVideoChunkRouteImport } from './routes/api/publ
 import { Route as ApiPublicLogLoginRouteImport } from './routes/api/public/log-login'
 import { Route as ApiPublicVideoIdRouteImport } from './routes/api/public/video/$id'
 
+const TelechargementsRoute = TelechargementsRouteImport.update({
+  id: '/telechargements',
+  path: '/telechargements',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SupportRoute = SupportRouteImport.update({
+  id: '/support',
+  path: '/support',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const QuizRoute = QuizRouteImport.update({
+  id: '/quiz',
+  path: '/quiz',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const FavoritesRoute = FavoritesRouteImport.update({
   id: '/favorites',
   path: '/favorites',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DiscussionRoute = DiscussionRouteImport.update({
+  id: '/discussion',
+  path: '/discussion',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DemandeFilmRoute = DemandeFilmRouteImport.update({
+  id: '/demande-film',
+  path: '/demande-film',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CommunauteRoute = CommunauteRouteImport.update({
+  id: '/communaute',
+  path: '/communaute',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BrowseRoute = BrowseRouteImport.update({
@@ -95,7 +131,13 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
   '/browse': typeof BrowseRoute
+  '/communaute': typeof CommunauteRoute
+  '/demande-film': typeof DemandeFilmRoute
+  '/discussion': typeof DiscussionRoute
   '/favorites': typeof FavoritesRoute
+  '/quiz': typeof QuizRoute
+  '/support': typeof SupportRoute
+  '/telechargements': typeof TelechargementsRoute
   '/legal/cookies': typeof LegalCookiesRoute
   '/legal/privacy': typeof LegalPrivacyRoute
   '/legal/terms': typeof LegalTermsRoute
@@ -110,7 +152,13 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
   '/browse': typeof BrowseRoute
+  '/communaute': typeof CommunauteRoute
+  '/demande-film': typeof DemandeFilmRoute
+  '/discussion': typeof DiscussionRoute
   '/favorites': typeof FavoritesRoute
+  '/quiz': typeof QuizRoute
+  '/support': typeof SupportRoute
+  '/telechargements': typeof TelechargementsRoute
   '/legal/cookies': typeof LegalCookiesRoute
   '/legal/privacy': typeof LegalPrivacyRoute
   '/legal/terms': typeof LegalTermsRoute
@@ -126,7 +174,13 @@ export interface FileRoutesById {
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
   '/browse': typeof BrowseRoute
+  '/communaute': typeof CommunauteRoute
+  '/demande-film': typeof DemandeFilmRoute
+  '/discussion': typeof DiscussionRoute
   '/favorites': typeof FavoritesRoute
+  '/quiz': typeof QuizRoute
+  '/support': typeof SupportRoute
+  '/telechargements': typeof TelechargementsRoute
   '/legal/cookies': typeof LegalCookiesRoute
   '/legal/privacy': typeof LegalPrivacyRoute
   '/legal/terms': typeof LegalTermsRoute
@@ -143,7 +197,13 @@ export interface FileRouteTypes {
     | '/admin'
     | '/auth'
     | '/browse'
+    | '/communaute'
+    | '/demande-film'
+    | '/discussion'
     | '/favorites'
+    | '/quiz'
+    | '/support'
+    | '/telechargements'
     | '/legal/cookies'
     | '/legal/privacy'
     | '/legal/terms'
@@ -158,7 +218,13 @@ export interface FileRouteTypes {
     | '/admin'
     | '/auth'
     | '/browse'
+    | '/communaute'
+    | '/demande-film'
+    | '/discussion'
     | '/favorites'
+    | '/quiz'
+    | '/support'
+    | '/telechargements'
     | '/legal/cookies'
     | '/legal/privacy'
     | '/legal/terms'
@@ -173,7 +239,13 @@ export interface FileRouteTypes {
     | '/admin'
     | '/auth'
     | '/browse'
+    | '/communaute'
+    | '/demande-film'
+    | '/discussion'
     | '/favorites'
+    | '/quiz'
+    | '/support'
+    | '/telechargements'
     | '/legal/cookies'
     | '/legal/privacy'
     | '/legal/terms'
@@ -189,7 +261,13 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRoute
   AuthRoute: typeof AuthRoute
   BrowseRoute: typeof BrowseRoute
+  CommunauteRoute: typeof CommunauteRoute
+  DemandeFilmRoute: typeof DemandeFilmRoute
+  DiscussionRoute: typeof DiscussionRoute
   FavoritesRoute: typeof FavoritesRoute
+  QuizRoute: typeof QuizRoute
+  SupportRoute: typeof SupportRoute
+  TelechargementsRoute: typeof TelechargementsRoute
   LegalCookiesRoute: typeof LegalCookiesRoute
   LegalPrivacyRoute: typeof LegalPrivacyRoute
   LegalTermsRoute: typeof LegalTermsRoute
@@ -202,11 +280,53 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/telechargements': {
+      id: '/telechargements'
+      path: '/telechargements'
+      fullPath: '/telechargements'
+      preLoaderRoute: typeof TelechargementsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/support': {
+      id: '/support'
+      path: '/support'
+      fullPath: '/support'
+      preLoaderRoute: typeof SupportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/quiz': {
+      id: '/quiz'
+      path: '/quiz'
+      fullPath: '/quiz'
+      preLoaderRoute: typeof QuizRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/favorites': {
       id: '/favorites'
       path: '/favorites'
       fullPath: '/favorites'
       preLoaderRoute: typeof FavoritesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/discussion': {
+      id: '/discussion'
+      path: '/discussion'
+      fullPath: '/discussion'
+      preLoaderRoute: typeof DiscussionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/demande-film': {
+      id: '/demande-film'
+      path: '/demande-film'
+      fullPath: '/demande-film'
+      preLoaderRoute: typeof DemandeFilmRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/communaute': {
+      id: '/communaute'
+      path: '/communaute'
+      fullPath: '/communaute'
+      preLoaderRoute: typeof CommunauteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/browse': {
@@ -301,7 +421,13 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRoute: AdminRoute,
   AuthRoute: AuthRoute,
   BrowseRoute: BrowseRoute,
+  CommunauteRoute: CommunauteRoute,
+  DemandeFilmRoute: DemandeFilmRoute,
+  DiscussionRoute: DiscussionRoute,
   FavoritesRoute: FavoritesRoute,
+  QuizRoute: QuizRoute,
+  SupportRoute: SupportRoute,
+  TelechargementsRoute: TelechargementsRoute,
   LegalCookiesRoute: LegalCookiesRoute,
   LegalPrivacyRoute: LegalPrivacyRoute,
   LegalTermsRoute: LegalTermsRoute,
