@@ -5,6 +5,7 @@ import { MessageCircle, X, Send, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { userChat } from "@/lib/user-ai.functions";
+import { supabase } from "@/integrations/supabase/client";
 
 type Msg = { role: "user" | "assistant"; content: string };
 
@@ -51,7 +52,13 @@ export function UserChatBot() {
     setInput("");
     setBusy(true);
     try {
-      const { text } = await send({ data: { messages: next.slice(-12) } });
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        setMsgs((m) => [...m, { role: "assistant", content: "Connecte-toi pour discuter avec moi 😊" }]);
+        setBusy(false);
+        return;
+      }
+      const { text } = await send({ data: { accessToken: session.access_token, messages: next.slice(-12) } });
       setMsgs((m) => [...m, { role: "assistant", content: text }]);
     } catch (e: any) {
       setMsgs((m) => [...m, { role: "assistant", content: "Oups, je n'arrive pas à répondre là. Réessaie ?" }]);

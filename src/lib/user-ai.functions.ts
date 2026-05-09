@@ -12,18 +12,43 @@ function getModel() {
   return createLovableAiGatewayProvider(key)(MODEL);
 }
 
+// Vérifie qu'un appelant est bien un utilisateur authentifié.
+async function requireUser(accessToken: string) {
+  if (!accessToken) throw new Response("Unauthorized", { status: 401 });
+  const { data, error } = await supabaseAdmin.auth.getUser(accessToken);
+  if (error || !data?.user) throw new Response("Unauthorized", { status: 401 });
+  return data.user;
+}
+
+// Rate-limiting très simple en mémoire (par utilisateur, par minute)
+const rate = new Map<string, { n: number; ts: number }>();
+function rateLimit(userId: string, max = 20) {
+  const now = Date.now();
+  const cur = rate.get(userId);
+  if (!cur || now - cur.ts > 60_000) {
+    rate.set(userId, { n: 1, ts: now });
+    return;
+  }
+  cur.n++;
+  if (cur.n > max) throw new Response("Too many requests", { status: 429 });
+}
+
 // Chat utilisateur — connaît le catalogue, recommande des films
 export const userChat = createServerFn({ method: "POST" })
   .inputValidator((d) =>
     z
       .object({
+        accessToken: z.string().min(10),
         messages: z.array(
-          z.object({ role: z.enum(["user", "assistant"]), content: z.string() }),
+          z.object({ role: z.enum(["user", "assistant"]), content: z.string().max(2000) }),
         ).max(30),
       })
       .parse(d),
   )
   .handler(async ({ data }) => {
+    const user = await requireUser(data.accessToken);
+    rateLimit(user.id);
+
     const { data: movies } = await supabaseAdmin
       .from("movies")
       .select("id, title, description, release_year, duration_minutes, categories(name)")
@@ -51,8 +76,13 @@ ${catalog}`;
 
 // Résumé IA des commentaires d'un film
 export const summarizeComments = createServerFn({ method: "POST" })
-  .inputValidator((d) => z.object({ movieId: z.string().uuid() }).parse(d))
+  .inputValidator((d) =>
+    z.object({ accessToken: z.string().min(10), movieId: z.string().uuid() }).parse(d),
+  )
   .handler(async ({ data }) => {
+    const user = await requireUser(data.accessToken);
+    rateLimit(user.id, 10);
+
     const { data: movie } = await supabaseAdmin
       .from("movies")
       .select("title")

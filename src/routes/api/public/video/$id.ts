@@ -32,6 +32,21 @@ export const Route = createFileRoute("/api/public/video/$id")({
   server: {
     handlers: {
       GET: async ({ request, params }) => {
+        // === AUTH: token in ?t= query param (video tag can't send Authorization header) ===
+        const url = new URL(request.url);
+        const token = url.searchParams.get("t");
+        if (!token) return new Response("Unauthorized", { status: 401 });
+        const { data: userData, error: userErr } = await supabaseAdmin.auth.getUser(token);
+        if (userErr || !userData?.user) return new Response("Unauthorized", { status: 401 });
+
+        // Optionnel : vérifier que l'utilisateur n'est pas banni
+        const { data: ban } = await supabaseAdmin
+          .from("banned_users")
+          .select("user_id")
+          .eq("user_id", userData.user.id)
+          .maybeSingle();
+        if (ban) return new Response("Forbidden", { status: 403 });
+
         const { data: movie, error: movieError } = await supabaseAdmin
           .from("movies")
           .select("video_url")
@@ -94,7 +109,7 @@ export const Route = createFileRoute("/api/public/video/$id")({
           "Content-Type": contentType,
           "Accept-Ranges": "bytes",
           "Content-Length": String(end - start + 1),
-          "Cache-Control": "public, max-age=3600",
+          "Cache-Control": "private, no-store",
         };
         if (isPartial) headers["Content-Range"] = `bytes ${start}-${end}/${totalSize}`;
         return new Response(body, { status: isPartial ? 206 : 200, headers });
