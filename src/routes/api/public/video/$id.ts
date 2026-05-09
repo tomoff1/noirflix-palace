@@ -58,7 +58,7 @@ export const Route = createFileRoute("/api/public/video/$id")({
 
         const contentType = guessContentType(manifest);
         const rangeHeader = request.headers.get("range");
-        let { start, end } = parseRange(rangeHeader, totalSize);
+        let { start, end, explicit } = parseRange(rangeHeader, totalSize);
 
         if (start < 0 || start >= totalSize) {
           return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${totalSize}` } });
@@ -66,6 +66,7 @@ export const Route = createFileRoute("/api/public/video/$id")({
 
         // Cap each response to avoid loading huge buffers in the Worker.
         end = Math.min(end, start + MAX_RESPONSE_BYTES - 1, totalSize - 1);
+        const isPartial = explicit || end < totalSize - 1 || start > 0;
 
         let offset = 0;
         const parts: BlobPart[] = [];
