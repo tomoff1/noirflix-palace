@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Link } from "@tanstack/react-router";
 import { MessageCircle, X, Send, Sparkles } from "lucide-react";
@@ -11,7 +11,7 @@ type Msg = { role: "user" | "assistant"; content: string };
 // Convertit "[uuid] "Titre"" en lien cliquable
 function renderContent(text: string) {
   const re = /\[([0-9a-f-]{36})\]\s*"([^"]+)"/gi;
-  const out: (string | JSX.Element)[] = [];
+  const out: ReactNode[] = [];
   let last = 0;
   let m: RegExpExecArray | null;
   let i = 0;
