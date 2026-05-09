@@ -7,6 +7,7 @@ import { Footer } from "@/components/Footer";
 import { Hero } from "@/components/Hero";
 import { MovieRow, type Movie } from "@/components/MovieRow";
 import { ContinueWatchingRow, type ContinueItem } from "@/components/ContinueWatchingRow";
+import { ReviewsWall } from "@/components/ReviewsWall";
 import { Button } from "@/components/ui/button";
 import { Play, Film, Sparkles, Tv, Smartphone, Download, Check } from "lucide-react";
 
@@ -161,6 +162,9 @@ function Index() {
           </div>
         </section>
 
+        {/* Avis des spectateurs */}
+        <ReviewsWall />
+
         {/* CTA */}
         <section className="relative px-6 py-20 max-w-4xl mx-auto text-center">
           <div className="absolute inset-0 gradient-radial-red opacity-30 blur-3xl" />
@@ -197,6 +201,7 @@ function Index() {
           <MovieRow key={cat.id} title={cat.name} movies={movies} accent="Catégorie" />
         ))}
       </div>
+      <ReviewsWall />
       <Footer />
     </div>
   );
