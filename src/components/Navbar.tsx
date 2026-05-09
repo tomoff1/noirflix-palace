@@ -46,7 +46,7 @@ export function Navbar() {
             : "bg-gradient-to-b from-background via-background/60 to-transparent"
         }`}
       >
-        <div className="flex items-center justify-between gap-4 px-4 md:px-10 lg:px-14 h-16 md:h-18">
+        <div className="flex items-center justify-between gap-4 px-4 md:px-10 lg:px-14 h-16 md:h-[72px]">
           {/* Logo */}
           <Link to="/" className="flex items-center gap-2 group shrink-0">
             <div className="relative">
