@@ -4,24 +4,29 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 type Manifest = {
   contentType?: string;
   fileSize?: number;
+  fileName?: string;
   chunks?: { path: string; size: number }[];
 };
 
-const parseRange = (range: string | null, totalSize: number) => {
-  if (!range) return { start: 0, end: totalSize - 1, partial: false };
-  const match = range.match(/^bytes=(\d*)-(\d*)$/);
-  if (!match) return { start: 0, end: totalSize - 1, partial: false };
-  const start = match[1] ? Number(match[1]) : 0;
-  const end = match[2] ? Math.min(Number(match[2]), totalSize - 1) : totalSize - 1;
-  return { start, end, partial: true };
+const MAX_RESPONSE_BYTES = 4 * 1024 * 1024; // 4MB cap to stay within Worker memory limits
+
+const guessContentType = (manifest: Manifest) => {
+  if (manifest.contentType && manifest.contentType !== "application/octet-stream") return manifest.contentType;
+  const ext = (manifest.fileName || "").split(".").pop()?.toLowerCase();
+  if (ext === "mkv") return "video/x-matroska";
+  if (ext === "webm") return "video/webm";
+  if (ext === "mov") return "video/quicktime";
+  return "video/mp4";
 };
 
-const headersFor = (contentType: string, totalSize: number, start: number, end: number, partial: boolean) => ({
-  "Content-Type": contentType,
-  "Accept-Ranges": "bytes",
-  "Content-Length": String(end - start + 1),
-  ...(partial ? { "Content-Range": `bytes ${start}-${end}/${totalSize}` } : {}),
-});
+const parseRange = (range: string | null, totalSize: number) => {
+  if (!range) return { start: 0, end: totalSize - 1, explicit: false };
+  const match = range.match(/^bytes=(\d*)-(\d*)$/);
+  if (!match) return { start: 0, end: totalSize - 1, explicit: false };
+  const start = match[1] ? Number(match[1]) : 0;
+  const end = match[2] ? Math.min(Number(match[2]), totalSize - 1) : totalSize - 1;
+  return { start, end, explicit: true };
+};
 
 export const Route = createFileRoute("/api/public/video/$id")({
   server: {
@@ -51,10 +56,16 @@ export const Route = createFileRoute("/api/public/video/$id")({
         const totalSize = manifest.fileSize ?? chunks.reduce((sum, chunk) => sum + chunk.size, 0);
         if (!chunks.length || totalSize <= 0) return new Response("Video chunks not found", { status: 404 });
 
-        const { start, end, partial } = parseRange(request.headers.get("range"), totalSize);
-        if (start > end || start >= totalSize) {
+        const contentType = guessContentType(manifest);
+        const rangeHeader = request.headers.get("range");
+        let { start, end } = parseRange(rangeHeader, totalSize);
+
+        if (start < 0 || start >= totalSize) {
           return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${totalSize}` } });
         }
+
+        // Cap each response to avoid loading huge buffers in the Worker.
+        end = Math.min(end, start + MAX_RESPONSE_BYTES - 1, totalSize - 1);
 
         let offset = 0;
         const parts: BlobPart[] = [];
@@ -77,9 +88,16 @@ export const Route = createFileRoute("/api/public/video/$id")({
           parts.push(chunkFile.slice(sliceStart, sliceEnd));
         }
 
-        return new Response(new Blob(parts), {
-          status: partial ? 206 : 200,
-          headers: headersFor(manifest.contentType || "video/mp4", totalSize, start, end, partial),
+        const body = new Blob(parts);
+        return new Response(body, {
+          status: 206,
+          headers: {
+            "Content-Type": contentType,
+            "Accept-Ranges": "bytes",
+            "Content-Length": String(end - start + 1),
+            "Content-Range": `bytes ${start}-${end}/${totalSize}`,
+            "Cache-Control": "public, max-age=3600",
+          },
         });
       },
     },
