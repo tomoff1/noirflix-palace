@@ -54,6 +54,80 @@ function Admin() {
   const [movieSearch, setMovieSearch] = useState("");
   const [userSearch, setUserSearch] = useState("");
 
+  // === AI ===
+  const chatFn = useServerFn(adminChat);
+  const genFn = useServerFn(generateMovieMeta);
+  const modFn = useServerFn(moderateComment);
+  const tgFn = useServerFn(telegramNotify);
+  const [chatMessages, setChatMessages] = useState<{ role: "user" | "assistant"; content: string }[]>([]);
+  const [chatInput, setChatInput] = useState("");
+  const [chatLoading, setChatLoading] = useState(false);
+  const [genLoading, setGenLoading] = useState(false);
+  const [modLoadingId, setModLoadingId] = useState<string | null>(null);
+  const [tgText, setTgText] = useState("");
+
+  const sendChat = async () => {
+    if (!chatInput.trim() || chatLoading) return;
+    const next = [...chatMessages, { role: "user" as const, content: chatInput.trim() }];
+    setChatMessages(next);
+    setChatInput("");
+    setChatLoading(true);
+    try {
+      const { text } = await chatFn({ data: { messages: next } });
+      setChatMessages([...next, { role: "assistant", content: text }]);
+    } catch (e: any) {
+      toast.error(e?.message ?? "Erreur IA");
+    } finally {
+      setChatLoading(false);
+    }
+  };
+
+  const generateDescription = async () => {
+    if (!form.title.trim()) return toast.error("Saisis d'abord un titre");
+    setGenLoading(true);
+    try {
+      const out = await genFn({ data: { title: form.title } });
+      setForm((f) => ({
+        ...f,
+        description: out.description ?? f.description,
+        release_year: out.release_year ? String(out.release_year) : f.release_year,
+        duration_minutes: out.duration_minutes ? String(out.duration_minutes) : f.duration_minutes,
+      }));
+      toast.success("Métadonnées générées" + (out.category_suggestion ? ` · genre suggéré: ${out.category_suggestion}` : ""));
+    } catch (e: any) {
+      toast.error(e?.message ?? "Erreur IA");
+    } finally {
+      setGenLoading(false);
+    }
+  };
+
+  const autoModerate = async (c: any) => {
+    setModLoadingId(c.id);
+    try {
+      const out = await modFn({ data: { content: c.content } });
+      if (out.severity === "block") {
+        await supabase.from("movie_comments").delete().eq("id", c.id);
+        toast.success(`Supprimé (${out.reason})`);
+        reload();
+      } else {
+        toast(out.severity === "warn" ? `⚠️ Limite: ${out.reason}` : `✅ OK: ${out.reason}`);
+      }
+    } catch (e: any) {
+      toast.error(e?.message ?? "Erreur IA");
+    } finally {
+      setModLoadingId(null);
+    }
+  };
+
+  const sendTg = async () => {
+    if (!tgText.trim()) return;
+    try {
+      const r: any = await tgFn({ data: { text: tgText } });
+      if (r.ok) { toast.success("Envoyé sur Telegram"); setTgText(""); }
+      else toast.error(r.error ?? JSON.stringify(r.body));
+    } catch (e: any) { toast.error(e?.message ?? "Erreur"); }
+  };
+
   const reload = async () => {
     const [{ data: c }, { data: m }, { data: l }, { data: s }, { data: a }, statsRes, usersRes, { data: cm }] = await Promise.all([
       supabase.from("categories").select("*").order("name"),
