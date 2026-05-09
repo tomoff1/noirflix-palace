@@ -655,6 +655,62 @@ function Admin() {
             </Card>
           </TabsContent>
 
+          {/* AI ASSISTANT */}
+          <TabsContent value="ai">
+            <div className="grid lg:grid-cols-3 gap-4">
+              <Card className="p-5 gradient-card lg:col-span-2 flex flex-col h-[600px]">
+                <h2 className="text-2xl text-display mb-3 flex items-center gap-2">
+                  <Bot className="h-6 w-6 text-primary" /> Chat avec ton bot admin
+                </h2>
+                <div className="flex-1 overflow-y-auto space-y-3 mb-3 pr-2">
+                  {chatMessages.length === 0 && (
+                    <p className="text-sm text-muted-foreground">
+                      Demande-moi : "quels films marchent le mieux ?", "suggère 5 films d'horreur à ajouter", "résume l'activité de la semaine"...
+                    </p>
+                  )}
+                  {chatMessages.map((m, i) => (
+                    <div key={i} className={m.role === "user" ? "flex justify-end" : ""}>
+                      <div className={`max-w-[85%] rounded-lg px-3 py-2 text-sm whitespace-pre-wrap ${m.role === "user" ? "bg-primary text-primary-foreground" : "bg-secondary"}`}>
+                        {m.content}
+                      </div>
+                    </div>
+                  ))}
+                  {chatLoading && <div className="text-sm text-muted-foreground animate-pulse">Réflexion...</div>}
+                </div>
+                <div className="flex gap-2">
+                  <Input
+                    value={chatInput}
+                    onChange={(e) => setChatInput(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendChat(); } }}
+                    placeholder="Pose ta question..."
+                    disabled={chatLoading}
+                  />
+                  <Button onClick={sendChat} disabled={chatLoading || !chatInput.trim()}>
+                    <Send className="h-4 w-4" />
+                  </Button>
+                </div>
+              </Card>
+
+              <Card className="p-5 gradient-card">
+                <h2 className="text-2xl text-display mb-3">Notif Telegram</h2>
+                <p className="text-xs text-muted-foreground mb-3">
+                  Envoie un message manuel à ton canal Telegram. Nécessite le connecteur Telegram + secret <code>TELEGRAM_CHAT_ID</code>.
+                </p>
+                <Textarea rows={4} value={tgText} onChange={(e) => setTgText(e.target.value)} placeholder="Message..." className="mb-2" />
+                <Button onClick={sendTg} disabled={!tgText.trim()} className="w-full">
+                  <Send className="h-4 w-4 mr-2" /> Envoyer
+                </Button>
+
+                <div className="mt-6 text-xs text-muted-foreground space-y-1">
+                  <p className="font-semibold text-foreground">Outils IA actifs :</p>
+                  <p>• Chat assistant (cet onglet)</p>
+                  <p>• Génération auto de description (onglet Films)</p>
+                  <p>• Auto-modération commentaires (onglet Commentaires)</p>
+                </div>
+              </Card>
+            </div>
+          </TabsContent>
+
           {/* LOGS */}
           <TabsContent value="logs">
             <Card className="p-6 gradient-card">
