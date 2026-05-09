@@ -5,10 +5,10 @@ type Props = {
 };
 
 /**
- * Logo officiel REDFLIX
- * Mark : monogramme R cinéma fait d'une bande pellicule, accent goutte rouge.
+ * Logo REDFLIX — version brutaliste néon cyber
+ * Mark : carré brutaliste avec monogramme R coupé + bande cyan néon.
  */
-export function Logo({ className = "", showWordmark = true, size = 32 }: Props) {
+export function Logo({ className = "", showWordmark = true, size = 36 }: Props) {
   return (
     <span className={`inline-flex items-center gap-2.5 ${className}`}>
       <svg
@@ -17,56 +17,46 @@ export function Logo({ className = "", showWordmark = true, size = 32 }: Props) 
         viewBox="0 0 48 48"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
-        className="drop-shadow-[0_0_18px_oklch(0.56_0.23_27/0.45)]"
+        className="drop-shadow-[0_0_14px_oklch(0.65_0.31_12/0.55)]"
         aria-hidden="true"
       >
         <defs>
           <linearGradient id="redflix-grad" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="oklch(0.72 0.27 27)" />
-            <stop offset="55%" stopColor="oklch(0.56 0.23 27)" />
-            <stop offset="100%" stopColor="oklch(0.38 0.2 25)" />
-          </linearGradient>
-          <linearGradient id="redflix-shine" x1="0" y1="0" x2="0" y2="48" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="white" stopOpacity="0.35" />
-            <stop offset="60%" stopColor="white" stopOpacity="0" />
+            <stop offset="0%" stopColor="oklch(0.78 0.30 12)" />
+            <stop offset="60%" stopColor="oklch(0.65 0.31 12)" />
+            <stop offset="100%" stopColor="oklch(0.50 0.25 14)" />
           </linearGradient>
         </defs>
-        {/* Tile */}
-        <rect x="2" y="2" width="44" height="44" rx="11" fill="url(#redflix-grad)" />
-        <rect x="2" y="2" width="44" height="44" rx="11" fill="url(#redflix-shine)" />
+        {/* Carré brutaliste (no rounded) */}
+        <rect x="3" y="3" width="42" height="42" fill="url(#redflix-grad)" />
+        {/* Inner brut frame */}
         <rect
-          x="2.5"
-          y="2.5"
-          width="43"
-          height="43"
-          rx="10.5"
-          stroke="white"
-          strokeOpacity="0.18"
-        />
-        {/* Film perforations bande gauche */}
-        <g fill="white" fillOpacity="0.85">
-          <rect x="7" y="9" width="3" height="3" rx="0.6" />
-          <rect x="7" y="15" width="3" height="3" rx="0.6" />
-          <rect x="7" y="21" width="3" height="3" rx="0.6" />
-          <rect x="7" y="27" width="3" height="3" rx="0.6" />
-          <rect x="7" y="33" width="3" height="3" rx="0.6" />
-          <rect x="7" y="39" width="3" height="3" rx="0.6" fillOpacity="0.4" />
-        </g>
-        {/* Monogramme R stylisé */}
-        <path
-          d="M16 38 V12 H28 a7 7 0 0 1 0 14 H21 l9 12"
-          stroke="white"
-          strokeWidth="3.6"
-          strokeLinecap="round"
-          strokeLinejoin="round"
+          x="3.5"
+          y="3.5"
+          width="41"
+          height="41"
+          stroke="oklch(0.04 0 0)"
+          strokeWidth="1"
           fill="none"
         />
-        {/* Goutte / play marker */}
-        <circle cx="36" cy="14" r="3" fill="white" />
+        {/* Bande cyan néon en haut */}
+        <rect x="3" y="3" width="42" height="3" fill="oklch(0.86 0.18 200)" />
+        {/* Monogramme R minimal */}
+        <path
+          d="M14 40 V12 H28 a7 7 0 0 1 0 14 H19 l11 14"
+          stroke="oklch(0.04 0 0)"
+          strokeWidth="3.6"
+          strokeLinecap="square"
+          strokeLinejoin="miter"
+          fill="none"
+        />
+        {/* Carré play marker */}
+        <rect x="34" y="9" width="6" height="6" fill="oklch(0.04 0 0)" />
       </svg>
       {showWordmark && (
-        <span className="text-display text-2xl md:text-[1.7rem] font-bold tracking-[0.16em] leading-none">
-          <span className="text-primary text-glow-red">RED</span>
+        <span className="text-display text-2xl md:text-[1.7rem] font-bold tracking-tight leading-none">
+          <span className="text-foreground">RED</span>
+          <span className="text-primary text-glow-red">/</span>
           <span className="text-foreground">FLIX</span>
         </span>
       )}
