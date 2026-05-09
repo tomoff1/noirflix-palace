@@ -13,7 +13,9 @@ export function CommentsAISummary({ movieId, count }: { movieId: string; count: 
   const generate = async () => {
     setLoading(true);
     try {
-      const res = await run({ data: { movieId } });
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) { setText("Connecte-toi pour générer un résumé."); return; }
+      const res = await run({ data: { accessToken: session.access_token, movieId } });
       setText(res.text);
     } catch {
       setText("Impossible de générer le résumé.");
