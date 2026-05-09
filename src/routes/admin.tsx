@@ -38,7 +38,9 @@ function Admin() {
     const { data: c } = await supabase.from("categories").select("*").order("name");
     const { data: m } = await supabase.from("movies").select("*, categories(name)").order("created_at", { ascending: false });
     const { data: l } = await supabase.from("admin_logs").select("*").order("created_at", { ascending: false }).limit(50);
-    setCats(c ?? []); setMovies(m ?? []); setLogs(l ?? []);
+    const { data: s } = await supabase.rpc("suspicious_login_emails");
+    const { data: a } = await supabase.from("login_attempts").select("*").order("created_at", { ascending: false }).limit(30);
+    setCats(c ?? []); setMovies(m ?? []); setLogs(l ?? []); setSuspicious(s ?? []); setRecentAttempts(a ?? []);
   };
 
   useEffect(() => {
