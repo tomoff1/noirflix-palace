@@ -14,6 +14,36 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_logs: {
+        Row: {
+          action: string
+          admin_id: string
+          created_at: string
+          details: Json | null
+          id: string
+          target_id: string | null
+          target_type: string | null
+        }
+        Insert: {
+          action: string
+          admin_id: string
+          created_at?: string
+          details?: Json | null
+          id?: string
+          target_id?: string | null
+          target_type?: string | null
+        }
+        Update: {
+          action?: string
+          admin_id?: string
+          created_at?: string
+          details?: Json | null
+          id?: string
+          target_id?: string | null
+          target_type?: string | null
+        }
+        Relationships: []
+      }
       categories: {
         Row: {
           created_at: string
@@ -35,6 +65,27 @@ export type Database = {
         }
         Relationships: []
       }
+      favorites: {
+        Row: {
+          created_at: string
+          id: string
+          movie_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          movie_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          movie_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       movies: {
         Row: {
           backdrop_url: string | null
@@ -48,6 +99,7 @@ export type Database = {
           release_year: number | null
           title: string
           video_url: string
+          views_count: number
         }
         Insert: {
           backdrop_url?: string | null
@@ -61,6 +113,7 @@ export type Database = {
           release_year?: number | null
           title: string
           video_url: string
+          views_count?: number
         }
         Update: {
           backdrop_url?: string | null
@@ -74,6 +127,7 @@ export type Database = {
           release_year?: number | null
           title?: string
           video_url?: string
+          views_count?: number
         }
         Relationships: [
           {
@@ -130,6 +184,36 @@ export type Database = {
         }
         Relationships: []
       }
+      watch_history: {
+        Row: {
+          completed: boolean
+          duration_seconds: number | null
+          id: string
+          movie_id: string
+          progress_seconds: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          completed?: boolean
+          duration_seconds?: number | null
+          id?: string
+          movie_id: string
+          progress_seconds?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          completed?: boolean
+          duration_seconds?: number | null
+          id?: string
+          movie_id?: string
+          progress_seconds?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -142,6 +226,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      increment_movie_view: { Args: { _movie_id: string }; Returns: undefined }
     }
     Enums: {
       app_role: "admin" | "user"

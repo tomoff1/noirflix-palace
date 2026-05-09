@@ -9,8 +9,9 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card } from "@/components/ui/card";
-import { Trash2, Shield } from "lucide-react";
+import { Trash2, Shield, ScrollText } from "lucide-react";
 import { toast } from "sonner";
+import { logAdminAction } from "@/lib/admin-log";
 
 export const Route = createFileRoute("/admin")({
   component: Admin,
@@ -21,6 +22,7 @@ function Admin() {
   const navigate = useNavigate();
   const [cats, setCats] = useState<any[]>([]);
   const [movies, setMovies] = useState<any[]>([]);
+  const [logs, setLogs] = useState<any[]>([]);
   const [form, setForm] = useState({
     title: "", description: "", poster_url: "", backdrop_url: "", video_url: "",
     duration_minutes: "", release_year: "", category_id: "", featured: false,
@@ -33,7 +35,8 @@ function Admin() {
   const reload = async () => {
     const { data: c } = await supabase.from("categories").select("*").order("name");
     const { data: m } = await supabase.from("movies").select("*, categories(name)").order("created_at", { ascending: false });
-    setCats(c ?? []); setMovies(m ?? []);
+    const { data: l } = await supabase.from("admin_logs").select("*").order("created_at", { ascending: false }).limit(50);
+    setCats(c ?? []); setMovies(m ?? []); setLogs(l ?? []);
   };
 
   useEffect(() => {
@@ -223,6 +226,7 @@ function Admin() {
       featured: form.featured,
     });
     if (error) return toast.error(error.message);
+    await logAdminAction("create_movie", "movie", null as any, { title: form.title });
     toast.success("Film ajouté");
     setForm({ title: "", description: "", poster_url: "", backdrop_url: "", video_url: "", duration_minutes: "", release_year: "", category_id: "", featured: false });
     reload();
@@ -230,8 +234,10 @@ function Admin() {
 
   const deleteMovie = async (id: string) => {
     if (!confirm("Supprimer ce film ?")) return;
+    const movie = movies.find((m) => m.id === id);
     const { error } = await supabase.from("movies").delete().eq("id", id);
     if (error) return toast.error(error.message);
+    await logAdminAction("delete_movie", "movie", id, { title: movie?.title });
     toast.success("Supprimé"); reload();
   };
 
@@ -241,7 +247,9 @@ function Admin() {
     if (!profile) return toast.error("Utilisateur introuvable (cherche par display_name)");
     const { error } = await supabase.from("user_roles").insert({ user_id: profile.id, role: "admin" });
     if (error) return toast.error(error.message);
+    await logAdminAction("grant_admin", "user", profile.id, { name: makeAdminEmail });
     toast.success("Admin attribué"); setMakeAdminEmail("");
+    reload();
   };
 
   return (
@@ -303,9 +311,24 @@ function Admin() {
                 {m.poster_url && <img src={m.poster_url} className="h-14 w-10 object-cover rounded" alt="" />}
                 <div className="flex-1 min-w-0">
                   <div className="font-semibold truncate">{m.title}</div>
-                  <div className="text-xs text-muted-foreground">{m.categories?.name} · {m.release_year}</div>
+                  <div className="text-xs text-muted-foreground">{m.categories?.name} · {m.release_year} · {m.views_count ?? 0} vues</div>
                 </div>
                 <Button size="icon" variant="ghost" onClick={() => deleteMovie(m.id)}><Trash2 className="h-4 w-4 text-primary" /></Button>
+              </div>
+            ))}
+          </div>
+        </Card>
+
+        <Card className="p-6 mt-8 gradient-card">
+          <h2 className="text-2xl text-display mb-4 flex items-center gap-2">
+            <ScrollText className="h-6 w-6 text-primary" /> Journal admin ({logs.length})
+          </h2>
+          <div className="space-y-1 max-h-96 overflow-y-auto">
+            {logs.length === 0 && <p className="text-sm text-muted-foreground">Aucune action enregistrée.</p>}
+            {logs.map((l) => (
+              <div key={l.id} className="text-xs p-2 bg-secondary/30 rounded flex justify-between gap-2">
+                <span><span className="text-primary font-mono">{l.action}</span> {l.details?.title || l.details?.name || ""}</span>
+                <span className="text-muted-foreground shrink-0">{new Date(l.created_at).toLocaleString("fr-FR")}</span>
               </div>
             ))}
           </div>
