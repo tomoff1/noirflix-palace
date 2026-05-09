@@ -22,6 +22,7 @@ function Watch() {
   const navigate = useNavigate();
   const [movie, setMovie] = useState<Movie | null>(null);
   const [isFav, setIsFav] = useState(false);
+  const [accessToken, setAccessToken] = useState<string>("");
   const videoRef = useRef<HTMLVideoElement>(null);
   const lastSavedRef = useRef(0);
   const viewedRef = useRef(false);
@@ -30,6 +31,8 @@ function Watch() {
     if (loading) return;
     if (!user) { navigate({ to: "/auth" }); return; }
     (async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      setAccessToken(session?.access_token ?? "");
       const { data } = await supabase.from("movies").select("*").eq("id", id).maybeSingle();
       setMovie(data as any);
       const { data: fav } = await supabase.from("favorites").select("id").eq("user_id", user.id).eq("movie_id", id).maybeSingle();
