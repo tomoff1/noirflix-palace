@@ -43,7 +43,7 @@ function Favs() {
         </h1>
       </div>
       <MovieRow title="Mes favoris" movies={movies} />
-      <MovieRow title="Continuer à regarder" movies={history} />
+      <MovieRow title="Mon historique" movies={history} />
     </div>
   );
 }

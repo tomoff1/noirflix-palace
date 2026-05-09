@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -9,38 +9,64 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card } from "@/components/ui/card";
-import { Trash2, Shield, ScrollText, AlertTriangle } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import {
+  Trash2, Shield, ScrollText, AlertTriangle, BarChart3, Users, Tag, Film,
+  Pencil, Eye, MessageSquare, Star, Ban, ShieldCheck, ShieldOff,
+} from "lucide-react";
 import { toast } from "sonner";
 import { logAdminAction } from "@/lib/admin-log";
 
-export const Route = createFileRoute("/admin")({
-  component: Admin,
-});
+export const Route = createFileRoute("/admin")({ component: Admin });
+
+const emptyForm = {
+  title: "", description: "", poster_url: "", backdrop_url: "", video_url: "",
+  duration_minutes: "", release_year: "", category_id: "", featured: false,
+};
 
 function Admin() {
   const { user, isAdmin, loading } = useAuth();
   const navigate = useNavigate();
+
+  const [tab, setTab] = useState("dashboard");
+  const [stats, setStats] = useState<any>(null);
   const [cats, setCats] = useState<any[]>([]);
   const [movies, setMovies] = useState<any[]>([]);
   const [logs, setLogs] = useState<any[]>([]);
   const [suspicious, setSuspicious] = useState<any[]>([]);
   const [recentAttempts, setRecentAttempts] = useState<any[]>([]);
-  const [form, setForm] = useState({
-    title: "", description: "", poster_url: "", backdrop_url: "", video_url: "",
-    duration_minutes: "", release_year: "", category_id: "", featured: false,
-  });
+  const [users, setUsers] = useState<any[]>([]);
+  const [comments, setComments] = useState<any[]>([]);
+
+  const [form, setForm] = useState({ ...emptyForm });
+  const [editId, setEditId] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
   const [makeAdminEmail, setMakeAdminEmail] = useState("");
+  const [newCat, setNewCat] = useState({ name: "", slug: "" });
+
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState(0);
   const [uploadMessage, setUploadMessage] = useState("");
+  const [movieSearch, setMovieSearch] = useState("");
+  const [userSearch, setUserSearch] = useState("");
 
   const reload = async () => {
-    const { data: c } = await supabase.from("categories").select("*").order("name");
-    const { data: m } = await supabase.from("movies").select("*, categories(name)").order("created_at", { ascending: false });
-    const { data: l } = await supabase.from("admin_logs").select("*").order("created_at", { ascending: false }).limit(50);
-    const { data: s } = await supabase.rpc("suspicious_login_emails");
-    const { data: a } = await supabase.from("login_attempts").select("*").order("created_at", { ascending: false }).limit(30);
-    setCats(c ?? []); setMovies(m ?? []); setLogs(l ?? []); setSuspicious(s ?? []); setRecentAttempts(a ?? []);
+    const [{ data: c }, { data: m }, { data: l }, { data: s }, { data: a }, statsRes, usersRes, { data: cm }] = await Promise.all([
+      supabase.from("categories").select("*").order("name"),
+      supabase.from("movies").select("*, categories(name)").order("created_at", { ascending: false }),
+      supabase.from("admin_logs").select("*").order("created_at", { ascending: false }).limit(100),
+      supabase.rpc("suspicious_login_emails"),
+      supabase.from("login_attempts").select("*").order("created_at", { ascending: false }).limit(30),
+      supabase.rpc("admin_dashboard_stats"),
+      supabase.rpc("admin_list_users"),
+      supabase.from("movie_comments").select("*, profiles(display_name), movies(title)").order("created_at", { ascending: false }).limit(50),
+    ]);
+    setCats(c ?? []); setMovies(m ?? []); setLogs(l ?? []);
+    setSuspicious(s ?? []); setRecentAttempts(a ?? []);
+    setStats(statsRes.data ?? null);
+    setUsers(usersRes.data ?? []);
+    setComments(cm ?? []);
   };
 
   useEffect(() => {
@@ -58,8 +84,6 @@ function Admin() {
         <div className="pt-32 px-6 text-center">
           <Shield className="h-12 w-12 text-primary mx-auto mb-4" />
           <h1 className="text-2xl font-bold mb-2">Accès admin requis</h1>
-          <p className="text-muted-foreground mb-6">Pour vous attribuer le rôle admin, utilisez le formulaire ci-dessous depuis un compte déjà admin, ou demandez à un admin existant.</p>
-          <p className="text-xs text-muted-foreground">Pour le tout premier admin, ajoutez votre user_id manuellement via la base de données.</p>
         </div>
       </div>
     );
@@ -71,13 +95,10 @@ function Admin() {
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) throw new Error("Non authentifié");
 
-    if (bucket === "videos" && file.size > 40 * 1024 * 1024) {
-      return uploadLargeVideoInChunks(file);
-    }
+    if (bucket === "videos" && file.size > 40 * 1024 * 1024) return uploadLargeVideoInChunks(file);
 
     setProgress(0);
-    setUploadMessage(`Préparation de l'upload de ${file.name}...`);
-
+    setUploadMessage(`Upload de ${file.name}...`);
     const response = await fetch("/api/public/upload-video-chunk", {
       method: "POST",
       headers: {
@@ -88,13 +109,8 @@ function Admin() {
       },
       body: file,
     });
-
-    if (!response.ok) {
-      throw new Error(await response.text());
-    }
-
-    setProgress(100);
-    setUploadMessage("Upload terminé");
+    if (!response.ok) throw new Error(await response.text());
+    setProgress(100); setUploadMessage("Upload terminé");
     window.setTimeout(() => setProgress(0), 500);
     return supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl;
   };
@@ -114,7 +130,6 @@ function Admin() {
     const uploadChunk = async (chunkPath: string, body: Blob, contentType = "application/octet-stream", attempt = 1): Promise<void> => {
       const controller = new AbortController();
       const timeout = window.setTimeout(() => controller.abort(), chunkTimeoutMs);
-
       try {
         const response = await fetch("/api/public/upload-video-chunk", {
           method: "POST",
@@ -124,101 +139,65 @@ function Admin() {
             "x-upload-bucket": "videos",
             "x-upload-path": chunkPath,
           },
-          body,
-          signal: controller.signal,
+          body, signal: controller.signal,
         });
-
         if (!response.ok) throw new Error(await response.text());
       } catch (error: any) {
         if (attempt < maxRetries) {
           await new Promise((resolve) => window.setTimeout(resolve, 1000 * attempt * attempt));
           return uploadChunk(chunkPath, body, contentType, attempt + 1);
         }
-        const reason = error?.name === "AbortError" ? "délai dépassé" : error?.message || "erreur réseau";
-        throw new Error(`Upload bloqué sur ${chunkPath.split("/").pop()} : ${reason}`);
-      } finally {
-        window.clearTimeout(timeout);
-      }
+        throw new Error(`Upload bloqué : ${error?.message || "erreur"}`);
+      } finally { window.clearTimeout(timeout); }
     };
 
     setProgress(0);
-    setUploadMessage(`Gros film détecté : upload rapide en ${totalChunks} morceaux...`);
-
-    let completedChunks = 0;
-    let nextChunkIndex = 0;
+    setUploadMessage(`Upload en ${totalChunks} morceaux...`);
+    let completedChunks = 0; let nextChunkIndex = 0;
     const uploadWorker = async () => {
       while (nextChunkIndex < totalChunks) {
-        const index = nextChunkIndex;
-        nextChunkIndex += 1;
-
+        const index = nextChunkIndex; nextChunkIndex += 1;
         const start = index * chunkSize;
         const end = Math.min(start + chunkSize, file.size);
         const chunk = file.slice(start, end);
         const chunkPath = `chunked/${uploadId}/part-${String(index).padStart(5, "0")}.${ext}.part`;
         await uploadChunk(chunkPath, chunk);
-
         chunks[index] = { path: chunkPath, size: chunk.size };
         completedChunks += 1;
         const percent = Math.min(99, Math.floor((completedChunks / totalChunks) * 100));
         setProgress(percent);
-        setUploadMessage(`Upload gros film rapide... ${percent}% (${completedChunks}/${totalChunks})`);
+        setUploadMessage(`Upload... ${percent}% (${completedChunks}/${totalChunks})`);
       }
     };
 
-    await Promise.all(
-      Array.from({ length: Math.min(concurrentUploads, totalChunks) }, () => uploadWorker()),
-    );
-
-    if (chunks.some((chunk) => !chunk)) throw new Error("Upload incomplet, réessaie avec une connexion stable.");
+    await Promise.all(Array.from({ length: Math.min(concurrentUploads, totalChunks) }, () => uploadWorker()));
+    if (chunks.some((chunk) => !chunk)) throw new Error("Upload incomplet");
 
     const manifestPath = `chunked/${uploadId}/manifest.json`;
     const manifest = {
-      version: 1,
-      fileName: file.name,
-      fileSize: file.size,
+      version: 1, fileName: file.name, fileSize: file.size,
       contentType: file.type || (ext.toLowerCase() === "mkv" ? "video/x-matroska" : "video/mp4"),
-      chunkSize,
-      chunks,
+      chunkSize, chunks,
     };
-
-    await uploadChunk(
-      manifestPath,
-      new Blob([JSON.stringify(manifest)], { type: "application/json" }),
-      "application/json",
-    );
+    await uploadChunk(manifestPath, new Blob([JSON.stringify(manifest)], { type: "application/json" }), "application/json");
     setProgress(100);
-    setUploadMessage("Gros film uploadé, tu peux ajouter le film.");
+    setUploadMessage("Gros film uploadé");
     window.setTimeout(() => setProgress(0), 500);
     return `chunked://videos/${manifestPath}`;
   };
 
-  const handleVideoFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]; if (!file) return;
-    setUploading(true);
-    try { const url = await uploadFile(file, "videos"); setForm((f) => ({ ...f, video_url: url })); toast.success("Vidéo uploadée"); }
-    catch (err: any) { setUploadMessage(`Erreur upload : ${err.message}`); toast.error(err.message); }
-    finally { setUploading(false); }
-  };
+  const onFile = (bucket: "videos" | "posters", target: "video_url" | "poster_url" | "backdrop_url") =>
+    async (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0]; if (!file) return;
+      setUploading(true);
+      try { const url = await uploadFile(file, bucket); setForm((f) => ({ ...f, [target]: url })); toast.success("Upload OK"); }
+      catch (err: any) { toast.error(err.message); }
+      finally { setUploading(false); }
+    };
 
-  const handlePosterFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]; if (!file) return;
-    setUploading(true);
-    try { const url = await uploadFile(file, "posters"); setForm((f) => ({ ...f, poster_url: url })); toast.success("Poster uploadé"); }
-    catch (err: any) { setUploadMessage(`Erreur upload : ${err.message}`); toast.error(err.message); }
-    finally { setUploading(false); }
-  };
-
-  const handleBackdropFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]; if (!file) return;
-    setUploading(true);
-    try { const url = await uploadFile(file, "posters"); setForm((f) => ({ ...f, backdrop_url: url })); toast.success("Image uploadée"); }
-    catch (err: any) { setUploadMessage(`Erreur upload : ${err.message}`); toast.error(err.message); }
-    finally { setUploading(false); }
-  };
-
-  const addMovie = async (e: React.FormEvent) => {
+  const submitMovie = async (e: React.FormEvent) => {
     e.preventDefault();
-    const { error } = await supabase.from("movies").insert({
+    const payload = {
       title: form.title,
       description: form.description || null,
       poster_url: form.poster_url || null,
@@ -228,12 +207,35 @@ function Admin() {
       release_year: form.release_year ? parseInt(form.release_year) : null,
       category_id: form.category_id || null,
       featured: form.featured,
+    };
+    if (editId) {
+      const { error } = await supabase.from("movies").update(payload).eq("id", editId);
+      if (error) return toast.error(error.message);
+      await logAdminAction("update_movie", "movie", editId, { title: form.title });
+      toast.success("Film modifié");
+    } else {
+      const { error } = await supabase.from("movies").insert(payload);
+      if (error) return toast.error(error.message);
+      await logAdminAction("create_movie", "movie", null as any, { title: form.title });
+      toast.success("Film ajouté");
+    }
+    setForm({ ...emptyForm }); setEditId(null); setEditing(false); reload();
+  };
+
+  const startEdit = (m: any) => {
+    setEditId(m.id);
+    setForm({
+      title: m.title ?? "",
+      description: m.description ?? "",
+      poster_url: m.poster_url ?? "",
+      backdrop_url: m.backdrop_url ?? "",
+      video_url: m.video_url ?? "",
+      duration_minutes: m.duration_minutes ? String(m.duration_minutes) : "",
+      release_year: m.release_year ? String(m.release_year) : "",
+      category_id: m.category_id ?? "",
+      featured: !!m.featured,
     });
-    if (error) return toast.error(error.message);
-    await logAdminAction("create_movie", "movie", null as any, { title: form.title });
-    toast.success("Film ajouté");
-    setForm({ title: "", description: "", poster_url: "", backdrop_url: "", video_url: "", duration_minutes: "", release_year: "", category_id: "", featured: false });
-    reload();
+    setEditing(true);
   };
 
   const deleteMovie = async (id: string) => {
@@ -248,130 +250,362 @@ function Admin() {
   const grantAdmin = async () => {
     if (!makeAdminEmail) return;
     const { data: profile } = await supabase.from("profiles").select("id").ilike("display_name", makeAdminEmail).maybeSingle();
-    if (!profile) return toast.error("Utilisateur introuvable (cherche par display_name)");
+    if (!profile) return toast.error("Utilisateur introuvable");
     const { error } = await supabase.from("user_roles").insert({ user_id: profile.id, role: "admin" });
     if (error) return toast.error(error.message);
     await logAdminAction("grant_admin", "user", profile.id, { name: makeAdminEmail });
-    toast.success("Admin attribué"); setMakeAdminEmail("");
+    toast.success("Admin attribué"); setMakeAdminEmail(""); reload();
+  };
+
+  const revokeAdmin = async (uid: string, name: string) => {
+    if (!confirm(`Retirer admin à ${name} ?`)) return;
+    const { error } = await supabase.from("user_roles").delete().eq("user_id", uid).eq("role", "admin");
+    if (error) return toast.error(error.message);
+    await logAdminAction("revoke_admin", "user", uid, { name }); reload();
+  };
+
+  const toggleBan = async (uid: string, name: string, isBanned: boolean) => {
+    if (!confirm(isBanned ? `Débannir ${name} ?` : `Bannir ${name} ?`)) return;
+    if (isBanned) {
+      const { error } = await supabase.from("banned_users").delete().eq("user_id", uid);
+      if (error) return toast.error(error.message);
+      await logAdminAction("unban_user", "user", uid, { name });
+    } else {
+      const { error } = await supabase.from("banned_users").insert({ user_id: uid, banned_by: user!.id, reason: "Banni par admin" });
+      if (error) return toast.error(error.message);
+      await logAdminAction("ban_user", "user", uid, { name });
+    }
     reload();
   };
+
+  const addCategory = async () => {
+    if (!newCat.name || !newCat.slug) return toast.error("Nom et slug requis");
+    const { error } = await supabase.from("categories").insert(newCat);
+    if (error) return toast.error(error.message);
+    await logAdminAction("create_category", "category", null as any, newCat);
+    setNewCat({ name: "", slug: "" }); reload();
+  };
+
+  const deleteCategory = async (id: string, name: string) => {
+    if (!confirm(`Supprimer la catégorie "${name}" ? Les films associés perdront leur catégorie.`)) return;
+    const { error } = await supabase.from("categories").delete().eq("id", id);
+    if (error) return toast.error(error.message);
+    await logAdminAction("delete_category", "category", id, { name }); reload();
+  };
+
+  const deleteComment = async (id: string) => {
+    await supabase.from("movie_comments").delete().eq("id", id);
+    reload();
+  };
+
+  const filteredMovies = movies.filter((m) =>
+    !movieSearch || m.title.toLowerCase().includes(movieSearch.toLowerCase()),
+  );
+  const filteredUsers = users.filter((u) =>
+    !userSearch || (u.display_name ?? "").toLowerCase().includes(userSearch.toLowerCase()) ||
+    (u.email ?? "").toLowerCase().includes(userSearch.toLowerCase()),
+  );
 
   return (
     <div className="min-h-screen pb-20">
       <Navbar />
-      <div className="pt-24 px-4 md:px-12 max-w-6xl mx-auto">
-        <h1 className="text-display text-4xl md:text-5xl mb-8 flex items-center gap-3">
+      <div className="pt-24 px-4 md:px-12 max-w-7xl mx-auto">
+        <h1 className="text-display text-4xl md:text-5xl mb-6 flex items-center gap-3">
           <Shield className="h-8 w-8 text-primary" /> Espace Admin
         </h1>
 
-        <Card className="p-6 mb-8 gradient-card">
-          <h2 className="text-2xl text-display mb-4">Ajouter un film</h2>
-          <form onSubmit={addMovie} className="grid md:grid-cols-2 gap-4">
-            <div><Label>Titre *</Label><Input required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></div>
-            <div>
-              <Label>Catégorie</Label>
-              <Select value={form.category_id} onValueChange={(v) => setForm({ ...form, category_id: v })}>
-                <SelectTrigger><SelectValue placeholder="Choisir..." /></SelectTrigger>
-                <SelectContent>{cats.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
-              </Select>
-            </div>
-            <div className="md:col-span-2"><Label>Description</Label><Textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></div>
-            <div>
-              <Label>Poster (2:3)</Label>
-              <Input value={form.poster_url} onChange={(e) => setForm({ ...form, poster_url: e.target.value })} placeholder="URL ou upload" />
-              <Input type="file" accept="image/*" onChange={handlePosterFile} disabled={uploading} className="mt-2" />
-            </div>
-            <div>
-              <Label>Image Backdrop (16:9)</Label>
-              <Input value={form.backdrop_url} onChange={(e) => setForm({ ...form, backdrop_url: e.target.value })} placeholder="URL ou upload" />
-              <Input type="file" accept="image/*" onChange={handleBackdropFile} disabled={uploading} className="mt-2" />
-            </div>
-            <div className="md:col-span-2">
-              <Label>Vidéo (mp4) *</Label>
-              <Input required value={form.video_url} onChange={(e) => setForm({ ...form, video_url: e.target.value })} placeholder="URL ou upload" />
-              <Input type="file" accept="video/*,.mkv" onChange={handleVideoFile} disabled={uploading} className="mt-2" />
-              {uploadMessage && <p className="text-xs text-muted-foreground mt-1">{uploadMessage}</p>}
-            </div>
-            <div><Label>Durée (min)</Label><Input type="number" value={form.duration_minutes} onChange={(e) => setForm({ ...form, duration_minutes: e.target.value })} /></div>
-            <div><Label>Année</Label><Input type="number" value={form.release_year} onChange={(e) => setForm({ ...form, release_year: e.target.value })} /></div>
-            <label className="flex items-center gap-2 md:col-span-2"><input type="checkbox" checked={form.featured} onChange={(e) => setForm({ ...form, featured: e.target.checked })} /> En vedette (Hero)</label>
-            <Button type="submit" className="md:col-span-2 shadow-red">Ajouter le film</Button>
-          </form>
-        </Card>
+        <Tabs value={tab} onValueChange={setTab}>
+          <TabsList className="flex-wrap h-auto gap-1 mb-6">
+            <TabsTrigger value="dashboard"><BarChart3 className="h-4 w-4 mr-1" />Dashboard</TabsTrigger>
+            <TabsTrigger value="movies"><Film className="h-4 w-4 mr-1" />Films</TabsTrigger>
+            <TabsTrigger value="categories"><Tag className="h-4 w-4 mr-1" />Catégories</TabsTrigger>
+            <TabsTrigger value="users"><Users className="h-4 w-4 mr-1" />Utilisateurs</TabsTrigger>
+            <TabsTrigger value="comments"><MessageSquare className="h-4 w-4 mr-1" />Commentaires</TabsTrigger>
+            <TabsTrigger value="security"><AlertTriangle className="h-4 w-4 mr-1" />Sécurité</TabsTrigger>
+            <TabsTrigger value="logs"><ScrollText className="h-4 w-4 mr-1" />Journal</TabsTrigger>
+          </TabsList>
 
-        <Card className="p-6 mb-8 gradient-card">
-          <h2 className="text-2xl text-display mb-4">Promouvoir un utilisateur en admin</h2>
-          <div className="flex gap-2">
-            <Input placeholder="display_name de l'utilisateur" value={makeAdminEmail} onChange={(e) => setMakeAdminEmail(e.target.value)} />
-            <Button onClick={grantAdmin}>Attribuer admin</Button>
-          </div>
-        </Card>
+          {/* DASHBOARD */}
+          <TabsContent value="dashboard">
+            <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-6">
+              <StatCard icon={<Film className="h-5 w-5" />} label="Films" value={stats?.total_movies ?? 0} />
+              <StatCard icon={<Users className="h-5 w-5" />} label="Utilisateurs" value={stats?.total_users ?? 0} />
+              <StatCard icon={<Eye className="h-5 w-5" />} label="Vues totales" value={stats?.total_views ?? 0} />
+              <StatCard icon={<Star className="h-5 w-5" />} label="Notes" value={stats?.total_ratings ?? 0} />
+              <StatCard icon={<MessageSquare className="h-5 w-5" />} label="Commentaires" value={stats?.total_comments ?? 0} />
+            </div>
 
-        <Card className="p-6 gradient-card">
-          <h2 className="text-2xl text-display mb-4">Catalogue ({movies.length})</h2>
-          <div className="space-y-2">
-            {movies.map((m) => (
-              <div key={m.id} className="flex items-center gap-3 p-3 bg-secondary/50 rounded-md">
-                {m.poster_url && <img src={m.poster_url} className="h-14 w-10 object-cover rounded" alt="" />}
-                <div className="flex-1 min-w-0">
-                  <div className="font-semibold truncate">{m.title}</div>
-                  <div className="text-xs text-muted-foreground">{m.categories?.name} · {m.release_year} · {m.views_count ?? 0} vues</div>
+            <div className="grid md:grid-cols-2 gap-4">
+              <Card className="p-5 gradient-card">
+                <h3 className="text-display text-lg mb-3">Top 10 films (vues)</h3>
+                <div className="space-y-2">
+                  {(stats?.top_movies ?? []).map((m: any, i: number) => (
+                    <Link key={m.id} to="/movie/$id" params={{ id: m.id }} className="flex items-center gap-3 p-2 rounded hover:bg-secondary/50">
+                      <span className="text-primary font-bold w-6">#{i + 1}</span>
+                      {m.poster_url && <img src={m.poster_url} className="h-10 w-7 object-cover rounded" alt="" />}
+                      <span className="flex-1 text-sm truncate">{m.title}</span>
+                      <span className="text-xs text-muted-foreground">{m.views_count} vues</span>
+                    </Link>
+                  ))}
+                  {(!stats?.top_movies || stats.top_movies.length === 0) && <p className="text-sm text-muted-foreground">Aucune donnée.</p>}
                 </div>
-                <Button size="icon" variant="ghost" onClick={() => deleteMovie(m.id)}><Trash2 className="h-4 w-4 text-primary" /></Button>
-              </div>
-            ))}
-          </div>
-        </Card>
+              </Card>
 
-        <Card className="p-6 mt-8 gradient-card">
-          <h2 className="text-2xl text-display mb-4 flex items-center gap-2">
-            <ScrollText className="h-6 w-6 text-primary" /> Journal admin ({logs.length})
-          </h2>
-          <div className="space-y-1 max-h-96 overflow-y-auto">
-            {logs.length === 0 && <p className="text-sm text-muted-foreground">Aucune action enregistrée.</p>}
-            {logs.map((l) => (
-              <div key={l.id} className="text-xs p-2 bg-secondary/30 rounded flex justify-between gap-2">
-                <span><span className="text-primary font-mono">{l.action}</span> {l.details?.title || l.details?.name || ""}</span>
-                <span className="text-muted-foreground shrink-0">{new Date(l.created_at).toLocaleString("fr-FR")}</span>
-              </div>
-            ))}
-          </div>
-        </Card>
-
-        <Card className="p-6 mt-8 gradient-card border-primary/30">
-          <h2 className="text-2xl text-display mb-4 flex items-center gap-2">
-            <AlertTriangle className="h-6 w-6 text-primary" /> Sécurité — Tentatives suspectes
-          </h2>
-          {suspicious.length === 0 ? (
-            <p className="text-sm text-muted-foreground mb-4">Aucune activité suspecte (5+ échecs/heure) détectée.</p>
-          ) : (
-            <div className="space-y-1 mb-4">
-              {suspicious.map((s) => (
-                <div key={s.email} className="text-sm p-2 bg-primary/10 border border-primary/30 rounded flex justify-between">
-                  <span className="font-mono">{s.email}</span>
-                  <span className="text-primary font-bold">{s.fails} échecs · {new Date(s.last_try).toLocaleTimeString("fr-FR")}</span>
+              <Card className="p-5 gradient-card">
+                <h3 className="text-display text-lg mb-3">Inscriptions (30 derniers jours)</h3>
+                <SignupChart data={stats?.signups_per_day ?? []} />
+                <h3 className="text-display text-lg mt-6 mb-3">Derniers inscrits</h3>
+                <div className="space-y-1">
+                  {(stats?.recent_signups ?? []).map((u: any) => (
+                    <div key={u.id} className="text-sm flex justify-between p-2 rounded bg-secondary/30">
+                      <span>{u.display_name ?? "—"}</span>
+                      <span className="text-xs text-muted-foreground">{new Date(u.created_at).toLocaleDateString("fr-FR")}</span>
+                    </div>
+                  ))}
                 </div>
-              ))}
+              </Card>
             </div>
-          )}
-          <h3 className="text-sm font-semibold mb-2 text-muted-foreground">30 dernières tentatives</h3>
-          <div className="space-y-1 max-h-72 overflow-y-auto">
-            {recentAttempts.length === 0 && <p className="text-xs text-muted-foreground">Aucune tentative enregistrée.</p>}
-            {recentAttempts.map((a) => (
-              <div key={a.id} className="text-xs p-2 bg-secondary/30 rounded flex justify-between gap-2">
-                <span className="truncate">
-                  <span className={a.success ? "text-green-500" : "text-primary"}>
-                    {a.success ? "✓" : "✗"}
-                  </span>{" "}
-                  <span className="font-mono">{a.email}</span>
-                  {a.ip_address && <span className="text-muted-foreground"> · {a.ip_address}</span>}
-                </span>
-                <span className="text-muted-foreground shrink-0">{new Date(a.created_at).toLocaleString("fr-FR")}</span>
+          </TabsContent>
+
+          {/* MOVIES */}
+          <TabsContent value="movies">
+            <Card className="p-6 mb-6 gradient-card">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-2xl text-display">{editId ? "Modifier le film" : "Ajouter un film"}</h2>
+                {editId && <Button variant="ghost" size="sm" onClick={() => { setEditId(null); setForm({ ...emptyForm }); }}>Annuler l'édition</Button>}
               </div>
-            ))}
-          </div>
-        </Card>
+              <form onSubmit={submitMovie} className="grid md:grid-cols-2 gap-4">
+                <div><Label>Titre *</Label><Input required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></div>
+                <div>
+                  <Label>Catégorie</Label>
+                  <Select value={form.category_id} onValueChange={(v) => setForm({ ...form, category_id: v })}>
+                    <SelectTrigger><SelectValue placeholder="Choisir..." /></SelectTrigger>
+                    <SelectContent>{cats.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
+                  </Select>
+                </div>
+                <div className="md:col-span-2"><Label>Description</Label><Textarea rows={4} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></div>
+                <div>
+                  <Label>Poster (2:3)</Label>
+                  <Input value={form.poster_url} onChange={(e) => setForm({ ...form, poster_url: e.target.value })} placeholder="URL ou upload" />
+                  <Input type="file" accept="image/*" onChange={onFile("posters", "poster_url")} disabled={uploading} className="mt-2" />
+                </div>
+                <div>
+                  <Label>Image Backdrop (16:9)</Label>
+                  <Input value={form.backdrop_url} onChange={(e) => setForm({ ...form, backdrop_url: e.target.value })} placeholder="URL ou upload" />
+                  <Input type="file" accept="image/*" onChange={onFile("posters", "backdrop_url")} disabled={uploading} className="mt-2" />
+                </div>
+                <div className="md:col-span-2">
+                  <Label>Vidéo (mp4) *</Label>
+                  <Input required value={form.video_url} onChange={(e) => setForm({ ...form, video_url: e.target.value })} placeholder="URL ou upload" />
+                  <Input type="file" accept="video/*,.mkv" onChange={onFile("videos", "video_url")} disabled={uploading} className="mt-2" />
+                  {uploadMessage && (
+                    <div className="mt-2">
+                      <p className="text-xs text-muted-foreground">{uploadMessage}</p>
+                      {progress > 0 && <div className="h-1 bg-secondary rounded-full mt-1 overflow-hidden"><div className="h-full bg-primary transition-all" style={{ width: `${progress}%` }} /></div>}
+                    </div>
+                  )}
+                </div>
+                <div><Label>Durée (min)</Label><Input type="number" value={form.duration_minutes} onChange={(e) => setForm({ ...form, duration_minutes: e.target.value })} /></div>
+                <div><Label>Année</Label><Input type="number" value={form.release_year} onChange={(e) => setForm({ ...form, release_year: e.target.value })} /></div>
+                <label className="flex items-center gap-2 md:col-span-2"><input type="checkbox" checked={form.featured} onChange={(e) => setForm({ ...form, featured: e.target.checked })} /> En vedette (Hero)</label>
+                <Button type="submit" className="md:col-span-2 shadow-red">{editId ? "Enregistrer" : "Ajouter le film"}</Button>
+              </form>
+            </Card>
+
+            <Card className="p-6 gradient-card">
+              <div className="flex items-center justify-between mb-4 gap-3 flex-wrap">
+                <h2 className="text-2xl text-display">Catalogue ({movies.length})</h2>
+                <Input placeholder="Rechercher..." value={movieSearch} onChange={(e) => setMovieSearch(e.target.value)} className="max-w-xs" />
+              </div>
+              <div className="space-y-2 max-h-[600px] overflow-y-auto">
+                {filteredMovies.map((m) => (
+                  <div key={m.id} className="flex items-center gap-3 p-3 bg-secondary/50 rounded-md">
+                    {m.poster_url && <img src={m.poster_url} className="h-14 w-10 object-cover rounded" alt="" />}
+                    <div className="flex-1 min-w-0">
+                      <div className="font-semibold truncate">{m.title}</div>
+                      <div className="text-xs text-muted-foreground">{m.categories?.name ?? "—"} · {m.release_year ?? "—"} · {m.views_count ?? 0} vues</div>
+                    </div>
+                    <Button size="icon" variant="ghost" onClick={() => startEdit(m)}><Pencil className="h-4 w-4" /></Button>
+                    <Button size="icon" variant="ghost" onClick={() => deleteMovie(m.id)}><Trash2 className="h-4 w-4 text-primary" /></Button>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          </TabsContent>
+
+          {/* CATEGORIES */}
+          <TabsContent value="categories">
+            <Card className="p-6 mb-6 gradient-card">
+              <h2 className="text-2xl text-display mb-4">Nouvelle catégorie</h2>
+              <div className="grid md:grid-cols-3 gap-3">
+                <Input placeholder="Nom (ex: Horreur)" value={newCat.name} onChange={(e) => setNewCat({ ...newCat, name: e.target.value, slug: e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, "-") })} />
+                <Input placeholder="Slug (ex: horreur)" value={newCat.slug} onChange={(e) => setNewCat({ ...newCat, slug: e.target.value })} />
+                <Button onClick={addCategory}>Créer</Button>
+              </div>
+            </Card>
+            <Card className="p-6 gradient-card">
+              <h2 className="text-2xl text-display mb-4">Catégories ({cats.length})</h2>
+              <div className="space-y-2">
+                {cats.map((c) => {
+                  const count = movies.filter((m) => m.category_id === c.id).length;
+                  return (
+                    <div key={c.id} className="flex items-center gap-3 p-3 bg-secondary/50 rounded-md">
+                      <Tag className="h-4 w-4 text-primary" />
+                      <div className="flex-1">
+                        <div className="font-semibold">{c.name}</div>
+                        <div className="text-xs text-muted-foreground">/{c.slug} · {count} film{count > 1 ? "s" : ""}</div>
+                      </div>
+                      <Button size="icon" variant="ghost" onClick={() => deleteCategory(c.id, c.name)}><Trash2 className="h-4 w-4 text-primary" /></Button>
+                    </div>
+                  );
+                })}
+              </div>
+            </Card>
+          </TabsContent>
+
+          {/* USERS */}
+          <TabsContent value="users">
+            <Card className="p-6 mb-6 gradient-card">
+              <h2 className="text-2xl text-display mb-4">Promouvoir un utilisateur en admin</h2>
+              <div className="flex gap-2">
+                <Input placeholder="display_name de l'utilisateur" value={makeAdminEmail} onChange={(e) => setMakeAdminEmail(e.target.value)} />
+                <Button onClick={grantAdmin}>Attribuer admin</Button>
+              </div>
+            </Card>
+            <Card className="p-6 gradient-card">
+              <div className="flex items-center justify-between mb-4 gap-3 flex-wrap">
+                <h2 className="text-2xl text-display">Utilisateurs ({users.length})</h2>
+                <Input placeholder="Rechercher..." value={userSearch} onChange={(e) => setUserSearch(e.target.value)} className="max-w-xs" />
+              </div>
+              <div className="space-y-2 max-h-[600px] overflow-y-auto">
+                {filteredUsers.map((u) => (
+                  <div key={u.id} className="flex items-center gap-3 p-3 bg-secondary/50 rounded-md flex-wrap">
+                    {u.avatar_url ? (
+                      <img src={u.avatar_url} className="h-10 w-10 rounded-full object-cover" alt="" />
+                    ) : (
+                      <div className="h-10 w-10 rounded-full bg-primary/20 flex items-center justify-center">{(u.display_name ?? "?")[0]?.toUpperCase()}</div>
+                    )}
+                    <div className="flex-1 min-w-0">
+                      <div className="font-semibold flex items-center gap-2">
+                        {u.display_name ?? "—"}
+                        {u.is_admin && <span className="text-xs px-2 py-0.5 rounded bg-primary/20 text-primary">Admin</span>}
+                        {u.is_banned && <span className="text-xs px-2 py-0.5 rounded bg-destructive/20 text-destructive">Banni</span>}
+                      </div>
+                      <div className="text-xs text-muted-foreground truncate">{u.email} · {u.watch_count} films vus · inscrit le {new Date(u.created_at).toLocaleDateString("fr-FR")}</div>
+                    </div>
+                    {u.is_admin ? (
+                      <Button size="sm" variant="ghost" onClick={() => revokeAdmin(u.id, u.display_name)}><ShieldOff className="h-4 w-4 mr-1" />Retirer admin</Button>
+                    ) : (
+                      <Button size="sm" variant="ghost" onClick={() => toggleBan(u.id, u.display_name, u.is_banned)}>
+                        <Ban className="h-4 w-4 mr-1" />{u.is_banned ? "Débannir" : "Bannir"}
+                      </Button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </Card>
+          </TabsContent>
+
+          {/* COMMENTS */}
+          <TabsContent value="comments">
+            <Card className="p-6 gradient-card">
+              <h2 className="text-2xl text-display mb-4">Derniers commentaires ({comments.length})</h2>
+              <div className="space-y-2 max-h-[700px] overflow-y-auto">
+                {comments.map((c) => (
+                  <div key={c.id} className="p-3 bg-secondary/50 rounded-md">
+                    <div className="flex items-start justify-between gap-2 mb-1">
+                      <div>
+                        <span className="text-sm font-semibold">{c.profiles?.display_name ?? "?"}</span>
+                        <span className="text-xs text-muted-foreground"> sur </span>
+                        <Link to="/movie/$id" params={{ id: c.movie_id }} className="text-xs text-primary hover:underline">{c.movies?.title}</Link>
+                      </div>
+                      <Button size="icon" variant="ghost" onClick={() => deleteComment(c.id)}><Trash2 className="h-4 w-4 text-primary" /></Button>
+                    </div>
+                    <p className="text-sm text-foreground/80 whitespace-pre-wrap">{c.content}</p>
+                    <p className="text-xs text-muted-foreground mt-1">{new Date(c.created_at).toLocaleString("fr-FR")}</p>
+                  </div>
+                ))}
+                {comments.length === 0 && <p className="text-sm text-muted-foreground">Aucun commentaire.</p>}
+              </div>
+            </Card>
+          </TabsContent>
+
+          {/* SECURITY */}
+          <TabsContent value="security">
+            <Card className="p-6 gradient-card border-primary/30">
+              <h2 className="text-2xl text-display mb-4 flex items-center gap-2">
+                <AlertTriangle className="h-6 w-6 text-primary" /> Tentatives suspectes
+              </h2>
+              {suspicious.length === 0 ? (
+                <p className="text-sm text-muted-foreground mb-4">Aucune activité suspecte (5+ échecs/heure).</p>
+              ) : (
+                <div className="space-y-1 mb-4">
+                  {suspicious.map((s) => (
+                    <div key={s.email} className="text-sm p-2 bg-primary/10 border border-primary/30 rounded flex justify-between">
+                      <span className="font-mono">{s.email}</span>
+                      <span className="text-primary font-bold">{s.fails} échecs · {new Date(s.last_try).toLocaleTimeString("fr-FR")}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <h3 className="text-sm font-semibold mb-2 text-muted-foreground">30 dernières tentatives</h3>
+              <div className="space-y-1 max-h-72 overflow-y-auto">
+                {recentAttempts.map((a) => (
+                  <div key={a.id} className="text-xs p-2 bg-secondary/30 rounded flex justify-between gap-2">
+                    <span className="truncate">
+                      <span className={a.success ? "text-green-500" : "text-primary"}>{a.success ? "✓" : "✗"}</span>{" "}
+                      <span className="font-mono">{a.email}</span>
+                      {a.ip_address && <span className="text-muted-foreground"> · {a.ip_address}</span>}
+                    </span>
+                    <span className="text-muted-foreground shrink-0">{new Date(a.created_at).toLocaleString("fr-FR")}</span>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          </TabsContent>
+
+          {/* LOGS */}
+          <TabsContent value="logs">
+            <Card className="p-6 gradient-card">
+              <h2 className="text-2xl text-display mb-4 flex items-center gap-2">
+                <ScrollText className="h-6 w-6 text-primary" /> Journal admin ({logs.length})
+              </h2>
+              <div className="space-y-1 max-h-[700px] overflow-y-auto">
+                {logs.length === 0 && <p className="text-sm text-muted-foreground">Aucune action.</p>}
+                {logs.map((l) => (
+                  <div key={l.id} className="text-xs p-2 bg-secondary/30 rounded flex justify-between gap-2">
+                    <span><span className="text-primary font-mono">{l.action}</span> {l.details?.title || l.details?.name || ""}</span>
+                    <span className="text-muted-foreground shrink-0">{new Date(l.created_at).toLocaleString("fr-FR")}</span>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          </TabsContent>
+        </Tabs>
       </div>
+    </div>
+  );
+}
+
+function StatCard({ icon, label, value }: { icon: React.ReactNode; label: string; value: number }) {
+  return (
+    <Card className="p-4 gradient-card">
+      <div className="flex items-center gap-2 text-muted-foreground text-xs mb-1">{icon}{label}</div>
+      <div className="text-3xl font-bold text-display">{value.toLocaleString("fr-FR")}</div>
+    </Card>
+  );
+}
+
+function SignupChart({ data }: { data: { day: string; n: number }[] }) {
+  if (!data?.length) return <p className="text-sm text-muted-foreground">Pas de données.</p>;
+  const max = Math.max(...data.map((d) => d.n), 1);
+  return (
+    <div className="flex items-end gap-1 h-24">
+      {data.map((d) => (
+        <div key={d.day} className="flex-1 flex flex-col items-center gap-1" title={`${d.day}: ${d.n}`}>
+          <div className="w-full bg-primary/80 rounded-t hover:bg-primary transition" style={{ height: `${(d.n / max) * 100}%`, minHeight: 2 }} />
+        </div>
+      ))}
     </div>
   );
 }
