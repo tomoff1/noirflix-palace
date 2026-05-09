@@ -68,17 +68,131 @@ function Admin() {
       return uploadLargeVideoInChunks(file);
     }
 
-    const tus = await import("tus-js-client");
-    const projectUrl = import.meta.env.VITE_SUPABASE_URL;
-    const projectId = import.meta.env.VITE_SUPABASE_PROJECT_ID || new URL(projectUrl).hostname.split(".")[0];
-    const storageEndpoint = `https://${projectId}.storage.supabase.co/storage/v1/upload/resumable`;
     setProgress(0);
     setUploadMessage(`Préparation de l'upload de ${file.name}...`);
 
+    const response = await fetch("/api/public/upload-video-chunk", {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${session.access_token}`,
+        "content-type": file.type || "application/octet-stream",
+        "x-upload-bucket": bucket,
+        "x-upload-path": path,
+      },
+      body: file,
+    });
+
+    if (!response.ok) {
+      throw new Error(await response.text());
+    }
+
+    setProgress(100);
+    setUploadMessage("Upload terminé");
+    window.setTimeout(() => setProgress(0), 500);
+    return supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl;
+  };
+
+  const uploadLargeVideoInChunks = async (file: File) => {
+    const chunkSize = 5 * 1024 * 1024;
+    const concurrentUploads = 4;
+    const maxRetries = 3;
+    const chunkTimeoutMs = 120000;
+    const uploadId = crypto.randomUUID();
+    const totalChunks = Math.ceil(file.size / chunkSize);
+    const ext = file.name.split(".").pop() || "bin";
+    const chunks: { path: string; size: number }[] = new Array(totalChunks);
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) throw new Error("Non authentifié");
+
+    const uploadChunk = async (chunkPath: string, body: Blob, contentType = "application/octet-stream", attempt = 1): Promise<void> => {
+      const controller = new AbortController();
+      const timeout = window.setTimeout(() => controller.abort(), chunkTimeoutMs);
+
+      try {
+        const response = await fetch("/api/public/upload-video-chunk", {
+          method: "POST",
+          headers: {
+            authorization: `Bearer ${session.access_token}`,
+            "content-type": contentType,
+            "x-upload-bucket": "videos",
+            "x-upload-path": chunkPath,
+          },
+          body,
+          signal: controller.signal,
+        });
+
+        if (!response.ok) throw new Error(await response.text());
+      } catch (error: any) {
+        if (attempt < maxRetries) {
+          await new Promise((resolve) => window.setTimeout(resolve, 1000 * attempt * attempt));
+          return uploadChunk(chunkPath, body, contentType, attempt + 1);
+        }
+        const reason = error?.name === "AbortError" ? "délai dépassé" : error?.message || "erreur réseau";
+        throw new Error(`Upload bloqué sur ${chunkPath.split("/").pop()} : ${reason}`);
+      } finally {
+        window.clearTimeout(timeout);
+      }
+    };
+
+    setProgress(0);
+    setUploadMessage(`Gros film détecté : upload rapide en ${totalChunks} morceaux...`);
+
+    let completedChunks = 0;
+    let nextChunkIndex = 0;
+    const uploadWorker = async () => {
+      while (nextChunkIndex < totalChunks) {
+        const index = nextChunkIndex;
+        nextChunkIndex += 1;
+
+        const start = index * chunkSize;
+        const end = Math.min(start + chunkSize, file.size);
+        const chunk = file.slice(start, end);
+        const chunkPath = `chunked/${uploadId}/part-${String(index).padStart(5, "0")}.${ext}.part`;
+        await uploadChunk(chunkPath, chunk);
+
+        chunks[index] = { path: chunkPath, size: chunk.size };
+        completedChunks += 1;
+        const percent = Math.min(99, Math.floor((completedChunks / totalChunks) * 100));
+        setProgress(percent);
+        setUploadMessage(`Upload gros film rapide... ${percent}% (${completedChunks}/${totalChunks})`);
+      }
+    };
+
+    await Promise.all(
+      Array.from({ length: Math.min(concurrentUploads, totalChunks) }, () => uploadWorker()),
+    );
+
+    if (chunks.some((chunk) => !chunk)) throw new Error("Upload incomplet, réessaie avec une connexion stable.");
+
+    const manifestPath = `chunked/${uploadId}/manifest.json`;
+    const manifest = {
+      version: 1,
+      fileName: file.name,
+      fileSize: file.size,
+      contentType: file.type || (ext.toLowerCase() === "mkv" ? "video/x-matroska" : "video/mp4"),
+      chunkSize,
+      chunks,
+    };
+
+    await uploadChunk(
+      manifestPath,
+      new Blob([JSON.stringify(manifest)], { type: "application/json" }),
+      "application/json",
+    );
+    setProgress(100);
+    setUploadMessage("Gros film uploadé, tu peux ajouter le film.");
+    window.setTimeout(() => setProgress(0), 500);
+    return `chunked://videos/${manifestPath}`;
+  };
+
+  const legacyTusUploadDisabled = false;
+
+  if (legacyTusUploadDisabled) {
     await new Promise<void>((resolve, reject) => {
-      const upload = new tus.Upload(file, {
-        endpoint: storageEndpoint,
-        retryDelays: [0, 3000, 5000, 10000, 20000],
+      const upload = new (class {})();
+      reject(new Error("Upload direct désactivé"));
+    });
+  }
         headers: {
           authorization: `Bearer ${session.access_token}`,
           apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
