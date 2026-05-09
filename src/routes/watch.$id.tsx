@@ -87,6 +87,8 @@ function Watch() {
           src={movie.video_url.startsWith("chunked://") ? `/api/public/video/${movie.id}` : movie.video_url}
           controls
           autoPlay
+          playsInline
+          preload="metadata"
           onTimeUpdate={onTimeUpdate}
           poster={movie.backdrop_url ?? undefined}
           className="w-full h-full"
