@@ -7,6 +7,12 @@ const isSafeVideoPath = (path: string | null) => {
   return /^chunked\/[a-f0-9-]+\/(part-\d{5}\.[a-z0-9]+\.part|manifest\.json)$/i.test(path);
 };
 
+const isSafeSimplePath = (path: string | null) => {
+  if (!path) return false;
+  if (path.includes("..") || path.startsWith("/") || path.includes("//")) return false;
+  return /^[a-f0-9-]+\.[a-z0-9]+$/i.test(path);
+};
+
 const requireAdmin = async (request: Request) => {
   const authHeader = request.headers.get("authorization") || "";
   const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
@@ -33,13 +39,17 @@ export const Route = createFileRoute("/api/public/upload-video-chunk")({
         const admin = await requireAdmin(request);
         if (admin.error) return admin.error;
 
+        const bucket = request.headers.get("x-upload-bucket") || "videos";
+        if (bucket !== "videos" && bucket !== "posters") return new Response("Bucket invalide", { status: 400 });
+
         const path = request.headers.get("x-upload-path");
-        if (!isSafeVideoPath(path)) return new Response("Chemin upload invalide", { status: 400 });
+        const safePath = bucket === "videos" ? isSafeVideoPath(path) || isSafeSimplePath(path) : isSafeSimplePath(path);
+        if (!safePath) return new Response("Chemin upload invalide", { status: 400 });
 
         const file = await request.blob();
-        if (file.size > 6 * 1024 * 1024) return new Response("Morceau trop gros", { status: 413 });
+        if (file.size > 12 * 1024 * 1024) return new Response("Fichier trop gros pour cet upload direct", { status: 413 });
 
-        const { error } = await supabaseAdmin.storage.from("videos").upload(path!, file, {
+        const { error } = await supabaseAdmin.storage.from(bucket).upload(path!, file, {
           contentType: request.headers.get("content-type") || "application/octet-stream",
           upsert: true,
         });

@@ -68,52 +68,27 @@ function Admin() {
       return uploadLargeVideoInChunks(file);
     }
 
-    const tus = await import("tus-js-client");
-    const projectUrl = import.meta.env.VITE_SUPABASE_URL;
-    const projectId = import.meta.env.VITE_SUPABASE_PROJECT_ID || new URL(projectUrl).hostname.split(".")[0];
-    const storageEndpoint = `https://${projectId}.storage.supabase.co/storage/v1/upload/resumable`;
     setProgress(0);
     setUploadMessage(`Préparation de l'upload de ${file.name}...`);
 
-    await new Promise<void>((resolve, reject) => {
-      const upload = new tus.Upload(file, {
-        endpoint: storageEndpoint,
-        retryDelays: [0, 3000, 5000, 10000, 20000],
-        headers: {
-          authorization: `Bearer ${session.access_token}`,
-          apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
-          "x-upsert": "true",
-        },
-        uploadDataDuringCreation: false,
-        removeFingerprintOnSuccess: true,
-        metadata: {
-          bucketName: bucket,
-          objectName: path,
-          contentType: file.type || "application/octet-stream",
-          cacheControl: "3600",
-        },
-        chunkSize: 6 * 1024 * 1024,
-        onError: (err) => {
-          const details = err instanceof tus.DetailedError ? ` (${err.originalResponse?.getStatus()} ${err.originalResponse?.getBody()})` : "";
-          reject(new Error(`Upload refusé par le serveur. Vérifie que le site publié est bien mis à jour puis réessaie. Détail: ${err.message}${details}`));
-        },
-        onProgress: (sent, total) => {
-          const percent = Math.round((sent / total) * 100);
-          setProgress(percent);
-          setUploadMessage(`Upload en cours... ${percent}%`);
-        },
-        onSuccess: () => {
-          setUploadMessage("Upload terminé");
-          resolve();
-        },
-      });
-      upload.findPreviousUploads().then((prev) => {
-        if (prev.length) upload.resumeFromPreviousUpload(prev[0]);
-        upload.start();
-      });
+    const response = await fetch("/api/public/upload-video-chunk", {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${session.access_token}`,
+        "content-type": file.type || "application/octet-stream",
+        "x-upload-bucket": bucket,
+        "x-upload-path": path,
+      },
+      body: file,
     });
 
-    setProgress(0);
+    if (!response.ok) {
+      throw new Error(await response.text());
+    }
+
+    setProgress(100);
+    setUploadMessage("Upload terminé");
+    window.setTimeout(() => setProgress(0), 500);
     return supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl;
   };
 
@@ -139,6 +114,7 @@ function Admin() {
           headers: {
             authorization: `Bearer ${session.access_token}`,
             "content-type": contentType,
+            "x-upload-bucket": "videos",
             "x-upload-path": chunkPath,
           },
           body,
@@ -176,7 +152,7 @@ function Admin() {
 
         chunks[index] = { path: chunkPath, size: chunk.size };
         completedChunks += 1;
-        const percent = Math.round((completedChunks / totalChunks) * 100);
+        const percent = Math.min(99, Math.floor((completedChunks / totalChunks) * 100));
         setProgress(percent);
         setUploadMessage(`Upload gros film rapide... ${percent}% (${completedChunks}/${totalChunks})`);
       }
@@ -203,8 +179,9 @@ function Admin() {
       new Blob([JSON.stringify(manifest)], { type: "application/json" }),
       "application/json",
     );
+    setProgress(100);
     setUploadMessage("Gros film uploadé, tu peux ajouter le film.");
-    setProgress(0);
+    window.setTimeout(() => setProgress(0), 500);
     return `chunked://videos/${manifestPath}`;
   };
 
