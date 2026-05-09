@@ -827,6 +827,152 @@ function Admin() {
             </div>
           </TabsContent>
 
+          {/* DOWNLOADS */}
+          <TabsContent value="downloads">
+            <Card className="p-6 mb-6 gradient-card">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-2xl text-display">{dlEditId ? "Modifier le téléchargement" : "Ajouter un jeu / appli / logiciel"}</h2>
+                {dlEditId && <Button variant="ghost" size="sm" onClick={() => { setDlEditId(null); setDlForm({ ...emptyDl }); }}>Annuler</Button>}
+              </div>
+              <p className="text-sm text-muted-foreground mb-4">
+                Astuce : choisis une plateforme (PC/iOS/Android…) et une catégorie (Jeu, Outil, Musique…), puis téléverse le fichier ou colle un lien direct.
+              </p>
+              <form onSubmit={submitDl} className="grid md:grid-cols-2 gap-4">
+                <div><Label>Titre *</Label><Input required value={dlForm.title} onChange={(e) => setDlForm({ ...dlForm, title: e.target.value })} /></div>
+                <div><Label>Version</Label><Input value={dlForm.version} onChange={(e) => setDlForm({ ...dlForm, version: e.target.value })} placeholder="ex: 1.4.2" /></div>
+                <div>
+                  <Label>Plateforme</Label>
+                  <Select value={dlForm.platform} onValueChange={(v) => setDlForm({ ...dlForm, platform: v })}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="pc">💻 PC</SelectItem>
+                      <SelectItem value="mac">🖥️ Mac</SelectItem>
+                      <SelectItem value="ios">🍎 iOS</SelectItem>
+                      <SelectItem value="android">🤖 Android</SelectItem>
+                      <SelectItem value="web">🌐 Web</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label>Catégorie</Label>
+                  <Select value={dlForm.category} onValueChange={(v) => setDlForm({ ...dlForm, category: v })}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="jeu">🎮 Jeu</SelectItem>
+                      <SelectItem value="outil">🛠️ Outil</SelectItem>
+                      <SelectItem value="musique">🎵 Musique</SelectItem>
+                      <SelectItem value="video">🎬 Vidéo</SelectItem>
+                      <SelectItem value="systeme">⚙️ Système</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="md:col-span-2">
+                  <Label>Description</Label>
+                  <Textarea rows={3} value={dlForm.description} onChange={(e) => setDlForm({ ...dlForm, description: e.target.value })} />
+                </div>
+                <div>
+                  <Label>Image / Cover</Label>
+                  <Input value={dlForm.image_url} onChange={(e) => setDlForm({ ...dlForm, image_url: e.target.value })} placeholder="URL ou téléverse" />
+                  <Input type="file" accept="image/*" onChange={onDlFile("image_url")} disabled={dlUploading} className="mt-2" />
+                </div>
+                <div>
+                  <Label>Taille (Mo)</Label>
+                  <Input type="number" step="0.1" value={dlForm.size_mb} onChange={(e) => setDlForm({ ...dlForm, size_mb: e.target.value })} />
+                </div>
+                <div className="md:col-span-2">
+                  <Label>Fichier à télécharger *</Label>
+                  <Input required value={dlForm.file_url} onChange={(e) => setDlForm({ ...dlForm, file_url: e.target.value })} placeholder="URL directe (.ipa/.apk/.exe/.zip…) ou téléverse" />
+                  <Input type="file" onChange={onDlFile("file_url")} disabled={dlUploading} className="mt-2" />
+                  {dlUploading && <p className="text-xs text-muted-foreground mt-1 animate-pulse">Upload en cours…</p>}
+                </div>
+                <Button type="submit" className="md:col-span-2 shadow-red" disabled={dlUploading}>
+                  {dlEditId ? "Enregistrer" : "Publier le téléchargement"}
+                </Button>
+              </form>
+            </Card>
+
+            <Card className="p-6 gradient-card">
+              <h2 className="text-2xl text-display mb-4">Téléchargements ({downloads.length})</h2>
+              <div className="space-y-2 max-h-[600px] overflow-y-auto">
+                {downloads.length === 0 && <p className="text-sm text-muted-foreground">Aucun téléchargement encore. Ajoute le premier ci-dessus !</p>}
+                {downloads.map((d) => (
+                  <div key={d.id} className="flex items-center gap-3 p-3 bg-secondary/50 rounded-md">
+                    {d.image_url
+                      ? <img src={d.image_url} className="h-12 w-12 object-cover rounded" alt="" />
+                      : <div className="h-12 w-12 rounded bg-primary/20 flex items-center justify-center">📦</div>}
+                    <div className="flex-1 min-w-0">
+                      <div className="font-semibold truncate">{d.title} {d.version && <span className="text-xs text-muted-foreground">v{d.version}</span>}</div>
+                      <div className="text-xs text-muted-foreground">{d.platform} · {d.category} · {d.size_mb ? `${d.size_mb} Mo · ` : ""}{d.downloads_count} DL</div>
+                    </div>
+                    <Button size="icon" variant="ghost" onClick={() => startDlEdit(d)}><Pencil className="h-4 w-4" /></Button>
+                    <Button size="icon" variant="ghost" onClick={() => deleteDl(d.id, d.title)}><Trash2 className="h-4 w-4 text-primary" /></Button>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          </TabsContent>
+
+          {/* REQUESTS */}
+          <TabsContent value="requests">
+            <Card className="p-6 gradient-card">
+              <h2 className="text-2xl text-display mb-4">Demandes de films ({requests.length})</h2>
+              <div className="space-y-2 max-h-[700px] overflow-y-auto">
+                {requests.length === 0 && <p className="text-sm text-muted-foreground">Aucune demande.</p>}
+                {requests.map((r) => (
+                  <div key={r.id} className="p-3 bg-secondary/50 rounded-md">
+                    <div className="flex items-start justify-between gap-2 mb-1 flex-wrap">
+                      <div>
+                        <span className="font-semibold">{r.title}</span>
+                        {r.year && <span className="text-xs text-muted-foreground"> ({r.year})</span>}
+                        <span className={`ml-2 text-xs px-2 py-0.5 rounded ${
+                          r.status === "approved" ? "bg-green-500/20 text-green-400"
+                          : r.status === "rejected" ? "bg-destructive/20 text-destructive"
+                          : "bg-secondary text-muted-foreground"
+                        }`}>{r.status}</span>
+                      </div>
+                      <div className="flex gap-1">
+                        <Button size="icon" variant="ghost" title="Approuver" onClick={() => setRequestStatus(r.id, "approved")}><Check className="h-4 w-4 text-green-500" /></Button>
+                        <Button size="icon" variant="ghost" title="Rejeter" onClick={() => setRequestStatus(r.id, "rejected")}><X className="h-4 w-4 text-primary" /></Button>
+                        <Button size="icon" variant="ghost" onClick={() => deleteRequest(r.id)}><Trash2 className="h-4 w-4 text-primary" /></Button>
+                      </div>
+                    </div>
+                    {r.note && <p className="text-sm text-foreground/80 whitespace-pre-wrap">{r.note}</p>}
+                    <p className="text-xs text-muted-foreground mt-1">par {r.profiles?.display_name ?? "?"} · {new Date(r.created_at).toLocaleString("fr-FR")}</p>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          </TabsContent>
+
+          {/* NOTIFICATIONS */}
+          <TabsContent value="notifs">
+            <Card className="p-6 mb-6 gradient-card">
+              <h2 className="text-2xl text-display mb-4">Publier une annonce</h2>
+              <div className="grid gap-3">
+                <div><Label>Titre *</Label><Input value={notifForm.title} onChange={(e) => setNotifForm({ ...notifForm, title: e.target.value })} placeholder="ex: Nouveau jeu disponible !" /></div>
+                <div><Label>Contenu</Label><Textarea rows={3} value={notifForm.body} onChange={(e) => setNotifForm({ ...notifForm, body: e.target.value })} /></div>
+                <Button onClick={postNotif} className="shadow-red"><Send className="h-4 w-4 mr-2" />Publier</Button>
+              </div>
+            </Card>
+            <Card className="p-6 gradient-card">
+              <h2 className="text-2xl text-display mb-4">Annonces ({notifs.length})</h2>
+              <div className="space-y-2 max-h-[600px] overflow-y-auto">
+                {notifs.length === 0 && <p className="text-sm text-muted-foreground">Aucune annonce.</p>}
+                {notifs.map((n) => (
+                  <div key={n.id} className="p-3 bg-secondary/50 rounded-md flex items-start gap-3">
+                    <Bell className="h-4 w-4 text-primary mt-1" />
+                    <div className="flex-1 min-w-0">
+                      <div className="font-semibold">{n.title}</div>
+                      {n.body && <p className="text-sm text-foreground/80 whitespace-pre-wrap">{n.body}</p>}
+                      <p className="text-xs text-muted-foreground mt-1">{new Date(n.created_at).toLocaleString("fr-FR")}</p>
+                    </div>
+                    <Button size="icon" variant="ghost" onClick={() => deleteNotif(n.id)}><Trash2 className="h-4 w-4 text-primary" /></Button>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          </TabsContent>
+
           {/* LOGS */}
           <TabsContent value="logs">
             <Card className="p-6 gradient-card">
