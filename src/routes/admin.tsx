@@ -402,6 +402,92 @@ function Admin() {
     reload();
   };
 
+  // === Downloads handlers ===
+  const onDlFile = (target: "image_url" | "file_url") => async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]; if (!file) return;
+    setDlUploading(true);
+    try {
+      const ext = file.name.split(".").pop() ?? "bin";
+      const path = `${target === "image_url" ? "img" : "file"}/${crypto.randomUUID()}.${ext}`;
+      const { error } = await supabase.storage.from("downloads").upload(path, file, { upsert: false, contentType: file.type || undefined });
+      if (error) throw error;
+      const { data: { publicUrl } } = supabase.storage.from("downloads").getPublicUrl(path);
+      setDlForm((f) => ({ ...f, [target]: publicUrl, ...(target === "file_url" && !f.size_mb ? { size_mb: (file.size / 1024 / 1024).toFixed(1) } : {}) }));
+      toast.success("Upload OK");
+    } catch (err: any) { toast.error(err?.message ?? "Erreur upload"); }
+    finally { setDlUploading(false); }
+  };
+
+  const submitDl = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!dlForm.title || !dlForm.file_url) return toast.error("Titre + fichier requis");
+    const payload = {
+      title: dlForm.title,
+      description: dlForm.description || null,
+      image_url: dlForm.image_url || null,
+      file_url: dlForm.file_url,
+      platform: dlForm.platform,
+      category: dlForm.category,
+      version: dlForm.version || null,
+      size_mb: dlForm.size_mb ? Number(dlForm.size_mb) : null,
+    };
+    if (dlEditId) {
+      const { error } = await supabase.from("downloads").update(payload).eq("id", dlEditId);
+      if (error) return toast.error(error.message);
+      await logAdminAction("update_download", "download", dlEditId, { title: payload.title });
+      toast.success("Téléchargement modifié");
+    } else {
+      const { error } = await supabase.from("downloads").insert(payload);
+      if (error) return toast.error(error.message);
+      await logAdminAction("create_download", "download", null as any, { title: payload.title });
+      toast.success("Téléchargement ajouté");
+    }
+    setDlForm({ ...emptyDl }); setDlEditId(null); reload();
+  };
+
+  const startDlEdit = (d: any) => {
+    setDlEditId(d.id);
+    setDlForm({
+      title: d.title ?? "", description: d.description ?? "",
+      image_url: d.image_url ?? "", file_url: d.file_url ?? "",
+      platform: d.platform ?? "pc", category: d.category ?? "jeu",
+      version: d.version ?? "", size_mb: d.size_mb ? String(d.size_mb) : "",
+    });
+  };
+
+  const deleteDl = async (id: string, title: string) => {
+    if (!confirm(`Supprimer "${title}" ?`)) return;
+    const { error } = await supabase.from("downloads").delete().eq("id", id);
+    if (error) return toast.error(error.message);
+    await logAdminAction("delete_download", "download", id, { title });
+    toast.success("Supprimé"); reload();
+  };
+
+  const setRequestStatus = async (id: string, status: "approved" | "rejected" | "pending") => {
+    const { error } = await supabase.from("film_requests").update({ status }).eq("id", id);
+    if (error) return toast.error(error.message);
+    await logAdminAction("update_request", "request", id, { status });
+    reload();
+  };
+  const deleteRequest = async (id: string) => {
+    if (!confirm("Supprimer cette demande ?")) return;
+    await supabase.from("film_requests").delete().eq("id", id);
+    reload();
+  };
+
+  const postNotif = async () => {
+    if (!notifForm.title.trim()) return toast.error("Titre requis");
+    const { error } = await supabase.from("notifications").insert({ title: notifForm.title, body: notifForm.body || null });
+    if (error) return toast.error(error.message);
+    await logAdminAction("create_notification", "notification", null as any, { title: notifForm.title });
+    toast.success("Notification publiée");
+    setNotifForm({ title: "", body: "" }); reload();
+  };
+  const deleteNotif = async (id: string) => {
+    await supabase.from("notifications").delete().eq("id", id);
+    reload();
+  };
+
   const filteredMovies = movies.filter((m) =>
     !movieSearch || m.title.toLowerCase().includes(movieSearch.toLowerCase()),
   );
