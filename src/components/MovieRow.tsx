@@ -28,26 +28,32 @@ export function MovieRow({ title, movies, accent }: { title: string; movies: Mov
 
   return (
     <section className="px-4 md:px-10 lg:px-14 mb-12 group/row">
-      <div className="flex items-end justify-between mb-4">
-        <div className="flex items-center gap-3">
-          <div className="h-7 w-1 gradient-red rounded-full" />
-          <div>
-            {accent && <span className="block text-[10px] uppercase tracking-[0.3em] text-primary/80 mb-0.5">{accent}</span>}
-            <h2 className="text-display text-2xl md:text-3xl tracking-wide">{title}</h2>
+      <div className="flex items-end justify-between mb-5 gap-4">
+        <div className="flex items-center gap-4 min-w-0">
+          <div className="h-10 w-1 bg-primary shrink-0" />
+          <div className="min-w-0">
+            {accent && (
+              <span className="block text-mono text-[10px] uppercase tracking-[0.4em] text-cyan-neon mb-1">
+                ► {accent}
+              </span>
+            )}
+            <h2 className="text-display text-2xl md:text-4xl uppercase tracking-tight truncate">
+              {title}
+            </h2>
           </div>
         </div>
-        <div className="hidden md:flex items-center gap-1 opacity-0 group-hover/row:opacity-100 transition-opacity">
+        <div className="hidden md:flex items-center gap-1 opacity-60 group-hover/row:opacity-100 transition-opacity shrink-0">
           <button
             onClick={() => scroll(-1)}
             aria-label="Précédent"
-            className="h-9 w-9 inline-flex items-center justify-center rounded-full bg-card/80 backdrop-blur ring-1 ring-border hover:bg-primary hover:text-primary-foreground hover:ring-primary transition"
+            className="h-10 w-10 inline-flex items-center justify-center border border-border hover:border-cyan-neon hover:text-cyan-neon transition-colors"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
           <button
             onClick={() => scroll(1)}
             aria-label="Suivant"
-            className="h-9 w-9 inline-flex items-center justify-center rounded-full bg-card/80 backdrop-blur ring-1 ring-border hover:bg-primary hover:text-primary-foreground hover:ring-primary transition"
+            className="h-10 w-10 inline-flex items-center justify-center border border-border hover:border-cyan-neon hover:text-cyan-neon transition-colors"
           >
             <ChevronRight className="h-4 w-4" />
           </button>
