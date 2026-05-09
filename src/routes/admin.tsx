@@ -9,8 +9,9 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card } from "@/components/ui/card";
-import { Trash2, Shield } from "lucide-react";
+import { Trash2, Shield, ScrollText } from "lucide-react";
 import { toast } from "sonner";
+import { logAdminAction } from "@/lib/admin-log";
 
 export const Route = createFileRoute("/admin")({
   component: Admin,
@@ -21,6 +22,7 @@ function Admin() {
   const navigate = useNavigate();
   const [cats, setCats] = useState<any[]>([]);
   const [movies, setMovies] = useState<any[]>([]);
+  const [logs, setLogs] = useState<any[]>([]);
   const [form, setForm] = useState({
     title: "", description: "", poster_url: "", backdrop_url: "", video_url: "",
     duration_minutes: "", release_year: "", category_id: "", featured: false,
@@ -33,7 +35,8 @@ function Admin() {
   const reload = async () => {
     const { data: c } = await supabase.from("categories").select("*").order("name");
     const { data: m } = await supabase.from("movies").select("*, categories(name)").order("created_at", { ascending: false });
-    setCats(c ?? []); setMovies(m ?? []);
+    const { data: l } = await supabase.from("admin_logs").select("*").order("created_at", { ascending: false }).limit(50);
+    setCats(c ?? []); setMovies(m ?? []); setLogs(l ?? []);
   };
 
   useEffect(() => {
