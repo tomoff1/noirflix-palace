@@ -90,16 +90,14 @@ export const Route = createFileRoute("/api/public/video/$id")({
         }
 
         const body = new Blob(parts);
-        return new Response(body, {
-          status: 206,
-          headers: {
-            "Content-Type": contentType,
-            "Accept-Ranges": "bytes",
-            "Content-Length": String(end - start + 1),
-            "Content-Range": `bytes ${start}-${end}/${totalSize}`,
-            "Cache-Control": "public, max-age=3600",
-          },
-        });
+        const headers: Record<string, string> = {
+          "Content-Type": contentType,
+          "Accept-Ranges": "bytes",
+          "Content-Length": String(end - start + 1),
+          "Cache-Control": "public, max-age=3600",
+        };
+        if (isPartial) headers["Content-Range"] = `bytes ${start}-${end}/${totalSize}`;
+        return new Response(body, { status: isPartial ? 206 : 200, headers });
       },
     },
   },
