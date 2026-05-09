@@ -123,6 +123,22 @@ function Admin() {
     const totalChunks = Math.ceil(file.size / chunkSize);
     const ext = file.name.split(".").pop() || "bin";
     const chunks: { path: string; size: number }[] = [];
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) throw new Error("Non authentifié");
+
+    const uploadChunk = async (chunkPath: string, body: Blob, contentType = "application/octet-stream") => {
+      const response = await fetch("/api/public/upload-video-chunk", {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${session.access_token}`,
+          "content-type": contentType,
+          "x-upload-path": chunkPath,
+        },
+        body,
+      });
+
+      if (!response.ok) throw new Error(await response.text());
+    };
 
     setProgress(0);
     setUploadMessage(`Gros film détecté : découpage en ${totalChunks} morceaux...`);
@@ -132,12 +148,7 @@ function Admin() {
       const end = Math.min(start + chunkSize, file.size);
       const chunk = file.slice(start, end);
       const chunkPath = `chunked/${uploadId}/part-${String(index).padStart(5, "0")}.${ext}.part`;
-      const { error } = await supabase.storage.from("videos").upload(chunkPath, chunk, {
-        contentType: "application/octet-stream",
-        upsert: true,
-      });
-
-      if (error) throw new Error(`Morceau ${index + 1}/${totalChunks} refusé : ${error.message}`);
+      await uploadChunk(chunkPath, chunk);
 
       chunks.push({ path: chunkPath, size: chunk.size });
       const percent = Math.round(((index + 1) / totalChunks) * 100);
@@ -155,13 +166,11 @@ function Admin() {
       chunks,
     };
 
-    const { error } = await supabase.storage.from("videos").upload(
+    await uploadChunk(
       manifestPath,
       new Blob([JSON.stringify(manifest)], { type: "application/json" }),
-      { contentType: "application/json", upsert: true },
+      "application/json",
     );
-
-    if (error) throw new Error(`Manifest refusé : ${error.message}`);
     setUploadMessage("Gros film uploadé, tu peux ajouter le film.");
     setProgress(0);
     return `chunked://videos/${manifestPath}`;
