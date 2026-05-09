@@ -16,6 +16,7 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as WatchIdRouteImport } from './routes/watch.$id'
 import { Route as ApiPublicUploadVideoChunkRouteImport } from './routes/api/public/upload-video-chunk'
+import { Route as ApiPublicLogLoginRouteImport } from './routes/api/public/log-login'
 import { Route as ApiPublicVideoIdRouteImport } from './routes/api/public/video/$id'
 
 const FavoritesRoute = FavoritesRouteImport.update({
@@ -54,6 +55,11 @@ const ApiPublicUploadVideoChunkRoute =
     path: '/api/public/upload-video-chunk',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicLogLoginRoute = ApiPublicLogLoginRouteImport.update({
+  id: '/api/public/log-login',
+  path: '/api/public/log-login',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicVideoIdRoute = ApiPublicVideoIdRouteImport.update({
   id: '/api/public/video/$id',
   path: '/api/public/video/$id',
@@ -67,6 +73,7 @@ export interface FileRoutesByFullPath {
   '/browse': typeof BrowseRoute
   '/favorites': typeof FavoritesRoute
   '/watch/$id': typeof WatchIdRoute
+  '/api/public/log-login': typeof ApiPublicLogLoginRoute
   '/api/public/upload-video-chunk': typeof ApiPublicUploadVideoChunkRoute
   '/api/public/video/$id': typeof ApiPublicVideoIdRoute
 }
@@ -77,6 +84,7 @@ export interface FileRoutesByTo {
   '/browse': typeof BrowseRoute
   '/favorites': typeof FavoritesRoute
   '/watch/$id': typeof WatchIdRoute
+  '/api/public/log-login': typeof ApiPublicLogLoginRoute
   '/api/public/upload-video-chunk': typeof ApiPublicUploadVideoChunkRoute
   '/api/public/video/$id': typeof ApiPublicVideoIdRoute
 }
@@ -88,6 +96,7 @@ export interface FileRoutesById {
   '/browse': typeof BrowseRoute
   '/favorites': typeof FavoritesRoute
   '/watch/$id': typeof WatchIdRoute
+  '/api/public/log-login': typeof ApiPublicLogLoginRoute
   '/api/public/upload-video-chunk': typeof ApiPublicUploadVideoChunkRoute
   '/api/public/video/$id': typeof ApiPublicVideoIdRoute
 }
@@ -100,6 +109,7 @@ export interface FileRouteTypes {
     | '/browse'
     | '/favorites'
     | '/watch/$id'
+    | '/api/public/log-login'
     | '/api/public/upload-video-chunk'
     | '/api/public/video/$id'
   fileRoutesByTo: FileRoutesByTo
@@ -110,6 +120,7 @@ export interface FileRouteTypes {
     | '/browse'
     | '/favorites'
     | '/watch/$id'
+    | '/api/public/log-login'
     | '/api/public/upload-video-chunk'
     | '/api/public/video/$id'
   id:
@@ -120,6 +131,7 @@ export interface FileRouteTypes {
     | '/browse'
     | '/favorites'
     | '/watch/$id'
+    | '/api/public/log-login'
     | '/api/public/upload-video-chunk'
     | '/api/public/video/$id'
   fileRoutesById: FileRoutesById
@@ -131,6 +143,7 @@ export interface RootRouteChildren {
   BrowseRoute: typeof BrowseRoute
   FavoritesRoute: typeof FavoritesRoute
   WatchIdRoute: typeof WatchIdRoute
+  ApiPublicLogLoginRoute: typeof ApiPublicLogLoginRoute
   ApiPublicUploadVideoChunkRoute: typeof ApiPublicUploadVideoChunkRoute
   ApiPublicVideoIdRoute: typeof ApiPublicVideoIdRoute
 }
@@ -186,6 +199,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicUploadVideoChunkRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/log-login': {
+      id: '/api/public/log-login'
+      path: '/api/public/log-login'
+      fullPath: '/api/public/log-login'
+      preLoaderRoute: typeof ApiPublicLogLoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/video/$id': {
       id: '/api/public/video/$id'
       path: '/api/public/video/$id'
@@ -203,9 +223,20 @@ const rootRouteChildren: RootRouteChildren = {
   BrowseRoute: BrowseRoute,
   FavoritesRoute: FavoritesRoute,
   WatchIdRoute: WatchIdRoute,
+  ApiPublicLogLoginRoute: ApiPublicLogLoginRoute,
   ApiPublicUploadVideoChunkRoute: ApiPublicUploadVideoChunkRoute,
   ApiPublicVideoIdRoute: ApiPublicVideoIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
