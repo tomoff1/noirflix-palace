@@ -109,7 +109,7 @@ export const Route = createFileRoute("/api/public/video/$id")({
           "Content-Type": contentType,
           "Accept-Ranges": "bytes",
           "Content-Length": String(end - start + 1),
-          "Cache-Control": "public, max-age=3600",
+          "Cache-Control": "private, no-store",
         };
         if (isPartial) headers["Content-Range"] = `bytes ${start}-${end}/${totalSize}`;
         return new Response(body, { status: isPartial ? 206 : 200, headers });
