@@ -102,29 +102,61 @@ function MoviePage() {
   return (
     <div className="min-h-screen pb-20">
       <Navbar />
-      <div className="relative h-[60vh] md:h-[75vh] w-full overflow-hidden">
-        {movie.backdrop_url && <img src={movie.backdrop_url} alt={movie.title} className="absolute inset-0 w-full h-full object-cover" />}
-        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/60 to-background/30" />
-        <div className="absolute top-20 left-4 md:left-12">
-          <Button asChild variant="secondary" size="sm" className="gap-2">
+
+      {/* Cinematic backdrop */}
+      <div className="relative h-[70vh] md:h-[85vh] w-full overflow-hidden grain">
+        {movie.backdrop_url && (
+          <img
+            src={movie.backdrop_url}
+            alt={movie.title}
+            className="absolute inset-0 w-full h-full object-cover animate-ken-burns"
+          />
+        )}
+        <div className="absolute inset-0 gradient-hero-bottom" />
+        <div className="absolute inset-0 gradient-hero-left" />
+        <div className="absolute -bottom-40 -left-40 w-[600px] h-[600px] gradient-radial-red opacity-50 blur-2xl pointer-events-none" />
+
+        <div className="absolute top-20 left-4 md:left-12 z-10">
+          <Button asChild variant="secondary" size="sm" className="gap-2 backdrop-blur bg-foreground/10 ring-1 ring-foreground/20 hover:bg-foreground/20">
             <Link to="/"><ArrowLeft className="h-4 w-4" /> Accueil</Link>
           </Button>
         </div>
-        <div className="absolute bottom-0 left-0 right-0 px-4 md:px-12 pb-10 max-w-4xl">
-          <h1 className="text-display text-4xl md:text-7xl font-bold mb-3 drop-shadow-lg">{movie.title}</h1>
-          <div className="flex flex-wrap gap-3 text-sm text-muted-foreground mb-4 items-center">
-            {movie.release_year && <span>{movie.release_year}</span>}
-            {movie.duration_minutes && <span>· {movie.duration_minutes} min</span>}
-            {movie.categories?.name && <span className="px-2 py-0.5 rounded bg-primary/20 text-primary">{movie.categories.name}</span>}
-            <span className="flex items-center gap-1"><Eye className="h-3 w-3" /> {movie.views_count ?? 0}</span>
-            {avg.count > 0 && <span className="flex items-center gap-1">★ {avg.avg} ({avg.count})</span>}
+
+        <div className="absolute bottom-0 left-0 right-0 px-4 md:px-12 lg:px-16 pb-12 md:pb-16 max-w-5xl">
+          {movie.categories?.name && (
+            <div className="inline-flex items-center gap-2 mb-4 px-3 py-1.5 rounded-full bg-primary/15 ring-1 ring-primary/40 backdrop-blur-sm animate-fade-up">
+              <span className="text-[10px] uppercase tracking-[0.3em] text-primary font-bold">{movie.categories.name}</span>
+            </div>
+          )}
+          <h1 className="text-display text-5xl md:text-7xl lg:text-8xl font-bold mb-4 leading-[0.95] drop-shadow-2xl animate-fade-up delay-100">
+            {movie.title}
+          </h1>
+          <div className="flex flex-wrap gap-3 text-sm mb-6 items-center animate-fade-up delay-200">
+            {movie.release_year && (
+              <span className="px-2.5 py-0.5 rounded-md ring-1 ring-border bg-background/40 backdrop-blur-sm font-medium">{movie.release_year}</span>
+            )}
+            {movie.duration_minutes && (
+              <span className="text-muted-foreground">{Math.floor(movie.duration_minutes / 60)}h {movie.duration_minutes % 60}min</span>
+            )}
+            <span className="px-2 py-0.5 rounded-md text-[10px] font-bold tracking-wider bg-primary/20 text-primary ring-1 ring-primary/30">HD</span>
+            <span className="flex items-center gap-1 text-muted-foreground"><Eye className="h-3.5 w-3.5" /> {movie.views_count ?? 0}</span>
+            {avg.count > 0 && (
+              <span className="flex items-center gap-1 text-yellow-400 font-semibold">★ {avg.avg} <span className="text-muted-foreground font-normal">({avg.count})</span></span>
+            )}
           </div>
-          <div className="flex gap-3 flex-wrap">
-            <Button asChild size="lg" className="gap-2 shadow-red">
+          <div className="flex gap-3 flex-wrap animate-fade-up delay-300">
+            <Button asChild size="lg" className="gap-2 shadow-red font-semibold tracking-wide uppercase text-sm h-12 px-7">
               <Link to="/watch/$id" params={{ id: movie.id }}><Play className="h-5 w-5 fill-current" /> Lecture</Link>
             </Button>
-            <Button onClick={toggleFav} size="lg" variant={isFav ? "default" : "secondary"} className="gap-2">
-              <Heart className={`h-5 w-5 ${isFav ? "fill-current" : ""}`} /> {isFav ? "Favori" : "Ajouter"}
+            <Button
+              onClick={toggleFav}
+              size="lg"
+              variant="secondary"
+              className={`gap-2 font-semibold tracking-wide uppercase text-sm h-12 px-7 backdrop-blur-md ring-1 ${
+                isFav ? "bg-primary/20 ring-primary/40 text-primary" : "bg-foreground/10 ring-foreground/20 hover:bg-foreground/20"
+              }`}
+            >
+              <Heart className={`h-5 w-5 ${isFav ? "fill-current" : ""}`} /> {isFav ? "Dans les favoris" : "Ajouter aux favoris"}
             </Button>
           </div>
         </div>
