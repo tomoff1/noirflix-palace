@@ -66,6 +66,12 @@ function Admin() {
   const [modLoadingId, setModLoadingId] = useState<string | null>(null);
   const [tgText, setTgText] = useState("");
 
+  const getToken = async () => {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) throw new Error("Non authentifié");
+    return session.access_token;
+  };
+
   const sendChat = async () => {
     if (!chatInput.trim() || chatLoading) return;
     const next = [...chatMessages, { role: "user" as const, content: chatInput.trim() }];
@@ -73,7 +79,8 @@ function Admin() {
     setChatInput("");
     setChatLoading(true);
     try {
-      const { text } = await chatFn({ data: { messages: next } });
+      const accessToken = await getToken();
+      const { text } = await chatFn({ data: { accessToken, messages: next } });
       setChatMessages([...next, { role: "assistant", content: text }]);
     } catch (e: any) {
       toast.error(e?.message ?? "Erreur IA");
@@ -86,14 +93,15 @@ function Admin() {
     if (!form.title.trim()) return toast.error("Saisis d'abord un titre");
     setGenLoading(true);
     try {
-      const out = await genFn({ data: { title: form.title } });
+      const accessToken = await getToken();
+      const out = await genFn({ data: { accessToken, title: form.title } });
       setForm((f) => ({
         ...f,
         description: out.description ?? f.description,
         release_year: out.release_year ? String(out.release_year) : f.release_year,
         duration_minutes: out.duration_minutes ? String(out.duration_minutes) : f.duration_minutes,
       }));
-      toast.success("Métadonnées générées" + (out.category_suggestion ? ` · genre suggéré: ${out.category_suggestion}` : ""));
+      toast.success("Métadonnées générées" + (out.category_suggestion ? ` · genre: ${out.category_suggestion}` : ""));
     } catch (e: any) {
       toast.error(e?.message ?? "Erreur IA");
     } finally {
@@ -104,7 +112,8 @@ function Admin() {
   const autoModerate = async (c: any) => {
     setModLoadingId(c.id);
     try {
-      const out = await modFn({ data: { content: c.content } });
+      const accessToken = await getToken();
+      const out = await modFn({ data: { accessToken, content: c.content } });
       if (out.severity === "block") {
         await supabase.from("movie_comments").delete().eq("id", c.id);
         toast.success(`Supprimé (${out.reason})`);
@@ -122,7 +131,8 @@ function Admin() {
   const sendTg = async () => {
     if (!tgText.trim()) return;
     try {
-      const r: any = await tgFn({ data: { text: tgText } });
+      const accessToken = await getToken();
+      const r: any = await tgFn({ data: { accessToken, text: tgText } });
       if (r.ok) { toast.success("Envoyé sur Telegram"); setTgText(""); }
       else toast.error(r.error ?? JSON.stringify(r.body));
     } catch (e: any) { toast.error(e?.message ?? "Erreur"); }
