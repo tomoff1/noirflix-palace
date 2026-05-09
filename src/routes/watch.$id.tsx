@@ -36,7 +36,13 @@ function Watch() {
         </Button>
       </div>
       <div className="w-full aspect-video max-h-[80vh] bg-black flex items-center justify-center">
-        <video src={movie.video_url} controls autoPlay poster={movie.backdrop_url ?? undefined} className="w-full h-full" />
+        <video
+          src={movie.video_url.startsWith("chunked://") ? `/api/public/video/${movie.id}` : movie.video_url}
+          controls
+          autoPlay
+          poster={movie.backdrop_url ?? undefined}
+          className="w-full h-full"
+        />
       </div>
       <div className="px-4 md:px-12 py-8 max-w-4xl">
         <h1 className="text-display text-4xl md:text-5xl mb-2">{movie.title}</h1>
