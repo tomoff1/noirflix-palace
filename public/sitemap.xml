@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://noirflixhub.life/</loc><priority>1.0</priority><changefreq>daily</changefreq></url>
+  <url><loc>https://noirflixhub.life/about</loc><priority>0.9</priority><changefreq>monthly</changefreq></url>
+  <url><loc>https://noirflixhub.life/browse</loc><priority>0.9</priority><changefreq>daily</changefreq></url>
+  <url><loc>https://noirflixhub.life/communaute</loc><priority>0.7</priority><changefreq>daily</changefreq></url>
+  <url><loc>https://noirflixhub.life/telechargements</loc><priority>0.8</priority><changefreq>weekly</changefreq></url>
+  <url><loc>https://noirflixhub.life/quiz</loc><priority>0.6</priority><changefreq>weekly</changefreq></url>
+  <url><loc>https://noirflixhub.life/inviter</loc><priority>0.5</priority><changefreq>monthly</changefreq></url>
+  <url><loc>https://noirflixhub.life/auth</loc><priority>0.5</priority><changefreq>monthly</changefreq></url>
+  <url><loc>https://noirflixhub.life/demande-film</loc><priority>0.6</priority><changefreq>weekly</changefreq></url>
+  <url><loc>https://noirflixhub.life/support</loc><priority>0.4</priority><changefreq>monthly</changefreq></url>
+  <url><loc>https://noirflixhub.life/legal/privacy</loc><priority>0.3</priority><changefreq>yearly</changefreq></url>
+  <url><loc>https://noirflixhub.life/legal/terms</loc><priority>0.3</priority><changefreq>yearly</changefreq></url>
+  <url><loc>https://noirflixhub.life/legal/cookies</loc><priority>0.3</priority><changefreq>yearly</changefreq></url>
+</urlset>
