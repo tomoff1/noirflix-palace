@@ -709,7 +709,7 @@ function Admin() {
               <div className="grid md:grid-cols-3 gap-3">
                 <Input placeholder="Nom (ex: Horreur)" value={newCat.name} onChange={(e) => setNewCat({ ...newCat, name: e.target.value, slug: e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, "-") })} />
                 <Input placeholder="Slug (ex: horreur)" value={newCat.slug} onChange={(e) => setNewCat({ ...newCat, slug: e.target.value })} />
-                <Button onClick={addCategory}>Créer</Button>
+                <Button onClick={() => addCategory()}>Créer</Button>
               </div>
             </Card>
             <Card className="p-6 gradient-card">
