@@ -708,6 +708,13 @@ function Admin() {
                 <label className="flex items-center gap-2 md:col-span-2"><input type="checkbox" checked={form.featured} onChange={(e) => setForm({ ...form, featured: e.target.checked })} /> En vedette (Hero)</label>
                 <Button type="submit" className="md:col-span-2 shadow-red">{editId ? "Enregistrer" : "Ajouter le film"}</Button>
               </form>
+
+              {editId && (
+                <div className="mt-6 pt-6 border-t border-border">
+                  <h3 className="text-lg text-display mb-3 flex items-center gap-2"><Users className="h-4 w-4 text-primary" /> Distribution principale</h3>
+                  <CastManager movieId={editId} />
+                </div>
+              )}
             </Card>
 
             <Card className="p-6 gradient-card">
