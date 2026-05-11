@@ -363,6 +363,10 @@ function Admin() {
       release_year: m.release_year ? String(m.release_year) : "",
       category_id: m.category_id ?? "",
       featured: !!m.featured,
+      original_title: m.original_title ?? "",
+      original_language: m.original_language ?? "",
+      quality: m.quality ?? "",
+      file_size_gb: m.file_size_gb != null ? String(m.file_size_gb) : "",
     });
     setEditing(true);
   };
