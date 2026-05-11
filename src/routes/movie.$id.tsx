@@ -172,9 +172,69 @@ function MoviePage() {
       </div>
 
       <div className="px-4 md:px-12 lg:px-16 max-w-5xl">
-        <p className="text-serif text-lg md:text-xl italic text-foreground/80 leading-relaxed mb-10 mt-2 max-w-3xl">
+        {(movie.original_title || movie.original_language) && (
+          <div className="mb-6 mt-4 text-sm text-muted-foreground">
+            {movie.original_title && (<>Titre original : <span className="text-foreground font-medium">{movie.original_title}</span></>)}
+          </div>
+        )}
+
+        <p className="text-serif text-lg md:text-xl italic text-foreground/80 leading-relaxed mb-6 mt-2 max-w-3xl">
           {movie.description}
         </p>
+
+        {/* Infos détaillées style Game2Move */}
+        <div className="mb-10 grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
+          {movie.serial_number != null && (
+            <div className="p-3 rounded-xl gradient-card ring-1 ring-border">
+              <div className="text-[10px] uppercase tracking-widest text-muted-foreground mb-1">ID interne</div>
+              <div className="font-bold">#{movie.serial_number}</div>
+            </div>
+          )}
+          {movie.file_size_gb != null && (
+            <div className="p-3 rounded-xl gradient-card ring-1 ring-border">
+              <div className="text-[10px] uppercase tracking-widest text-muted-foreground mb-1">Poids du fichier</div>
+              <div className="font-bold">{Number(movie.file_size_gb).toFixed(2)} Go</div>
+            </div>
+          )}
+          {movie.quality && (
+            <div className="p-3 rounded-xl gradient-card ring-1 ring-border">
+              <div className="text-[10px] uppercase tracking-widest text-muted-foreground mb-1">Qualité</div>
+              <div className="font-bold text-primary">{movie.quality}</div>
+            </div>
+          )}
+          <div className="p-3 rounded-xl gradient-card ring-1 ring-border">
+            <div className="text-[10px] uppercase tracking-widest text-muted-foreground mb-1">Ajouté le</div>
+            <div className="font-bold">{new Date(movie.created_at).toLocaleDateString("fr-FR")}</div>
+          </div>
+        </div>
+
+        {/* Distribution principale */}
+        {cast.length > 0 && (
+          <div className="mb-12 p-6 rounded-2xl gradient-card ring-1 ring-border shadow-card">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="h-6 w-1 gradient-red rounded-full" />
+              <h3 className="text-display text-2xl tracking-wide">Distribution principale</h3>
+            </div>
+            <p className="text-xs text-muted-foreground mb-5">{cast.length} acteur{cast.length > 1 ? "s" : ""} principal{cast.length > 1 ? "aux" : ""}.</p>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              {cast.map((a) => (
+                <div key={a.id} className="flex items-center gap-3 p-3 rounded-xl bg-background/40 ring-1 ring-border hover:ring-primary/50 transition">
+                  {a.photo_url ? (
+                    <img src={a.photo_url} alt={a.actor_name} className="h-12 w-12 rounded-full object-cover ring-2 ring-border flex-shrink-0" />
+                  ) : (
+                    <div className="h-12 w-12 rounded-full bg-gradient-to-br from-primary to-primary-deep flex items-center justify-center text-sm font-bold ring-2 ring-background flex-shrink-0">
+                      {a.actor_name[0]?.toUpperCase()}
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <div className="text-sm font-bold truncate">{a.actor_name}</div>
+                    {a.role_name && <div className="text-xs text-muted-foreground truncate">Rôle : {a.role_name}</div>}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         <div className="mb-12 p-6 rounded-2xl gradient-card ring-1 ring-border shadow-card">
           <div className="flex items-center gap-3 mb-4">
