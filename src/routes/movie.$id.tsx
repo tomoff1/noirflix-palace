@@ -20,6 +20,7 @@ function MoviePage() {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
   const [movie, setMovie] = useState<any>(null);
+  const [cast, setCast] = useState<any[]>([]);
   const [similar, setSimilar] = useState<any[]>([]);
   const [isFav, setIsFav] = useState(false);
   const [myRating, setMyRating] = useState(0);
