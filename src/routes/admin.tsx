@@ -726,6 +726,9 @@ function Admin() {
                       </div>
                       <div className="text-xs text-muted-foreground truncate">{u.email} · {u.watch_count} films vus · inscrit le {new Date(u.created_at).toLocaleDateString("fr-FR")}</div>
                     </div>
+                    <Button size="sm" variant="ghost" onClick={() => forceLogout(u.id, u.display_name ?? "?")} title="Forcer la déconnexion">
+                      <ShieldOff className="h-4 w-4 mr-1" />Kick
+                    </Button>
                     {u.is_admin ? (
                       <Button size="sm" variant="ghost" onClick={() => revokeAdmin(u.id, u.display_name)}><ShieldOff className="h-4 w-4 mr-1" />Retirer admin</Button>
                     ) : (
