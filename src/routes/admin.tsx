@@ -1066,6 +1066,50 @@ function StatCard({ icon, label, value }: { icon: React.ReactNode; label: string
   );
 }
 
+function LiveStats() {
+  const { user } = useAuth();
+  const [count, setCount] = useState(0);
+  const [list, setList] = useState<{ id: string; name: string }[]>([]);
+  useEffect(() => {
+    if (!user) return;
+    const channel = supabase.channel("global-presence", { config: { presence: { key: user.id } } });
+    channel
+      .on("presence", { event: "sync" }, () => {
+        const state = channel.presenceState() as Record<string, any[]>;
+        const items: { id: string; name: string }[] = [];
+        for (const [k, arr] of Object.entries(state)) {
+          const first = arr[0] as any;
+          items.push({ id: k, name: first?.name ?? "?" });
+        }
+        setList(items);
+        setCount(items.length);
+      })
+      .subscribe(async (status) => {
+        if (status === "SUBSCRIBED") {
+          await channel.track({ user_id: user.id, name: (user.user_metadata as any)?.display_name ?? user.email });
+        }
+      });
+    return () => { supabase.removeChannel(channel); };
+  }, [user]);
+  return (
+    <div>
+      <div className="flex items-baseline gap-3 mb-4">
+        <span className="text-5xl font-bold text-primary">{count}</span>
+        <span className="text-sm text-muted-foreground">utilisateur{count > 1 ? "s" : ""} en ligne</span>
+      </div>
+      <div className="space-y-1 max-h-72 overflow-y-auto">
+        {list.map((u) => (
+          <div key={u.id} className="text-xs p-2 bg-secondary/30 rounded flex items-center gap-2">
+            <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+            <span className="font-mono">{u.name}</span>
+          </div>
+        ))}
+        {list.length === 0 && <p className="text-xs text-muted-foreground">Personne en ligne pour le moment.</p>}
+      </div>
+    </div>
+  );
+}
+
 function SignupChart({ data }: { data: { day: string; n: number }[] }) {
   if (!data?.length) return <p className="text-sm text-muted-foreground">Pas de données.</p>;
   const max = Math.max(...data.map((d) => d.n), 1);
