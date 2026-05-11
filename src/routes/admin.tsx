@@ -68,8 +68,10 @@ function Admin() {
   const [requests, setRequests] = useState<any[]>([]);
   const [notifs, setNotifs] = useState<any[]>([]);
   const [notifForm, setNotifForm] = useState({ title: "", body: "" });
+  // Casting généré en attente d'insertion (lors de la création d'un nouveau film)
+  const [pendingCast, setPendingCast] = useState<{ actor_name: string; role_name: string | null }[]>([]);
 
-  // === AI ===
+
   const chatFn = useServerFn(adminChat);
   const genFn = useServerFn(generateMovieMeta);
   const modFn = useServerFn(moderateComment);
@@ -109,13 +111,37 @@ function Admin() {
     setGenLoading(true);
     try {
       const accessToken = await getToken();
-      const out = await genFn({ data: { accessToken, title: form.title } });
+      const out: any = await genFn({ data: { accessToken, title: form.title } });
+      const lang = (out.original_language ?? "EN").toUpperCase();
+      const footer = `\n\nLangue d'origine : ${lang} 🇫🇷 VF / FR sur noirflixhub`;
+      const baseDesc = out.description ?? form.description;
+      const fullDesc = baseDesc.includes("Langue d'origine") ? baseDesc : `${baseDesc}${footer}`;
       setForm((f) => ({
         ...f,
-        description: out.description ?? f.description,
+        description: fullDesc,
         release_year: out.release_year ? String(out.release_year) : f.release_year,
         duration_minutes: out.duration_minutes ? String(out.duration_minutes) : f.duration_minutes,
+        original_language: lang || f.original_language,
       }));
+
+      const cast: { actor_name: string; role_name: string | null }[] = Array.isArray(out.cast) ? out.cast : [];
+      if (cast.length) {
+        if (editId) {
+          // Insertion immédiate
+          const rows = cast.map((c, i) => ({
+            movie_id: editId,
+            actor_name: c.actor_name,
+            role_name: c.role_name,
+            position: i,
+          }));
+          const { error } = await supabase.from("movie_cast").insert(rows);
+          if (error) toast.error(`Casting: ${error.message}`);
+          else toast.success(`Casting ajouté (${rows.length} acteurs)`);
+        } else {
+          setPendingCast(cast);
+          toast.success(`Casting prêt (${cast.length} acteurs) — sera ajouté à la création`);
+        }
+      }
       toast.success("Métadonnées générées" + (out.category_suggestion ? ` · genre: ${out.category_suggestion}` : ""));
     } catch (e: any) {
       toast.error(e?.message ?? "Erreur IA");
@@ -123,6 +149,8 @@ function Admin() {
       setGenLoading(false);
     }
   };
+  
+
 
   const autoModerate = async (c: any) => {
     setModLoadingId(c.id);
@@ -328,6 +356,19 @@ function Admin() {
       if (error) return toast.error(error.message);
       await logAdminAction("create_movie", "movie", null as any, { title: form.title });
       toast.success("Film ajouté");
+      // Insertion du casting en attente (généré par l'IA)
+      if (inserted?.id && pendingCast.length) {
+        const rows = pendingCast.map((c, i) => ({
+          movie_id: inserted.id,
+          actor_name: c.actor_name,
+          role_name: c.role_name,
+          position: i,
+        }));
+        const { error: castErr } = await supabase.from("movie_cast").insert(rows);
+        if (castErr) toast.error(`Casting: ${castErr.message}`);
+        else toast.success(`🎭 Casting ajouté (${rows.length} acteurs)`);
+        setPendingCast([]);
+      }
       // Notif Telegram automatique
       try {
         const accessToken = await getToken();
