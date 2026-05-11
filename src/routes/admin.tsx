@@ -382,7 +382,37 @@ function Admin() {
     reload();
   };
 
-  const addCategory = async () => {
+  const forceLogout = async (uid: string, name: string) => {
+    if (!confirm(`Forcer la déconnexion de ${name} ?`)) return;
+    const { error } = await supabase.from("profiles").update({ force_logout_at: new Date().toISOString() }).eq("id", uid);
+    if (error) return toast.error(error.message);
+    await logAdminAction("force_logout", "user", uid, { name });
+    toast.success(`${name} sera déconnecté dans 30 s max.`);
+  };
+
+  const exportCsv = (rows: any[], filename: string) => {
+    if (!rows.length) return toast.error("Aucune donnée à exporter");
+    const headers = Object.keys(rows[0]);
+    const escape = (v: any) => {
+      if (v === null || v === undefined) return "";
+      const s = typeof v === "object" ? JSON.stringify(v) : String(v);
+      return `"${s.replace(/"/g, '""')}"`;
+    };
+    const csv = [headers.join(","), ...rows.map((r) => headers.map((h) => escape(r[h])).join(","))].join("\n");
+    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = filename; a.click();
+    URL.revokeObjectURL(url);
+    toast.success(`Export ${filename} (${rows.length} lignes)`);
+  };
+
+  const exportTable = async (table: "profiles" | "movies" | "login_attempts" | "admin_logs" | "downloads" | "film_requests") => {
+    const { data, error } = await supabase.from(table).select("*").limit(5000);
+    if (error) return toast.error(error.message);
+    exportCsv(data ?? [], `${table}-${new Date().toISOString().slice(0,10)}.csv`);
+  };
+
     if (!newCat.name || !newCat.slug) return toast.error("Nom et slug requis");
     const { error } = await supabase.from("categories").insert(newCat);
     if (error) return toast.error(error.message);
