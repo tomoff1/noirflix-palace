@@ -13,6 +13,7 @@ import { Route as TelechargementsRouteImport } from './routes/telechargements'
 import { Route as SupportRouteImport } from './routes/support'
 import { Route as QuizRouteImport } from './routes/quiz'
 import { Route as MesConnexionsRouteImport } from './routes/mes-connexions'
+import { Route as InviterRouteImport } from './routes/inviter'
 import { Route as FavoritesRouteImport } from './routes/favorites'
 import { Route as DiscussionRouteImport } from './routes/discussion'
 import { Route as DemandeFilmRouteImport } from './routes/demande-film'
@@ -20,6 +21,7 @@ import { Route as CommunauteRouteImport } from './routes/communaute'
 import { Route as BrowseRouteImport } from './routes/browse'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as AboutRouteImport } from './routes/about'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as WatchIdRouteImport } from './routes/watch.$id'
 import { Route as MovieIdRouteImport } from './routes/movie.$id'
@@ -48,6 +50,11 @@ const QuizRoute = QuizRouteImport.update({
 const MesConnexionsRoute = MesConnexionsRouteImport.update({
   id: '/mes-connexions',
   path: '/mes-connexions',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InviterRoute = InviterRouteImport.update({
+  id: '/inviter',
+  path: '/inviter',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FavoritesRoute = FavoritesRouteImport.update({
@@ -83,6 +90,11 @@ const AuthRoute = AuthRouteImport.update({
 const AdminRoute = AdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AboutRoute = AboutRouteImport.update({
+  id: '/about',
+  path: '/about',
   getParentRoute: () => rootRouteImport,
 } as any)
 const IndexRoute = IndexRouteImport.update({
@@ -134,6 +146,7 @@ const ApiPublicVideoIdRoute = ApiPublicVideoIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
   '/browse': typeof BrowseRoute
@@ -141,6 +154,7 @@ export interface FileRoutesByFullPath {
   '/demande-film': typeof DemandeFilmRoute
   '/discussion': typeof DiscussionRoute
   '/favorites': typeof FavoritesRoute
+  '/inviter': typeof InviterRoute
   '/mes-connexions': typeof MesConnexionsRoute
   '/quiz': typeof QuizRoute
   '/support': typeof SupportRoute
@@ -156,6 +170,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
   '/browse': typeof BrowseRoute
@@ -163,6 +178,7 @@ export interface FileRoutesByTo {
   '/demande-film': typeof DemandeFilmRoute
   '/discussion': typeof DiscussionRoute
   '/favorites': typeof FavoritesRoute
+  '/inviter': typeof InviterRoute
   '/mes-connexions': typeof MesConnexionsRoute
   '/quiz': typeof QuizRoute
   '/support': typeof SupportRoute
@@ -179,6 +195,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
   '/browse': typeof BrowseRoute
@@ -186,6 +203,7 @@ export interface FileRoutesById {
   '/demande-film': typeof DemandeFilmRoute
   '/discussion': typeof DiscussionRoute
   '/favorites': typeof FavoritesRoute
+  '/inviter': typeof InviterRoute
   '/mes-connexions': typeof MesConnexionsRoute
   '/quiz': typeof QuizRoute
   '/support': typeof SupportRoute
@@ -203,6 +221,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/about'
     | '/admin'
     | '/auth'
     | '/browse'
@@ -210,6 +229,7 @@ export interface FileRouteTypes {
     | '/demande-film'
     | '/discussion'
     | '/favorites'
+    | '/inviter'
     | '/mes-connexions'
     | '/quiz'
     | '/support'
@@ -225,6 +245,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/about'
     | '/admin'
     | '/auth'
     | '/browse'
@@ -232,6 +253,7 @@ export interface FileRouteTypes {
     | '/demande-film'
     | '/discussion'
     | '/favorites'
+    | '/inviter'
     | '/mes-connexions'
     | '/quiz'
     | '/support'
@@ -247,6 +269,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/about'
     | '/admin'
     | '/auth'
     | '/browse'
@@ -254,6 +277,7 @@ export interface FileRouteTypes {
     | '/demande-film'
     | '/discussion'
     | '/favorites'
+    | '/inviter'
     | '/mes-connexions'
     | '/quiz'
     | '/support'
@@ -270,6 +294,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AboutRoute: typeof AboutRoute
   AdminRoute: typeof AdminRoute
   AuthRoute: typeof AuthRoute
   BrowseRoute: typeof BrowseRoute
@@ -277,6 +302,7 @@ export interface RootRouteChildren {
   DemandeFilmRoute: typeof DemandeFilmRoute
   DiscussionRoute: typeof DiscussionRoute
   FavoritesRoute: typeof FavoritesRoute
+  InviterRoute: typeof InviterRoute
   MesConnexionsRoute: typeof MesConnexionsRoute
   QuizRoute: typeof QuizRoute
   SupportRoute: typeof SupportRoute
@@ -319,6 +345,13 @@ declare module '@tanstack/react-router' {
       path: '/mes-connexions'
       fullPath: '/mes-connexions'
       preLoaderRoute: typeof MesConnexionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/inviter': {
+      id: '/inviter'
+      path: '/inviter'
+      fullPath: '/inviter'
+      preLoaderRoute: typeof InviterRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/favorites': {
@@ -368,6 +401,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/about': {
+      id: '/about'
+      path: '/about'
+      fullPath: '/about'
+      preLoaderRoute: typeof AboutRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/': {
@@ -438,6 +478,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AboutRoute: AboutRoute,
   AdminRoute: AdminRoute,
   AuthRoute: AuthRoute,
   BrowseRoute: BrowseRoute,
@@ -445,6 +486,7 @@ const rootRouteChildren: RootRouteChildren = {
   DemandeFilmRoute: DemandeFilmRoute,
   DiscussionRoute: DiscussionRoute,
   FavoritesRoute: FavoritesRoute,
+  InviterRoute: InviterRoute,
   MesConnexionsRoute: MesConnexionsRoute,
   QuizRoute: QuizRoute,
   SupportRoute: SupportRoute,
@@ -461,3 +503,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
