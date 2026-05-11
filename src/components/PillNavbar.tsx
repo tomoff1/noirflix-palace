@@ -4,7 +4,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { Logo } from "@/components/Logo";
 import {
   Menu, X, Bell, Home, Film, Download, Smile, LifeBuoy, MessageSquare,
-  Users, Gamepad2, MailPlus, Shield, LogOut, Search, ChevronRight, Gift, Info,
+  Users, Gamepad2, MailPlus, Shield, LogOut, Search, ChevronRight, Gift, Info, UserCircle,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -54,6 +54,7 @@ export function PillNavbar() {
     { to: "/discussion", label: "Discussion", icon: MessageSquare },
     { to: "/demande-film", label: "Demande de film", icon: MailPlus },
     { to: "/inviter", label: "Inviter un ami", icon: Gift },
+    { to: "/profil", label: "Mon profil", icon: UserCircle },
     { to: "/about", label: "À propos", icon: Info },
     { to: "/support", label: "Support", icon: LifeBuoy },
   ] as const;
@@ -127,7 +128,7 @@ export function PillNavbar() {
                 </div>
 
                 <Link
-                  to="/auth"
+                  to="/profil"
                   className="hidden md:inline-flex pill-border h-10 items-center gap-2 px-2 pr-4 hover:opacity-90 transition-opacity"
                 >
                   <span className="h-7 w-7 rounded-full gradient-cyber flex items-center justify-center text-xs font-bold text-white">
