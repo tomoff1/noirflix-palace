@@ -312,6 +312,10 @@ function Admin() {
       release_year: form.release_year ? parseInt(form.release_year) : null,
       category_id: form.category_id || null,
       featured: form.featured,
+      original_title: form.original_title || null,
+      original_language: form.original_language || null,
+      quality: form.quality || null,
+      file_size_gb: form.file_size_gb ? Number(form.file_size_gb) : null,
     };
     if (editId) {
       const { error } = await supabase.from("movies").update(payload).eq("id", editId);
