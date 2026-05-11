@@ -4,7 +4,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { Logo } from "@/components/Logo";
 import {
   Menu, X, Bell, Home, Film, Download, Smile, LifeBuoy, MessageSquare,
-  Users, Gamepad2, MailPlus, Shield, LogOut, Search, ChevronRight, Gift, Info,
+  Users, Gamepad2, MailPlus, Shield, LogOut, Search, ChevronRight, Gift, Info, UserCircle,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 

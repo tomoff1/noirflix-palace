@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as TelechargementsRouteImport } from './routes/telechargements'
 import { Route as SupportRouteImport } from './routes/support'
 import { Route as QuizRouteImport } from './routes/quiz'
+import { Route as ProfilRouteImport } from './routes/profil'
 import { Route as MesConnexionsRouteImport } from './routes/mes-connexions'
 import { Route as InviterRouteImport } from './routes/inviter'
 import { Route as FavoritesRouteImport } from './routes/favorites'
@@ -45,6 +46,11 @@ const SupportRoute = SupportRouteImport.update({
 const QuizRoute = QuizRouteImport.update({
   id: '/quiz',
   path: '/quiz',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProfilRoute = ProfilRouteImport.update({
+  id: '/profil',
+  path: '/profil',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MesConnexionsRoute = MesConnexionsRouteImport.update({
@@ -156,6 +162,7 @@ export interface FileRoutesByFullPath {
   '/favorites': typeof FavoritesRoute
   '/inviter': typeof InviterRoute
   '/mes-connexions': typeof MesConnexionsRoute
+  '/profil': typeof ProfilRoute
   '/quiz': typeof QuizRoute
   '/support': typeof SupportRoute
   '/telechargements': typeof TelechargementsRoute
@@ -180,6 +187,7 @@ export interface FileRoutesByTo {
   '/favorites': typeof FavoritesRoute
   '/inviter': typeof InviterRoute
   '/mes-connexions': typeof MesConnexionsRoute
+  '/profil': typeof ProfilRoute
   '/quiz': typeof QuizRoute
   '/support': typeof SupportRoute
   '/telechargements': typeof TelechargementsRoute
@@ -205,6 +213,7 @@ export interface FileRoutesById {
   '/favorites': typeof FavoritesRoute
   '/inviter': typeof InviterRoute
   '/mes-connexions': typeof MesConnexionsRoute
+  '/profil': typeof ProfilRoute
   '/quiz': typeof QuizRoute
   '/support': typeof SupportRoute
   '/telechargements': typeof TelechargementsRoute
@@ -231,6 +240,7 @@ export interface FileRouteTypes {
     | '/favorites'
     | '/inviter'
     | '/mes-connexions'
+    | '/profil'
     | '/quiz'
     | '/support'
     | '/telechargements'
@@ -255,6 +265,7 @@ export interface FileRouteTypes {
     | '/favorites'
     | '/inviter'
     | '/mes-connexions'
+    | '/profil'
     | '/quiz'
     | '/support'
     | '/telechargements'
@@ -279,6 +290,7 @@ export interface FileRouteTypes {
     | '/favorites'
     | '/inviter'
     | '/mes-connexions'
+    | '/profil'
     | '/quiz'
     | '/support'
     | '/telechargements'
@@ -304,6 +316,7 @@ export interface RootRouteChildren {
   FavoritesRoute: typeof FavoritesRoute
   InviterRoute: typeof InviterRoute
   MesConnexionsRoute: typeof MesConnexionsRoute
+  ProfilRoute: typeof ProfilRoute
   QuizRoute: typeof QuizRoute
   SupportRoute: typeof SupportRoute
   TelechargementsRoute: typeof TelechargementsRoute
@@ -338,6 +351,13 @@ declare module '@tanstack/react-router' {
       path: '/quiz'
       fullPath: '/quiz'
       preLoaderRoute: typeof QuizRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/profil': {
+      id: '/profil'
+      path: '/profil'
+      fullPath: '/profil'
+      preLoaderRoute: typeof ProfilRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/mes-connexions': {
@@ -488,6 +508,7 @@ const rootRouteChildren: RootRouteChildren = {
   FavoritesRoute: FavoritesRoute,
   InviterRoute: InviterRoute,
   MesConnexionsRoute: MesConnexionsRoute,
+  ProfilRoute: ProfilRoute,
   QuizRoute: QuizRoute,
   SupportRoute: SupportRoute,
   TelechargementsRoute: TelechargementsRoute,
