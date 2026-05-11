@@ -318,10 +318,30 @@ function Admin() {
       await logAdminAction("update_movie", "movie", editId, { title: form.title });
       toast.success("Film modifié");
     } else {
-      const { error } = await supabase.from("movies").insert(payload);
+      const { data: inserted, error } = await supabase.from("movies").insert(payload).select("id").maybeSingle();
       if (error) return toast.error(error.message);
       await logAdminAction("create_movie", "movie", null as any, { title: form.title });
       toast.success("Film ajouté");
+      // Notif Telegram automatique
+      try {
+        const accessToken = await getToken();
+        const catName = cats.find((c) => c.id === payload.category_id)?.name;
+        const url = inserted?.id
+          ? `https://noirflixhub.life/movie/${inserted.id}`
+          : "https://noirflixhub.life";
+        const lines = [
+          `🎬 <b>NOUVEAU FILM SUR NOIRFLIX</b>`,
+          ``,
+          `<b>${form.title}</b>${form.release_year ? ` (${form.release_year})` : ""}`,
+          catName ? `🏷️ ${catName}` : null,
+          form.duration_minutes ? `⏱️ ${form.duration_minutes} min` : null,
+          form.description ? `\n${form.description.slice(0, 400)}` : null,
+          ``,
+          `▶️ ${url}`,
+        ].filter(Boolean).join("\n");
+        const r: any = await tgFn({ data: { accessToken, text: lines } });
+        if (r?.ok) toast.success("📣 Notif Telegram envoyée");
+      } catch { /* silent */ }
     }
     setForm({ ...emptyForm }); setEditId(null); setEditing(false); reload();
   };
