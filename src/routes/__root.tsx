@@ -88,6 +88,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:image", content: "https://noirflixhub.life/og-noirflix.jpg" },
       { name: "theme-color", content: "#0a0014" },
+      { name: "google-site-verification", content: "vW8PJnuFDWqpzFfqdgtKjkL04MezKNtaLZ7Vuxy7A2E" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
