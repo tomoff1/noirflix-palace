@@ -93,6 +93,34 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "stylesheet", href: appCss },
       { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
       { rel: "apple-touch-icon", href: "/favicon.svg" },
+      { rel: "canonical", href: "https://noirflixhub.life" },
+    ],
+    scripts: [
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "WebSite",
+          name: "NoirFlix",
+          alternateName: "NoirFlix Hub",
+          url: "https://noirflixhub.life",
+          potentialAction: {
+            "@type": "SearchAction",
+            target: "https://noirflixhub.life/browse?q={search_term_string}",
+            "query-input": "required name=search_term_string",
+          },
+        }),
+      },
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "Organization",
+          name: "NoirFlix",
+          url: "https://noirflixhub.life",
+          logo: "https://noirflixhub.life/favicon.svg",
+        }),
+      },
     ],
   }),
   shellComponent: RootShell,
