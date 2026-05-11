@@ -68,8 +68,10 @@ function Admin() {
   const [requests, setRequests] = useState<any[]>([]);
   const [notifs, setNotifs] = useState<any[]>([]);
   const [notifForm, setNotifForm] = useState({ title: "", body: "" });
+  // Casting généré en attente d'insertion (lors de la création d'un nouveau film)
+  const [pendingCast, setPendingCast] = useState<{ actor_name: string; role_name: string | null }[]>([]);
 
-  // === AI ===
+
   const chatFn = useServerFn(adminChat);
   const genFn = useServerFn(generateMovieMeta);
   const modFn = useServerFn(moderateComment);
