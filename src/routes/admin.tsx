@@ -639,10 +639,13 @@ function Admin() {
                 <div><Label>Titre *</Label><Input required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></div>
                 <div>
                   <Label>Catégorie</Label>
-                  <Select value={form.category_id} onValueChange={(v) => setForm({ ...form, category_id: v })}>
-                    <SelectTrigger><SelectValue placeholder="Choisir..." /></SelectTrigger>
-                    <SelectContent>{cats.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
-                  </Select>
+                  <div className="flex gap-2">
+                    <Select value={form.category_id} onValueChange={(v) => setForm({ ...form, category_id: v })}>
+                      <SelectTrigger><SelectValue placeholder={cats.length ? "Choisir..." : "Aucune catégorie — clique +"} /></SelectTrigger>
+                      <SelectContent>{cats.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
+                    </Select>
+                    <Button type="button" variant="outline" size="icon" onClick={quickAddCategory} title="Créer une nouvelle catégorie">+</Button>
+                  </div>
                 </div>
                 <div className="md:col-span-2">
                   <div className="flex items-center justify-between mb-1">
