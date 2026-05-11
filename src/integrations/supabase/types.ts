@@ -259,6 +259,44 @@ export type Database = {
         }
         Relationships: []
       }
+      movie_cast: {
+        Row: {
+          actor_name: string
+          created_at: string
+          id: string
+          movie_id: string
+          photo_url: string | null
+          position: number
+          role_name: string | null
+        }
+        Insert: {
+          actor_name: string
+          created_at?: string
+          id?: string
+          movie_id: string
+          photo_url?: string | null
+          position?: number
+          role_name?: string | null
+        }
+        Update: {
+          actor_name?: string
+          created_at?: string
+          id?: string
+          movie_id?: string
+          photo_url?: string | null
+          position?: number
+          role_name?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "movie_cast_movie_id_fkey"
+            columns: ["movie_id"]
+            isOneToOne: false
+            referencedRelation: "movies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       movie_comments: {
         Row: {
           content: string
@@ -318,9 +356,14 @@ export type Database = {
           description: string | null
           duration_minutes: number | null
           featured: boolean | null
+          file_size_gb: number | null
           id: string
+          original_language: string | null
+          original_title: string | null
           poster_url: string | null
+          quality: string | null
           release_year: number | null
+          serial_number: number
           title: string
           video_url: string
           views_count: number
@@ -332,9 +375,14 @@ export type Database = {
           description?: string | null
           duration_minutes?: number | null
           featured?: boolean | null
+          file_size_gb?: number | null
           id?: string
+          original_language?: string | null
+          original_title?: string | null
           poster_url?: string | null
+          quality?: string | null
           release_year?: number | null
+          serial_number?: number
           title: string
           video_url: string
           views_count?: number
@@ -346,9 +394,14 @@ export type Database = {
           description?: string | null
           duration_minutes?: number | null
           featured?: boolean | null
+          file_size_gb?: number | null
           id?: string
+          original_language?: string | null
+          original_title?: string | null
           poster_url?: string | null
+          quality?: string | null
           release_year?: number | null
+          serial_number?: number
           title?: string
           video_url?: string
           views_count?: number

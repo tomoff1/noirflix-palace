@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { logAdminAction } from "@/lib/admin-log";
+import { CastManager } from "@/components/CastManager";
 import { useServerFn } from "@tanstack/react-start";
 import { adminChat, generateMovieMeta, moderateComment, telegramNotify } from "@/lib/admin-ai.functions";
 
@@ -26,6 +27,7 @@ export const Route = createFileRoute("/admin")({ component: Admin });
 const emptyForm = {
   title: "", description: "", poster_url: "", backdrop_url: "", video_url: "",
   duration_minutes: "", release_year: "", category_id: "", featured: false,
+  original_title: "", original_language: "", quality: "", file_size_gb: "",
 };
 
 function Admin() {
@@ -311,6 +313,10 @@ function Admin() {
       release_year: form.release_year ? parseInt(form.release_year) : null,
       category_id: form.category_id || null,
       featured: form.featured,
+      original_title: form.original_title || null,
+      original_language: form.original_language || null,
+      quality: form.quality || null,
+      file_size_gb: form.file_size_gb ? Number(form.file_size_gb) : null,
     };
     if (editId) {
       const { error } = await supabase.from("movies").update(payload).eq("id", editId);
@@ -358,6 +364,10 @@ function Admin() {
       release_year: m.release_year ? String(m.release_year) : "",
       category_id: m.category_id ?? "",
       featured: !!m.featured,
+      original_title: m.original_title ?? "",
+      original_language: m.original_language ?? "",
+      quality: m.quality ?? "",
+      file_size_gb: m.file_size_gb != null ? String(m.file_size_gb) : "",
     });
     setEditing(true);
   };
@@ -679,9 +689,32 @@ function Admin() {
                 </div>
                 <div><Label>Durée (min)</Label><Input type="number" value={form.duration_minutes} onChange={(e) => setForm({ ...form, duration_minutes: e.target.value })} /></div>
                 <div><Label>Année</Label><Input type="number" value={form.release_year} onChange={(e) => setForm({ ...form, release_year: e.target.value })} /></div>
+                <div><Label>Titre original</Label><Input value={form.original_title} onChange={(e) => setForm({ ...form, original_title: e.target.value })} placeholder="Ex: Taxi 2" /></div>
+                <div><Label>Langue d'origine</Label><Input value={form.original_language} onChange={(e) => setForm({ ...form, original_language: e.target.value })} placeholder="Ex: FR, EN, JP…" /></div>
+                <div><Label>Qualité</Label>
+                  <Select value={form.quality || "__none"} onValueChange={(v) => setForm({ ...form, quality: v === "__none" ? "" : v })}>
+                    <SelectTrigger><SelectValue placeholder="Qualité" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="__none">— non précisée —</SelectItem>
+                      <SelectItem value="4K">4K</SelectItem>
+                      <SelectItem value="1080p">1080p</SelectItem>
+                      <SelectItem value="720p">720p</SelectItem>
+                      <SelectItem value="480p">480p</SelectItem>
+                      <SelectItem value="HD">HD</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div><Label>Poids (Go)</Label><Input type="number" step="0.01" value={form.file_size_gb} onChange={(e) => setForm({ ...form, file_size_gb: e.target.value })} placeholder="Ex: 8.40" /></div>
                 <label className="flex items-center gap-2 md:col-span-2"><input type="checkbox" checked={form.featured} onChange={(e) => setForm({ ...form, featured: e.target.checked })} /> En vedette (Hero)</label>
                 <Button type="submit" className="md:col-span-2 shadow-red">{editId ? "Enregistrer" : "Ajouter le film"}</Button>
               </form>
+
+              {editId && (
+                <div className="mt-6 pt-6 border-t border-border">
+                  <h3 className="text-lg text-display mb-3 flex items-center gap-2"><Users className="h-4 w-4 text-primary" /> Distribution principale</h3>
+                  <CastManager movieId={editId} />
+                </div>
+              )}
             </Card>
 
             <Card className="p-6 gradient-card">
