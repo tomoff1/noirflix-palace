@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as TelechargementsRouteImport } from './routes/telechargements'
 import { Route as SupportRouteImport } from './routes/support'
 import { Route as QuizRouteImport } from './routes/quiz'
+import { Route as MesConnexionsRouteImport } from './routes/mes-connexions'
 import { Route as FavoritesRouteImport } from './routes/favorites'
 import { Route as DiscussionRouteImport } from './routes/discussion'
 import { Route as DemandeFilmRouteImport } from './routes/demande-film'
@@ -42,6 +43,11 @@ const SupportRoute = SupportRouteImport.update({
 const QuizRoute = QuizRouteImport.update({
   id: '/quiz',
   path: '/quiz',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MesConnexionsRoute = MesConnexionsRouteImport.update({
+  id: '/mes-connexions',
+  path: '/mes-connexions',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FavoritesRoute = FavoritesRouteImport.update({
@@ -135,6 +141,7 @@ export interface FileRoutesByFullPath {
   '/demande-film': typeof DemandeFilmRoute
   '/discussion': typeof DiscussionRoute
   '/favorites': typeof FavoritesRoute
+  '/mes-connexions': typeof MesConnexionsRoute
   '/quiz': typeof QuizRoute
   '/support': typeof SupportRoute
   '/telechargements': typeof TelechargementsRoute
@@ -156,6 +163,7 @@ export interface FileRoutesByTo {
   '/demande-film': typeof DemandeFilmRoute
   '/discussion': typeof DiscussionRoute
   '/favorites': typeof FavoritesRoute
+  '/mes-connexions': typeof MesConnexionsRoute
   '/quiz': typeof QuizRoute
   '/support': typeof SupportRoute
   '/telechargements': typeof TelechargementsRoute
@@ -178,6 +186,7 @@ export interface FileRoutesById {
   '/demande-film': typeof DemandeFilmRoute
   '/discussion': typeof DiscussionRoute
   '/favorites': typeof FavoritesRoute
+  '/mes-connexions': typeof MesConnexionsRoute
   '/quiz': typeof QuizRoute
   '/support': typeof SupportRoute
   '/telechargements': typeof TelechargementsRoute
@@ -201,6 +210,7 @@ export interface FileRouteTypes {
     | '/demande-film'
     | '/discussion'
     | '/favorites'
+    | '/mes-connexions'
     | '/quiz'
     | '/support'
     | '/telechargements'
@@ -222,6 +232,7 @@ export interface FileRouteTypes {
     | '/demande-film'
     | '/discussion'
     | '/favorites'
+    | '/mes-connexions'
     | '/quiz'
     | '/support'
     | '/telechargements'
@@ -243,6 +254,7 @@ export interface FileRouteTypes {
     | '/demande-film'
     | '/discussion'
     | '/favorites'
+    | '/mes-connexions'
     | '/quiz'
     | '/support'
     | '/telechargements'
@@ -265,6 +277,7 @@ export interface RootRouteChildren {
   DemandeFilmRoute: typeof DemandeFilmRoute
   DiscussionRoute: typeof DiscussionRoute
   FavoritesRoute: typeof FavoritesRoute
+  MesConnexionsRoute: typeof MesConnexionsRoute
   QuizRoute: typeof QuizRoute
   SupportRoute: typeof SupportRoute
   TelechargementsRoute: typeof TelechargementsRoute
@@ -299,6 +312,13 @@ declare module '@tanstack/react-router' {
       path: '/quiz'
       fullPath: '/quiz'
       preLoaderRoute: typeof QuizRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mes-connexions': {
+      id: '/mes-connexions'
+      path: '/mes-connexions'
+      fullPath: '/mes-connexions'
+      preLoaderRoute: typeof MesConnexionsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/favorites': {
@@ -425,6 +445,7 @@ const rootRouteChildren: RootRouteChildren = {
   DemandeFilmRoute: DemandeFilmRoute,
   DiscussionRoute: DiscussionRoute,
   FavoritesRoute: FavoritesRoute,
+  MesConnexionsRoute: MesConnexionsRoute,
   QuizRoute: QuizRoute,
   SupportRoute: SupportRoute,
   TelechargementsRoute: TelechargementsRoute,
@@ -440,3 +461,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
