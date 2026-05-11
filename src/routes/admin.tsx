@@ -382,6 +382,37 @@ function Admin() {
     reload();
   };
 
+  const forceLogout = async (uid: string, name: string) => {
+    if (!confirm(`Forcer la déconnexion de ${name} ?`)) return;
+    const { error } = await supabase.from("profiles").update({ force_logout_at: new Date().toISOString() }).eq("id", uid);
+    if (error) return toast.error(error.message);
+    await logAdminAction("force_logout", "user", uid, { name });
+    toast.success(`${name} sera déconnecté dans 30 s max.`);
+  };
+
+  const exportCsv = (rows: any[], filename: string) => {
+    if (!rows.length) return toast.error("Aucune donnée à exporter");
+    const headers = Object.keys(rows[0]);
+    const escape = (v: any) => {
+      if (v === null || v === undefined) return "";
+      const s = typeof v === "object" ? JSON.stringify(v) : String(v);
+      return `"${s.replace(/"/g, '""')}"`;
+    };
+    const csv = [headers.join(","), ...rows.map((r) => headers.map((h) => escape(r[h])).join(","))].join("\n");
+    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = filename; a.click();
+    URL.revokeObjectURL(url);
+    toast.success(`Export ${filename} (${rows.length} lignes)`);
+  };
+
+  const exportTable = async (table: "profiles" | "movies" | "login_attempts" | "admin_logs" | "downloads" | "film_requests") => {
+    const { data, error } = await supabase.from(table).select("*").limit(5000);
+    if (error) return toast.error(error.message);
+    exportCsv(data ?? [], `${table}-${new Date().toISOString().slice(0,10)}.csv`);
+  };
+
   const addCategory = async () => {
     if (!newCat.name || !newCat.slug) return toast.error("Nom et slug requis");
     const { error } = await supabase.from("categories").insert(newCat);
@@ -517,6 +548,7 @@ function Admin() {
             <TabsTrigger value="notifs"><Bell className="h-4 w-4 mr-1" />Notifications</TabsTrigger>
             <TabsTrigger value="ai"><Bot className="h-4 w-4 mr-1" />Assistant IA</TabsTrigger>
             <TabsTrigger value="logs"><ScrollText className="h-4 w-4 mr-1" />Journal</TabsTrigger>
+            <TabsTrigger value="live"><Sparkles className="h-4 w-4 mr-1" />Live & Export</TabsTrigger>
           </TabsList>
 
           {/* DASHBOARD */}
@@ -695,6 +727,9 @@ function Admin() {
                       </div>
                       <div className="text-xs text-muted-foreground truncate">{u.email} · {u.watch_count} films vus · inscrit le {new Date(u.created_at).toLocaleDateString("fr-FR")}</div>
                     </div>
+                    <Button size="sm" variant="ghost" onClick={() => forceLogout(u.id, u.display_name ?? "?")} title="Forcer la déconnexion">
+                      <ShieldOff className="h-4 w-4 mr-1" />Kick
+                    </Button>
                     {u.is_admin ? (
                       <Button size="sm" variant="ghost" onClick={() => revokeAdmin(u.id, u.display_name)}><ShieldOff className="h-4 w-4 mr-1" />Retirer admin</Button>
                     ) : (
@@ -990,6 +1025,32 @@ function Admin() {
               </div>
             </Card>
           </TabsContent>
+
+          {/* LIVE & EXPORT */}
+          <TabsContent value="live">
+            <div className="grid lg:grid-cols-2 gap-4">
+              <Card className="p-6 gradient-card">
+                <h2 className="text-2xl text-display mb-4 flex items-center gap-2">
+                  <Sparkles className="h-6 w-6 text-primary" /> Présence temps réel
+                </h2>
+                <LiveStats />
+              </Card>
+              <Card className="p-6 gradient-card">
+                <h2 className="text-2xl text-display mb-4 flex items-center gap-2">
+                  <DLIcon className="h-6 w-6 text-primary" /> Export CSV
+                </h2>
+                <p className="text-sm text-muted-foreground mb-4">Télécharge n'importe quelle table au format CSV (Excel-friendly).</p>
+                <div className="grid grid-cols-2 gap-2">
+                  <Button variant="outline" onClick={() => exportTable("profiles")}><Users className="h-4 w-4 mr-2" />Utilisateurs</Button>
+                  <Button variant="outline" onClick={() => exportTable("movies")}><Film className="h-4 w-4 mr-2" />Films</Button>
+                  <Button variant="outline" onClick={() => exportTable("login_attempts")}><Shield className="h-4 w-4 mr-2" />Connexions</Button>
+                  <Button variant="outline" onClick={() => exportTable("admin_logs")}><ScrollText className="h-4 w-4 mr-2" />Journal admin</Button>
+                  <Button variant="outline" onClick={() => exportTable("downloads")}><DLIcon className="h-4 w-4 mr-2" />Téléchargements</Button>
+                  <Button variant="outline" onClick={() => exportTable("film_requests")}><Inbox className="h-4 w-4 mr-2" />Demandes</Button>
+                </div>
+              </Card>
+            </div>
+          </TabsContent>
         </Tabs>
       </div>
     </div>
@@ -1002,6 +1063,50 @@ function StatCard({ icon, label, value }: { icon: React.ReactNode; label: string
       <div className="flex items-center gap-2 text-muted-foreground text-xs mb-1">{icon}{label}</div>
       <div className="text-3xl font-bold text-display">{value.toLocaleString("fr-FR")}</div>
     </Card>
+  );
+}
+
+function LiveStats() {
+  const { user } = useAuth();
+  const [count, setCount] = useState(0);
+  const [list, setList] = useState<{ id: string; name: string }[]>([]);
+  useEffect(() => {
+    if (!user) return;
+    const channel = supabase.channel("global-presence", { config: { presence: { key: user.id } } });
+    channel
+      .on("presence", { event: "sync" }, () => {
+        const state = channel.presenceState() as Record<string, any[]>;
+        const items: { id: string; name: string }[] = [];
+        for (const [k, arr] of Object.entries(state)) {
+          const first = arr[0] as any;
+          items.push({ id: k, name: first?.name ?? "?" });
+        }
+        setList(items);
+        setCount(items.length);
+      })
+      .subscribe(async (status) => {
+        if (status === "SUBSCRIBED") {
+          await channel.track({ user_id: user.id, name: (user.user_metadata as any)?.display_name ?? user.email });
+        }
+      });
+    return () => { supabase.removeChannel(channel); };
+  }, [user]);
+  return (
+    <div>
+      <div className="flex items-baseline gap-3 mb-4">
+        <span className="text-5xl font-bold text-primary">{count}</span>
+        <span className="text-sm text-muted-foreground">utilisateur{count > 1 ? "s" : ""} en ligne</span>
+      </div>
+      <div className="space-y-1 max-h-72 overflow-y-auto">
+        {list.map((u) => (
+          <div key={u.id} className="text-xs p-2 bg-secondary/30 rounded flex items-center gap-2">
+            <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+            <span className="font-mono">{u.name}</span>
+          </div>
+        ))}
+        {list.length === 0 && <p className="text-xs text-muted-foreground">Personne en ligne pour le moment.</p>}
+      </div>
+    </div>
   );
 }
 
