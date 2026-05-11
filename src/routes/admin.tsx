@@ -413,6 +413,7 @@ function Admin() {
     exportCsv(data ?? [], `${table}-${new Date().toISOString().slice(0,10)}.csv`);
   };
 
+  const addCategory = async () => {
     if (!newCat.name || !newCat.slug) return toast.error("Nom et slug requis");
     const { error } = await supabase.from("categories").insert(newCat);
     if (error) return toast.error(error.message);
