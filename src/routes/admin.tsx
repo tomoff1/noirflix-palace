@@ -149,7 +149,7 @@ function Admin() {
       setGenLoading(false);
     }
   };
-  const f_orig_description = () => form.description;
+  
 
 
   const autoModerate = async (c: any) => {
