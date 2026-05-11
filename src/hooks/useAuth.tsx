@@ -49,6 +49,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             .eq("role", "admin")
             .maybeSingle();
           setIsAdmin(!!data);
+
+          // Referral capture: link this user to the referrer stored in localStorage
+          try {
+            const ref = typeof window !== "undefined" ? localStorage.getItem("noirflix_ref") : null;
+            if (ref && ref !== s.user.id) {
+              await supabase.from("referrals").insert({ referrer_id: ref, referred_id: s.user.id });
+              localStorage.removeItem("noirflix_ref");
+            }
+          } catch {}
         }, 0);
       } else {
         setIsAdmin(false);
