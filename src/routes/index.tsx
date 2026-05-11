@@ -8,7 +8,8 @@ import { LiveTicker } from "@/components/LiveTicker";
 import { PresencePanel } from "@/components/PresencePanel";
 import { DownloadCard, type DownloadItem } from "@/components/DownloadCard";
 import { Logo } from "@/components/Logo";
-import { Play, Film, Download, MessageSquare, Gamepad2, MailPlus, ArrowRight, Sparkles } from "lucide-react";
+import { Play, Film, Download, MessageSquare, Gamepad2, MailPlus, ArrowRight, Sparkles, Gift } from "lucide-react";
+import { NewBadge } from "@/components/NewBadge";
 
 export const Route = createFileRoute("/")({
   component: Index,
@@ -114,8 +115,8 @@ function Index() {
             { to: "/browse", label: "Films", icon: Film, color: "text-cyan-neon" },
             { to: "/telechargements", label: "Téléchargements", icon: Download, color: "text-green-neon" },
             { to: "/discussion", label: "Discussion", icon: MessageSquare, color: "text-pink-neon" },
-            { to: "/quiz", label: "Quiz", icon: Gamepad2, color: "text-violet-neon" },
-            { to: "/demande-film", label: "Demande", icon: MailPlus, color: "text-yellow-neon" },
+            { to: "/inviter", label: "Inviter", icon: Gift, color: "text-yellow-neon" },
+            { to: "/demande-film", label: "Demande", icon: MailPlus, color: "text-violet-neon" },
           ].map((a) => {
             const I = a.icon;
             return (
@@ -144,7 +145,8 @@ function Index() {
           ) : (
             <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
               {films.map((m) => (
-                <Link key={m.id} to="/movie/$id" params={{ id: m.id }} className="group glass rounded-2xl overflow-hidden hover:-translate-y-0.5 transition-all">
+                <Link key={m.id} to="/movie/$id" params={{ id: m.id }} className="group glass rounded-2xl overflow-hidden hover:-translate-y-0.5 transition-all relative">
+                  <NewBadge created_at={m.created_at} className="absolute top-2 left-2 z-10" />
                   <div className="aspect-[2/3] bg-white/5 overflow-hidden">
                     {m.poster_url ? (
                       <img src={m.poster_url} alt={m.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />

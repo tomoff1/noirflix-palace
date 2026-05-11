@@ -23,6 +23,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    // Capture referral code from URL ?ref=<uuid>
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const ref = params.get("ref");
+      if (ref && /^[0-9a-f-]{32,40}$/i.test(ref)) {
+        localStorage.setItem("noirflix_ref", ref);
+      }
+    }
+
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, s) => {
       setSession(s);
       if (s?.user) {
@@ -49,6 +58,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             .eq("role", "admin")
             .maybeSingle();
           setIsAdmin(!!data);
+
+          // Referral capture: link this user to the referrer stored in localStorage
+          try {
+            const ref = typeof window !== "undefined" ? localStorage.getItem("noirflix_ref") : null;
+            if (ref && ref !== s.user.id) {
+              await supabase.from("referrals").insert({ referrer_id: ref, referred_id: s.user.id });
+              localStorage.removeItem("noirflix_ref");
+            }
+          } catch {}
         }, 0);
       } else {
         setIsAdmin(false);
