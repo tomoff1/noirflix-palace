@@ -114,7 +114,7 @@ function Admin() {
       const out: any = await genFn({ data: { accessToken, title: form.title } });
       const lang = (out.original_language ?? "EN").toUpperCase();
       const footer = `\n\nLangue d'origine : ${lang} 🇫🇷 VF / FR sur noirflixhub`;
-      const baseDesc = out.description ?? f_orig_description();
+      const baseDesc = out.description ?? form.description;
       const fullDesc = baseDesc.includes("Langue d'origine") ? baseDesc : `${baseDesc}${footer}`;
       setForm((f) => ({
         ...f,
