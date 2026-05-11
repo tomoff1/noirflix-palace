@@ -26,6 +26,7 @@ export const Route = createFileRoute("/admin")({ component: Admin });
 const emptyForm = {
   title: "", description: "", poster_url: "", backdrop_url: "", video_url: "",
   duration_minutes: "", release_year: "", category_id: "", featured: false,
+  original_title: "", original_language: "", quality: "", file_size_gb: "",
 };
 
 function Admin() {
