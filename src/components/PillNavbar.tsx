@@ -128,7 +128,7 @@ export function PillNavbar() {
                 </div>
 
                 <Link
-                  to="/auth"
+                  to="/profil"
                   className="hidden md:inline-flex pill-border h-10 items-center gap-2 px-2 pr-4 hover:opacity-90 transition-opacity"
                 >
                   <span className="h-7 w-7 rounded-full gradient-cyber flex items-center justify-center text-xs font-bold text-white">
