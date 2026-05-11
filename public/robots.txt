@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /api/
+Disallow: /mes-connexions
+Disallow: /profil
+
+Sitemap: https://noirflixhub.life/sitemap.xml
