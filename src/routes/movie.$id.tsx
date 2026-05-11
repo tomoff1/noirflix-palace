@@ -38,6 +38,8 @@ function MoviePage() {
   const load = async () => {
     const { data: m } = await supabase.from("movies").select("*, categories(name)").eq("id", id).maybeSingle();
     setMovie(m);
+    const { data: cst } = await supabase.from("movie_cast").select("*").eq("movie_id", id).order("position");
+    setCast(cst ?? []);
     if (m?.category_id) {
       const { data: sim } = await supabase.from("movies").select("*").eq("category_id", m.category_id).neq("id", id).limit(12);
       setSimilar(sim ?? []);
