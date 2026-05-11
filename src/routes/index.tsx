@@ -86,27 +86,27 @@ function Index() {
   return (
     <div className="min-h-screen pb-10">
       <PillNavbar />
-      <main className="pt-28 pb-10 px-4 md:px-6 max-w-6xl mx-auto space-y-6">
+      <main className="pt-24 pb-10 px-4 md:px-6 max-w-6xl mx-auto space-y-6">
+        {/* Promo ticker tout en haut, comme Game2Move */}
+        <LiveTicker />
+
         {/* Welcome card */}
         <section className="glass-strong rounded-3xl p-6 md:p-8 animate-fade-up shadow-pop relative overflow-hidden">
           <div className="absolute -top-20 -right-20 w-72 h-72 rounded-full gradient-cyber opacity-20 blur-3xl" />
           <div className="relative flex items-start justify-between gap-4 flex-wrap">
             <div>
-              <div className="inline-flex items-center gap-2 mb-3">
-                <span className="live-dot" />
-                <span className="tag">Accueil</span>
-                <span className="tag text-green-neon">en ligne</span>
-              </div>
               <h1 className="text-display text-3xl md:text-5xl font-extrabold leading-tight">
-                {greeting()}, <span className="text-gradient-neon">{displayName}</span> 👋
+                Bienvenue, <span className="text-gradient-neon">{displayName}</span> 👋
               </h1>
-              <p className="text-white/60 mt-2 text-sm md:text-base">Bienvenue sur ton espace. Explore, télécharge, discute.</p>
+              <div className="mt-4 inline-flex items-center gap-2 pill glass px-3 py-1.5">
+                <span className="h-2 w-2 rounded-full bg-[var(--neon-green)] shadow-[0_0_10px_var(--neon-green)] animate-pulse" />
+                <span className="text-xs font-semibold text-white/80">Connecté sur Noirflix</span>
+                <span className="text-[10px] text-white/40 hidden sm:inline">· {greeting()}</span>
+              </div>
             </div>
             <Logo size={48} />
           </div>
         </section>
-
-        <LiveTicker />
 
         {/* Quick actions */}
         <section className="grid grid-cols-2 md:grid-cols-5 gap-3">
