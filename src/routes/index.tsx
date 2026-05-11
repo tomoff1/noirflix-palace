@@ -115,8 +115,8 @@ function Index() {
             { to: "/browse", label: "Films", icon: Film, color: "text-cyan-neon" },
             { to: "/telechargements", label: "Téléchargements", icon: Download, color: "text-green-neon" },
             { to: "/discussion", label: "Discussion", icon: MessageSquare, color: "text-pink-neon" },
-            { to: "/quiz", label: "Quiz", icon: Gamepad2, color: "text-violet-neon" },
-            { to: "/demande-film", label: "Demande", icon: MailPlus, color: "text-yellow-neon" },
+            { to: "/inviter", label: "Inviter", icon: Gift, color: "text-yellow-neon" },
+            { to: "/demande-film", label: "Demande", icon: MailPlus, color: "text-violet-neon" },
           ].map((a) => {
             const I = a.icon;
             return (
