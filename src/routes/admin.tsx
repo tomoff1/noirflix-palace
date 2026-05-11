@@ -356,6 +356,19 @@ function Admin() {
       if (error) return toast.error(error.message);
       await logAdminAction("create_movie", "movie", null as any, { title: form.title });
       toast.success("Film ajouté");
+      // Insertion du casting en attente (généré par l'IA)
+      if (inserted?.id && pendingCast.length) {
+        const rows = pendingCast.map((c, i) => ({
+          movie_id: inserted.id,
+          actor_name: c.actor_name,
+          role_name: c.role_name,
+          position: i,
+        }));
+        const { error: castErr } = await supabase.from("movie_cast").insert(rows);
+        if (castErr) toast.error(`Casting: ${castErr.message}`);
+        else toast.success(`🎭 Casting ajouté (${rows.length} acteurs)`);
+        setPendingCast([]);
+      }
       // Notif Telegram automatique
       try {
         const accessToken = await getToken();
