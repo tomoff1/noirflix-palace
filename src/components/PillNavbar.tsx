@@ -53,6 +53,8 @@ export function PillNavbar() {
     { to: "/communaute", label: "Communauté", icon: Users },
     { to: "/discussion", label: "Discussion", icon: MessageSquare },
     { to: "/demande-film", label: "Demande de film", icon: MailPlus },
+    { to: "/inviter", label: "Inviter un ami", icon: Gift },
+    { to: "/about", label: "À propos", icon: Info },
     { to: "/support", label: "Support", icon: LifeBuoy },
   ] as const;
 
