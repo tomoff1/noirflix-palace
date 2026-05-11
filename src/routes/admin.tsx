@@ -1025,6 +1025,32 @@ function Admin() {
               </div>
             </Card>
           </TabsContent>
+
+          {/* LIVE & EXPORT */}
+          <TabsContent value="live">
+            <div className="grid lg:grid-cols-2 gap-4">
+              <Card className="p-6 gradient-card">
+                <h2 className="text-2xl text-display mb-4 flex items-center gap-2">
+                  <Sparkles className="h-6 w-6 text-primary" /> Présence temps réel
+                </h2>
+                <LiveStats />
+              </Card>
+              <Card className="p-6 gradient-card">
+                <h2 className="text-2xl text-display mb-4 flex items-center gap-2">
+                  <DLIcon className="h-6 w-6 text-primary" /> Export CSV
+                </h2>
+                <p className="text-sm text-muted-foreground mb-4">Télécharge n'importe quelle table au format CSV (Excel-friendly).</p>
+                <div className="grid grid-cols-2 gap-2">
+                  <Button variant="outline" onClick={() => exportTable("profiles")}><Users className="h-4 w-4 mr-2" />Utilisateurs</Button>
+                  <Button variant="outline" onClick={() => exportTable("movies")}><Film className="h-4 w-4 mr-2" />Films</Button>
+                  <Button variant="outline" onClick={() => exportTable("login_attempts")}><Shield className="h-4 w-4 mr-2" />Connexions</Button>
+                  <Button variant="outline" onClick={() => exportTable("admin_logs")}><ScrollText className="h-4 w-4 mr-2" />Journal admin</Button>
+                  <Button variant="outline" onClick={() => exportTable("downloads")}><DLIcon className="h-4 w-4 mr-2" />Téléchargements</Button>
+                  <Button variant="outline" onClick={() => exportTable("film_requests")}><Inbox className="h-4 w-4 mr-2" />Demandes</Button>
+                </div>
+              </Card>
+            </div>
+          </TabsContent>
         </Tabs>
       </div>
     </div>
