@@ -78,7 +78,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:title", content: "NoirFlix — Films, apps & communauté" },
       { property: "og:description", content: "Streaming illimité, téléchargements vérifiés, chat en direct, quiz et plus." },
       { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
+      
       { name: "twitter:title", content: "NoirFlix" },
       { name: "twitter:description", content: "Films, apps & communauté." },
       { property: "og:image", content: "https://noirflixhub.life/og-noirflix.jpg" },
