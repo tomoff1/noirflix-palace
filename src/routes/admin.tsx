@@ -688,6 +688,22 @@ function Admin() {
                 </div>
                 <div><Label>Durée (min)</Label><Input type="number" value={form.duration_minutes} onChange={(e) => setForm({ ...form, duration_minutes: e.target.value })} /></div>
                 <div><Label>Année</Label><Input type="number" value={form.release_year} onChange={(e) => setForm({ ...form, release_year: e.target.value })} /></div>
+                <div><Label>Titre original</Label><Input value={form.original_title} onChange={(e) => setForm({ ...form, original_title: e.target.value })} placeholder="Ex: Taxi 2" /></div>
+                <div><Label>Langue d'origine</Label><Input value={form.original_language} onChange={(e) => setForm({ ...form, original_language: e.target.value })} placeholder="Ex: FR, EN, JP…" /></div>
+                <div><Label>Qualité</Label>
+                  <Select value={form.quality || "__none"} onValueChange={(v) => setForm({ ...form, quality: v === "__none" ? "" : v })}>
+                    <SelectTrigger><SelectValue placeholder="Qualité" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="__none">— non précisée —</SelectItem>
+                      <SelectItem value="4K">4K</SelectItem>
+                      <SelectItem value="1080p">1080p</SelectItem>
+                      <SelectItem value="720p">720p</SelectItem>
+                      <SelectItem value="480p">480p</SelectItem>
+                      <SelectItem value="HD">HD</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div><Label>Poids (Go)</Label><Input type="number" step="0.01" value={form.file_size_gb} onChange={(e) => setForm({ ...form, file_size_gb: e.target.value })} placeholder="Ex: 8.40" /></div>
                 <label className="flex items-center gap-2 md:col-span-2"><input type="checkbox" checked={form.featured} onChange={(e) => setForm({ ...form, featured: e.target.checked })} /> En vedette (Hero)</label>
                 <Button type="submit" className="md:col-span-2 shadow-red">{editId ? "Enregistrer" : "Ajouter le film"}</Button>
               </form>
