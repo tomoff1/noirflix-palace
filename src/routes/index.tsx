@@ -8,7 +8,8 @@ import { LiveTicker } from "@/components/LiveTicker";
 import { PresencePanel } from "@/components/PresencePanel";
 import { DownloadCard, type DownloadItem } from "@/components/DownloadCard";
 import { Logo } from "@/components/Logo";
-import { Play, Film, Download, MessageSquare, Gamepad2, MailPlus, ArrowRight, Sparkles } from "lucide-react";
+import { Play, Film, Download, MessageSquare, Gamepad2, MailPlus, ArrowRight, Sparkles, Gift } from "lucide-react";
+import { NewBadge } from "@/components/NewBadge";
 
 export const Route = createFileRoute("/")({
   component: Index,
