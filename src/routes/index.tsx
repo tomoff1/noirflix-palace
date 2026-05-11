@@ -145,7 +145,8 @@ function Index() {
           ) : (
             <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
               {films.map((m) => (
-                <Link key={m.id} to="/movie/$id" params={{ id: m.id }} className="group glass rounded-2xl overflow-hidden hover:-translate-y-0.5 transition-all">
+                <Link key={m.id} to="/movie/$id" params={{ id: m.id }} className="group glass rounded-2xl overflow-hidden hover:-translate-y-0.5 transition-all relative">
+                  <NewBadge created_at={m.created_at} className="absolute top-2 left-2 z-10" />
                   <div className="aspect-[2/3] bg-white/5 overflow-hidden">
                     {m.poster_url ? (
                       <img src={m.poster_url} alt={m.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
