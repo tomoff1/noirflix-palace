@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { logAdminAction } from "@/lib/admin-log";
+import { CastManager } from "@/components/CastManager";
 import { useServerFn } from "@tanstack/react-start";
 import { adminChat, generateMovieMeta, moderateComment, telegramNotify } from "@/lib/admin-ai.functions";
 
