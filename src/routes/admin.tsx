@@ -433,12 +433,27 @@ function Admin() {
     exportCsv(data ?? [], `${table}-${new Date().toISOString().slice(0,10)}.csv`);
   };
 
-  const addCategory = async () => {
-    if (!newCat.name || !newCat.slug) return toast.error("Nom et slug requis");
-    const { error } = await supabase.from("categories").insert(newCat);
-    if (error) return toast.error(error.message);
-    await logAdminAction("create_category", "category", null as any, newCat);
-    setNewCat({ name: "", slug: "" }); reload();
+  const slugify = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+  const addCategory = async (overrideName?: string): Promise<string | null> => {
+    const name = (overrideName ?? newCat.name).trim();
+    if (!name) { toast.error("Donne un nom à la catégorie"); return null; }
+    const slug = (overrideName ? slugify(overrideName) : (newCat.slug.trim() || slugify(name)));
+    if (!slug) { toast.error("Slug invalide"); return null; }
+    const { data, error } = await supabase.from("categories").insert({ name, slug }).select("id").maybeSingle();
+    if (error) { toast.error(`Erreur catégorie : ${error.message}`); return null; }
+    await logAdminAction("create_category", "category", null as any, { name, slug });
+    toast.success(`Catégorie « ${name} » créée`);
+    setNewCat({ name: "", slug: "" });
+    await reload();
+    return data?.id ?? null;
+  };
+
+  const quickAddCategory = async () => {
+    const name = window.prompt("Nom de la nouvelle catégorie :")?.trim();
+    if (!name) return;
+    const id = await addCategory(name);
+    if (id) setForm((f) => ({ ...f, category_id: id }));
   };
 
   const deleteCategory = async (id: string, name: string) => {
