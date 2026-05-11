@@ -87,9 +87,25 @@ export const generateMovieMeta = createServerFn({ method: "POST" })
           release_year: z.number().nullable(),
           category_suggestion: z.string().nullable(),
           duration_minutes: z.number().nullable(),
+          original_language: z.string().nullable().describe("Code ISO 2 lettres MAJUSCULES de la langue d'origine, ex: EN, FR, JP, KO, ES"),
+          cast: z
+            .array(
+              z.object({
+                actor_name: z.string(),
+                role_name: z.string().nullable(),
+              }),
+            )
+            .min(5)
+            .max(10)
+            .describe("Distribution principale du film, 5 à 10 acteurs avec leur rôle"),
         }),
       }),
-      prompt: `Génère les métadonnées du film "${data.title}". Synopsis en français (3-5 phrases captivantes). Si tu ne connais pas, invente du crédible. Genres: Action, Horreur, Comédie, Drame, SF, Animation, Thriller.`,
+      prompt: `Génère les métadonnées du film "${data.title}".
+- Synopsis en français (3-5 phrases captivantes).
+- Langue d'origine (code ISO 2 lettres, ex EN/FR/JP/KO/ES).
+- Distribution principale : 5 à 10 acteurs réels (ou plausibles si inconnu) avec le nom du rôle qu'ils interprètent.
+- Genres possibles: Action, Horreur, Comédie, Drame, SF, Animation, Thriller, Aventure.
+Si tu ne connais pas le film, invente du crédible.`,
     });
     return output;
   });
