@@ -70,6 +70,8 @@ function Admin() {
   const [notifForm, setNotifForm] = useState({ title: "", body: "" });
   // Casting généré en attente d'insertion (lors de la création d'un nouveau film)
   const [pendingCast, setPendingCast] = useState<{ actor_name: string; role_name: string | null }[]>([]);
+  // Mode "ajout en série" : garde catégorie/qualité/année après chaque ajout
+  const [keepContext, setKeepContext] = useState(false);
 
 
   const chatFn = useServerFn(adminChat);
