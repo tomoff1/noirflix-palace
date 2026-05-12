@@ -70,6 +70,8 @@ function Admin() {
   const [notifForm, setNotifForm] = useState({ title: "", body: "" });
   // Casting généré en attente d'insertion (lors de la création d'un nouveau film)
   const [pendingCast, setPendingCast] = useState<{ actor_name: string; role_name: string | null }[]>([]);
+  // Mode "ajout en série" : garde catégorie/qualité/année après chaque ajout
+  const [keepContext, setKeepContext] = useState(false);
 
 
   const chatFn = useServerFn(adminChat);
@@ -390,7 +392,19 @@ function Admin() {
         if (r?.ok) toast.success("📣 Notif Telegram envoyée");
       } catch { /* silent */ }
     }
-    setForm({ ...emptyForm }); setEditId(null); setEditing(false); reload();
+    if (!editId && keepContext) {
+      // Garde catégorie / qualité / année / featured pour l'ajout suivant
+      setForm((f) => ({
+        ...emptyForm,
+        category_id: f.category_id,
+        quality: f.quality,
+        release_year: f.release_year,
+        featured: f.featured,
+      }));
+    } else {
+      setForm({ ...emptyForm });
+    }
+    setEditId(null); setEditing(false); reload();
   };
 
   const startEdit = (m: any) => {
@@ -747,7 +761,13 @@ function Admin() {
                 </div>
                 <div><Label>Poids (Go)</Label><Input type="number" step="0.01" value={form.file_size_gb} onChange={(e) => setForm({ ...form, file_size_gb: e.target.value })} placeholder="Ex: 8.40" /></div>
                 <label className="flex items-center gap-2 md:col-span-2"><input type="checkbox" checked={form.featured} onChange={(e) => setForm({ ...form, featured: e.target.checked })} /> En vedette (Hero)</label>
-                <Button type="submit" className="md:col-span-2 shadow-red">{editId ? "Enregistrer" : "Ajouter le film"}</Button>
+                {!editId && (
+                  <label className="flex items-center gap-2 md:col-span-2 text-sm bg-primary/10 border border-primary/30 rounded-lg px-3 py-2">
+                    <input type="checkbox" checked={keepContext} onChange={(e) => setKeepContext(e.target.checked)} />
+                    🔁 Mode ajout en série — garde catégorie / qualité / année après l'ajout (pour ajouter plusieurs films à la suite)
+                  </label>
+                )}
+                <Button type="submit" className="md:col-span-2 shadow-red">{editId ? "Enregistrer" : (keepContext ? "Ajouter et continuer ➕" : "Ajouter le film")}</Button>
               </form>
 
               {editId && (
