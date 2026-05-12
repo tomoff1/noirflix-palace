@@ -761,7 +761,13 @@ function Admin() {
                 </div>
                 <div><Label>Poids (Go)</Label><Input type="number" step="0.01" value={form.file_size_gb} onChange={(e) => setForm({ ...form, file_size_gb: e.target.value })} placeholder="Ex: 8.40" /></div>
                 <label className="flex items-center gap-2 md:col-span-2"><input type="checkbox" checked={form.featured} onChange={(e) => setForm({ ...form, featured: e.target.checked })} /> En vedette (Hero)</label>
-                <Button type="submit" className="md:col-span-2 shadow-red">{editId ? "Enregistrer" : "Ajouter le film"}</Button>
+                {!editId && (
+                  <label className="flex items-center gap-2 md:col-span-2 text-sm bg-primary/10 border border-primary/30 rounded-lg px-3 py-2">
+                    <input type="checkbox" checked={keepContext} onChange={(e) => setKeepContext(e.target.checked)} />
+                    🔁 Mode ajout en série — garde catégorie / qualité / année après l'ajout (pour ajouter plusieurs films à la suite)
+                  </label>
+                )}
+                <Button type="submit" className="md:col-span-2 shadow-red">{editId ? "Enregistrer" : (keepContext ? "Ajouter et continuer ➕" : "Ajouter le film")}</Button>
               </form>
 
               {editId && (
