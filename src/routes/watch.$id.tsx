@@ -85,17 +85,21 @@ function Watch() {
         </Button>
       </div>
       <div className="w-full aspect-video max-h-[80vh] bg-black flex items-center justify-center">
-        <video
-          ref={videoRef}
-          src={movie.video_url.startsWith("chunked://") ? `/api/public/video/${movie.id}?t=${encodeURIComponent(accessToken)}` : movie.video_url}
-          controls
-          autoPlay
-          playsInline
-          preload="metadata"
-          onTimeUpdate={onTimeUpdate}
-          poster={movie.backdrop_url ?? undefined}
-          className="w-full h-full"
-        />
+        {movie.video_url.startsWith("chunked://") && !accessToken ? (
+          <Film className="h-10 w-10 text-primary animate-pulse" />
+        ) : (
+          <video
+            ref={videoRef}
+            src={movie.video_url.startsWith("chunked://") ? `/api/public/video/${movie.id}?t=${encodeURIComponent(accessToken)}` : movie.video_url}
+            controls
+            autoPlay
+            playsInline
+            preload="metadata"
+            onTimeUpdate={onTimeUpdate}
+            poster={movie.backdrop_url ?? undefined}
+            className="w-full h-full"
+          />
+        )}
       </div>
       <div className="px-4 md:px-12 py-8 max-w-4xl">
         <div className="flex items-start justify-between gap-4 mb-2">
