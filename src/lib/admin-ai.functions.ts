@@ -87,17 +87,16 @@ export const generateMovieMeta = createServerFn({ method: "POST" })
           release_year: z.number().nullable(),
           category_suggestion: z.string().nullable(),
           duration_minutes: z.number().nullable(),
-          original_language: z.string().nullable().describe("Code ISO 2 lettres MAJUSCULES de la langue d'origine, ex: EN, FR, JP, KO, ES"),
+          original_language: z.string().nullable().optional().describe("Code ISO 2 lettres MAJUSCULES de la langue d'origine, ex: EN, FR, JP, KO, ES"),
           cast: z
             .array(
               z.object({
                 actor_name: z.string(),
-                role_name: z.string().nullable(),
+                role_name: z.string().nullable().optional(),
               }),
             )
-            .min(5)
-            .max(10)
-            .describe("Distribution principale du film, 5 à 10 acteurs avec leur rôle"),
+            .optional()
+            .describe("Distribution principale du film, jusqu'à 10 acteurs avec leur rôle"),
         }),
       }),
       prompt: `Génère les métadonnées du film "${data.title}".
