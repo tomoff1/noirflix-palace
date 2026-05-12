@@ -392,7 +392,19 @@ function Admin() {
         if (r?.ok) toast.success("📣 Notif Telegram envoyée");
       } catch { /* silent */ }
     }
-    setForm({ ...emptyForm }); setEditId(null); setEditing(false); reload();
+    if (!editId && keepContext) {
+      // Garde catégorie / qualité / année / featured pour l'ajout suivant
+      setForm((f) => ({
+        ...emptyForm,
+        category_id: f.category_id,
+        quality: f.quality,
+        release_year: f.release_year,
+        featured: f.featured,
+      }));
+    } else {
+      setForm({ ...emptyForm });
+    }
+    setEditId(null); setEditing(false); reload();
   };
 
   const startEdit = (m: any) => {
