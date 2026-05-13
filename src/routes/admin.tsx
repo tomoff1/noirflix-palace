@@ -768,7 +768,58 @@ function Admin() {
             </div>
           </TabsContent>
 
-          {/* MOVIES */}
+          {/* ANALYTICS */}
+          <TabsContent value="analytics">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+              <StatCard icon={<Users className="h-5 w-5" />} label="Actifs 7j" value={advStats?.active_users_7d ?? 0} />
+              <StatCard icon={<Users className="h-5 w-5" />} label="Actifs 30j" value={advStats?.active_users_30d ?? 0} />
+              <StatCard icon={<Star className="h-5 w-5" />} label="Note moyenne" value={Number(advStats?.avg_rating ?? 0)} />
+              <StatCard icon={<Ban className="h-5 w-5" />} label="Bannis" value={advStats?.banned_count ?? 0} />
+            </div>
+
+            <div className="grid md:grid-cols-2 gap-4">
+              <Card className="p-5 gradient-card">
+                <h3 className="text-display text-lg mb-3">Vues quotidiennes (30j)</h3>
+                <SignupChart data={(advStats?.views_per_day ?? []).map((d: any) => ({ day: d.day, n: d.n }))} />
+              </Card>
+              <Card className="p-5 gradient-card">
+                <h3 className="text-display text-lg mb-3">Commentaires quotidiens (30j)</h3>
+                <SignupChart data={(advStats?.comments_per_day ?? []).map((d: any) => ({ day: d.day, n: d.n }))} />
+              </Card>
+
+              <Card className="p-5 gradient-card">
+                <h3 className="text-display text-lg mb-3">Top 10 utilisateurs (vues)</h3>
+                <div className="space-y-1">
+                  {(advStats?.top_users ?? []).map((u: any, i: number) => (
+                    <div key={u.id} className="flex items-center gap-3 p-2 rounded bg-secondary/30">
+                      <span className="text-primary font-bold w-6">#{i + 1}</span>
+                      {u.avatar_url ? <img src={u.avatar_url} className="h-7 w-7 rounded-full object-cover" alt="" /> : <div className="h-7 w-7 rounded-full bg-primary/20" />}
+                      <span className="flex-1 text-sm truncate">{u.display_name ?? "—"}</span>
+                      <span className="text-xs text-muted-foreground">{u.watches} vues</span>
+                    </div>
+                  ))}
+                  {(!advStats?.top_users || advStats.top_users.length === 0) && <p className="text-sm text-muted-foreground">Aucune donnée.</p>}
+                </div>
+              </Card>
+
+              <Card className="p-5 gradient-card">
+                <h3 className="text-display text-lg mb-3">Films par catégorie</h3>
+                <div className="space-y-1">
+                  {(advStats?.movies_per_category ?? []).map((c: any) => {
+                    const max = Math.max(...(advStats?.movies_per_category ?? []).map((x: any) => x.n), 1);
+                    return (
+                      <div key={c.name} className="text-sm">
+                        <div className="flex justify-between mb-1"><span>{c.name}</span><span className="text-muted-foreground">{c.n}</span></div>
+                        <div className="h-2 bg-secondary rounded-full overflow-hidden"><div className="h-full bg-primary" style={{ width: `${(c.n / max) * 100}%` }} /></div>
+                      </div>
+                    );
+                  })}
+                </div>
+                <p className="text-xs text-muted-foreground mt-4">📦 Films sans aucune vue : <strong className="text-primary">{advStats?.unwatched_movies_count ?? 0}</strong></p>
+              </Card>
+            </div>
+          </TabsContent>
+
           <TabsContent value="movies">
             <Card className="p-6 mb-6 gradient-card">
               <div className="flex items-center justify-between mb-4">
