@@ -43,6 +43,7 @@ function Admin() {
   const [recentAttempts, setRecentAttempts] = useState<any[]>([]);
   const [users, setUsers] = useState<any[]>([]);
   const [comments, setComments] = useState<any[]>([]);
+  const [selectedComments, setSelectedComments] = useState<Set<string>>(new Set());
 
   const [form, setForm] = useState({ ...emptyForm });
   const [editId, setEditId] = useState<string | null>(null);
