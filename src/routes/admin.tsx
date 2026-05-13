@@ -712,6 +712,7 @@ function Admin() {
         <Tabs value={tab} onValueChange={setTab}>
           <TabsList className="flex-wrap h-auto gap-1 mb-6">
             <TabsTrigger value="dashboard"><BarChart3 className="h-4 w-4 mr-1" />Dashboard</TabsTrigger>
+            <TabsTrigger value="analytics"><TrendingUp className="h-4 w-4 mr-1" />Analytics</TabsTrigger>
             <TabsTrigger value="movies"><Film className="h-4 w-4 mr-1" />Films</TabsTrigger>
             <TabsTrigger value="categories"><Tag className="h-4 w-4 mr-1" />Catégories</TabsTrigger>
             <TabsTrigger value="users"><Users className="h-4 w-4 mr-1" />Utilisateurs</TabsTrigger>
