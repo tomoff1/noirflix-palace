@@ -172,14 +172,19 @@ Utilisateurs: ${usersCnt.count ?? 0} | Commentaires: ${commentsCnt.count ?? 0}`;
       }),
     };
 
-    const { text } = await generateText({
-      model: getModel(),
-      system,
-      messages: data.messages,
-      tools,
-      stopWhen: stepCountIs(50),
-    });
-    return { text };
+    try {
+      const { text } = await generateText({
+        model: getModel(),
+        system,
+        messages: data.messages,
+        tools,
+        stopWhen: stepCountIs(50),
+      });
+      return { text: text || "(réponse vide)" };
+    } catch (e: any) {
+      console.error("adminChat error:", e);
+      return { text: `❌ Erreur IA: ${e?.message ?? String(e)}` };
+    }
   });
 
 // === 2. Génération métadonnées film ===
