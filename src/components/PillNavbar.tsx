@@ -24,11 +24,32 @@ export function PillNavbar() {
 
   useEffect(() => { setMobileOpen(false); setNotifOpen(false); setSearchOpen(false); }, [pathname]);
 
+  const loadNotifs = async () => {
+    if (!user) return;
+    const { data } = await supabase.from("user_notifications")
+      .select("id,title,body,link,created_at,read")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false }).limit(15);
+    setNotifs((data as NotifRow[]) ?? []);
+  };
+
   useEffect(() => {
     if (!user) return;
-    supabase.from("notifications").select("*").order("created_at", { ascending: false }).limit(8)
-      .then(({ data }) => setNotifs((data as NotifRow[]) ?? []));
+    loadNotifs();
+    const ch = supabase.channel(`notifs-${user.id}`)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "user_notifications", filter: `user_id=eq.${user.id}` },
+        (payload) => setNotifs((p) => [payload.new as NotifRow, ...p].slice(0, 15)))
+      .subscribe();
+    return () => { supabase.removeChannel(ch); };
   }, [user]);
+
+  const unread = notifs.filter((n) => !n.read).length;
+
+  const markAllRead = async () => {
+    if (!user || unread === 0) return;
+    await supabase.from("user_notifications").update({ read: true }).eq("user_id", user.id).eq("read", false);
+    setNotifs((p) => p.map((n) => ({ ...n, read: true })));
+  };
 
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
