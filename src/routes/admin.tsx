@@ -909,13 +909,58 @@ function Admin() {
                 <h2 className="text-2xl text-display">Catalogue ({movies.length})</h2>
                 <Input placeholder="Rechercher..." value={movieSearch} onChange={(e) => setMovieSearch(e.target.value)} className="max-w-xs" />
               </div>
+
+              {/* Bulk action bar */}
+              <div className="mb-3 p-3 rounded-md bg-primary/5 border border-primary/20">
+                <div className="flex items-center gap-2 mb-2 flex-wrap text-sm">
+                  <Button size="sm" variant="ghost" onClick={() => selectAllVisibleMovies(filteredMovies)}><CheckSquare className="h-4 w-4 mr-1" />Tout</Button>
+                  <Button size="sm" variant="ghost" onClick={clearMovieSel}><Square className="h-4 w-4 mr-1" />Aucun</Button>
+                  <span className="text-muted-foreground">{selectedMovies.size} sélectionné(s)</span>
+                </div>
+                {selectedMovies.size > 0 && (
+                  <div className="grid md:grid-cols-4 gap-2">
+                    <Select value={bulkCat || "__none"} onValueChange={(v) => setBulkCat(v === "__none" ? "" : v)}>
+                      <SelectTrigger><SelectValue placeholder="Changer catégorie" /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="__none">— ne pas changer —</SelectItem>
+                        {cats.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                    <Select value={bulkQuality || "__none"} onValueChange={(v) => setBulkQuality(v === "__none" ? "" : v)}>
+                      <SelectTrigger><SelectValue placeholder="Changer qualité" /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="__none">— ne pas changer —</SelectItem>
+                        <SelectItem value="4K">4K</SelectItem>
+                        <SelectItem value="1080p">1080p</SelectItem>
+                        <SelectItem value="720p">720p</SelectItem>
+                        <SelectItem value="480p">480p</SelectItem>
+                        <SelectItem value="HD">HD</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <Select value={bulkFeatured} onValueChange={(v: any) => setBulkFeatured(v)}>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">Vedette : ne pas changer</SelectItem>
+                        <SelectItem value="on">⭐ Mettre en vedette</SelectItem>
+                        <SelectItem value="off">Retirer de vedette</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <div className="flex gap-2">
+                      <Button size="sm" onClick={bulkApply} className="flex-1"><Save className="h-4 w-4 mr-1" />Appliquer</Button>
+                      <Button size="sm" variant="destructive" onClick={bulkDeleteMovies}><Trash2 className="h-4 w-4" /></Button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
               <div className="space-y-2 max-h-[600px] overflow-y-auto">
                 {filteredMovies.map((m) => (
-                  <div key={m.id} className="flex items-center gap-3 p-3 bg-secondary/50 rounded-md">
+                  <div key={m.id} className={`flex items-center gap-3 p-3 rounded-md ${selectedMovies.has(m.id) ? "bg-primary/10 border border-primary/40" : "bg-secondary/50"}`}>
+                    <input type="checkbox" className="accent-primary" checked={selectedMovies.has(m.id)} onChange={() => toggleMovieSel(m.id)} />
                     {m.poster_url && <img src={m.poster_url} className="h-14 w-10 object-cover rounded" alt="" />}
                     <div className="flex-1 min-w-0">
-                      <div className="font-semibold truncate">{m.title}</div>
-                      <div className="text-xs text-muted-foreground">{m.categories?.name ?? "—"} · {m.release_year ?? "—"} · {m.views_count ?? 0} vues</div>
+                      <div className="font-semibold truncate">{m.title} {m.featured && <span className="text-xs">⭐</span>}</div>
+                      <div className="text-xs text-muted-foreground">{m.categories?.name ?? "—"} · {m.release_year ?? "—"} · {m.quality ?? "—"} · {m.views_count ?? 0} vues</div>
                     </div>
                     <Button size="icon" variant="ghost" onClick={() => startEdit(m)}><Pencil className="h-4 w-4" /></Button>
                     <Button size="icon" variant="ghost" onClick={() => deleteMovie(m.id)}><Trash2 className="h-4 w-4 text-primary" /></Button>
