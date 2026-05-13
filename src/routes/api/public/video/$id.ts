@@ -29,8 +29,9 @@ const parseRange = (range: string | null, totalSize: number) => {
   if (!match[1]) {
     const suffixLength = Number(match[2]);
     if (!Number.isFinite(suffixLength) || suffixLength <= 0) return null;
+    const cappedSuffixLength = Math.min(suffixLength, MAX_RESPONSE_BYTES);
     return {
-      start: Math.max(totalSize - suffixLength, 0),
+      start: Math.max(totalSize - cappedSuffixLength, 0),
       end: totalSize - 1,
       explicit: true,
     };
