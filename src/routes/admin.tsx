@@ -989,9 +989,22 @@ function Admin() {
                     <div key={c.id} className="flex items-center gap-3 p-3 bg-secondary/50 rounded-md">
                       <Tag className="h-4 w-4 text-primary" />
                       <div className="flex-1">
-                        <div className="font-semibold">{c.name}</div>
-                        <div className="text-xs text-muted-foreground">/{c.slug} · {count} film{count > 1 ? "s" : ""}</div>
+                        {renameCatId === c.id ? (
+                          <div className="flex gap-2">
+                            <Input value={renameCatValue} onChange={(e) => setRenameCatValue(e.target.value)} className="h-8" autoFocus />
+                            <Button size="sm" onClick={() => renameCategory(c.id)}><Save className="h-4 w-4" /></Button>
+                            <Button size="sm" variant="ghost" onClick={() => { setRenameCatId(null); setRenameCatValue(""); }}><X className="h-4 w-4" /></Button>
+                          </div>
+                        ) : (
+                          <>
+                            <div className="font-semibold">{c.name}</div>
+                            <div className="text-xs text-muted-foreground">/{c.slug} · {count} film{count > 1 ? "s" : ""}</div>
+                          </>
+                        )}
                       </div>
+                      {renameCatId !== c.id && (
+                        <Button size="icon" variant="ghost" onClick={() => { setRenameCatId(c.id); setRenameCatValue(c.name); }}><Pencil className="h-4 w-4" /></Button>
+                      )}
                       <Button size="icon" variant="ghost" onClick={() => deleteCategory(c.id, c.name)}><Trash2 className="h-4 w-4 text-primary" /></Button>
                     </div>
                   );
