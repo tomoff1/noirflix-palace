@@ -71,6 +71,7 @@ export function PillNavbar() {
     { to: "/", label: "Accueil", icon: Home },
     { to: "/browse", label: "Films", icon: Film },
     { to: "/telechargements", label: "Téléchargements", icon: Download },
+    { to: "/mes-listes", label: "Mes listes", icon: ListPlus },
     { to: "/quiz", label: "Détente", icon: Gamepad2 },
     { to: "/communaute", label: "Communauté", icon: Users },
     { to: "/discussion", label: "Discussion", icon: MessageSquare },
