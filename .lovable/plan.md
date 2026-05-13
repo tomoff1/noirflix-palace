@@ -1,82 +1,64 @@
-## Objectif
+# Plan de livraison — Grosse mise à jour NoirFlix
 
-Transformer Redflix en clone visuel et fonctionnel de **game2move.fr** : dark néon (violet/cyan/rose), navbar pilule arrondie, cartes glassmorphism, sections multiples, présence temps réel, votes 👍👎, espace admin complet.
+8 features + audit en un seul message = trop de risques de bugs. Je propose 3 phases livrées dans des messages successifs. Tu valides cette phase 1 et je continue ensuite.
 
-## Direction artistique
+## Phase 1 — Quick wins haute valeur (CE MESSAGE)
 
-- **Fond** : noir profond + halos radiaux violet/cyan
-- **Logo** : "GAME2MOVE" en gradient rose→violet→cyan (mais on garde le nom REDFLIX ou on rename ? — dis-moi)
-- **Navbar** : pilule arrondie flottante (Logo · Menu déroulant · 🔔 · Avatar+pseudo)
-- **Cartes** : `rounded-2xl`, fond `bg-white/5`, border `border-white/10`, backdrop-blur, glow néon au hover
-- **Boutons** : pilules avec gradient ou bordure néon
-- **Tags** : petites pilules colorées (iOS, Android, PC, Vidéo, Musique, version)
-- **Typo** : Inter / SF-like, pas de monospace partout (on retire le côté brutaliste actuel)
+Features qui apportent énormément sans risque technique majeur :
 
-## Sections / Routes
+### 1. Watchlists multiples
+- Nouvelle table `watchlists` (nom, emoji, public/privé) + `watchlist_items`
+- Page `/mes-listes` : créer, renommer, supprimer, partager via URL
+- Bouton "Ajouter à une liste" sur la page film (remplace le simple favori)
 
-```text
-/                  Accueil (welcome, présence, derniers films, derniers DL)
-/films             Catalogue films (existant /browse renommé)
-/films/$id         Page film (existante)
-/watch/$id         Lecteur (existant)
-/telechargements   Liste logiciels/apps avec tags + DL count + votes
-/quiz              Mini-jeu quiz (questions, score)
-/demande-film      Formulaire de demande
-/communaute        Liste utilisateurs + présence
-/discussion        Chat global (realtime)
-/support           FAQ + form contact
-/admin             Dashboard existant + onglets DL / Quiz / Demandes
-/auth              Connexion / inscription (restylée)
-```
+### 2. Bandes-annonces YouTube
+- Champ `trailer_youtube_id` sur `movies`
+- Bouton "▶ Bande-annonce" sur page film → modal lecteur YouTube
+- Champ admin pour le coller (juste l'ID ou l'URL complète)
 
-## Composants nouveaux
+### 3. Niveaux / XP & Badges
+- Table `user_xp` (xp, level) + `user_badges`
+- +5 XP par film vu, +2 par commentaire, +1 par vote, +20 par film terminé
+- Badges auto : "Cinéphile" (10 films), "Critique" (20 commentaires), "Pionnier" (top 10 inscrits), "Marathon" (5 films en 1 jour)
+- Affichage sur `/profil` et chip niveau dans la navbar
 
-- `PillNavbar` (remplace Navbar) : pilule flottante, menu déroulant mobile complet
-- `WelcomeCard` : "Bon après-midi, {pseudo} 👋" + statut connecté
-- `LiveTicker` : bandeau scrolling "🚀 Serveur ultra rapide…"
-- `PresencePanel` : "X utilisateur(s) actif(s)" + avatars temps réel (Supabase Realtime presence)
-- `DownloadCard` : image + tags + titre + desc + taille + DL count + bouton Télécharger + 👍👎
-- `QuizPlayer` : catégories, difficulté, question + 4 réponses, score
-- `FilmRequestForm` : titre + année + commentaire
-- `NotificationBell` : popover avec annonces admin
+### 4. Notifications in-app (cloche fonctionnelle)
+- La cloche existe déjà mais sert peu. La rendre vraiment utile :
+  - Nouveaux films ajoutés
+  - Réponses à tes commentaires
+  - Annonces admin
+- Table `user_notifications` (lue/non lue) + badge rouge avec compteur
 
-## Backend (nouvelles tables)
+### 5. Audit & fix bugs (pass complet)
+- Test admin panel, lecteur mobile, auth, pages publiques
+- Fix erreurs console, requêtes en boucle, états perdus
 
-- `downloads` : id, title, description, image_url, file_url, platform (ios/android/pc/mac), category (musique/vidéo/jeu/outil), version, size_mb, downloads_count, created_at — RLS : SELECT public-auth, ALL admin
-- `download_votes` : download_id, user_id, value (1/-1) — RLS : owner
-- `film_requests` : id, user_id, title, year, note, status (pending/approved/rejected) — RLS : owner SELECT/INSERT, admin ALL
-- `quiz_questions` : id, category, difficulty, question, choices[], answer_index — RLS : auth SELECT, admin ALL
-- `quiz_scores` : id, user_id, score, played_at — RLS : owner
-- `chat_messages` : id, user_id, content, created_at — RLS : auth SELECT, owner INSERT, admin DELETE — realtime ON
-- `notifications` : id, title, body, created_at — RLS : auth SELECT, admin ALL
+## Phase 2 (prochain message) — Features avancées
 
-Présence : Supabase Realtime presence channel (pas besoin de table).
+- **Recommandations IA perso** (Lovable AI sur historique de visionnage)
+- **Sous-titres multiples** (.vtt + sélecteur langue dans lecteur)
+- **Notifications push web** (VAPID, service worker, abonnement navigateur)
 
-## Admin étendu
+## Phase 3 (message suivant) — Gros morceaux
 
-Onglets ajoutés dans `/admin` :
-- **Téléchargements** : CRUD downloads (upload image + fichier vers buckets)
-- **Quiz** : CRUD questions
-- **Demandes** : approuver/rejeter, marquer fait
-- **Notifications** : poster une annonce globale
-- **Chat** : modérer messages
+- **Profils multiples par compte** (refonte session, sélecteur au login)
+- **Watchparty** (Realtime Supabase, sync lecture, chat live dans la salle)
 
-## Phase 1 (cette itération — ~12 fichiers)
+## Détails techniques Phase 1
 
-Pour ne pas tout faire d'un coup et garder un site fonctionnel :
+- **Migration unique** : `watchlists`, `watchlist_items`, `user_xp`, `user_badges`, `user_notifications` + colonne `trailer_youtube_id` sur `movies` + RLS owner + fonctions RPC `award_xp(action)`, `mark_notif_read`
+- **Triggers Postgres** : auto-XP sur insert dans `watch_history`, `movie_comments`, `movie_ratings`
+- **Pages nouvelles** : `/mes-listes`, `/mes-listes/$id`
+- **Composants** : `WatchlistPicker`, `TrailerModal`, `LevelBadge`, `NotificationBell` (refonte)
+- **Admin** : onglet "Notifs" pour broadcast + champ trailer dans éditeur film
 
-1. Migration : tables `downloads`, `download_votes`, `film_requests`, `notifications`, `chat_messages` + RLS
-2. Refonte `styles.css` (palette néon glass, retirer brutaliste)
-3. Nouveau `PillNavbar` (remplace Navbar)
-4. Nouvelle homepage (`routes/index.tsx`) : Welcome + Presence + LiveTicker + derniers films + derniers DL
-5. Page `/telechargements` + `DownloadCard` + votes
-6. Page `/demande-film` + form
-7. `Footer` simplifié style game2move
-8. Onglets admin Téléchargements + Demandes
+## Ce qui ne change PAS en Phase 1
 
-**Phase 2** (prochain message) : Quiz, Discussion realtime, Communauté, Notifications, Support.
+- Style visuel (déjà poli)
+- Auth flow
+- Lecteur vidéo (juste ajout sous-titres en Phase 2)
+- Structure navbar (juste cloche améliorée)
 
-## Questions avant de lancer
+Estimation Phase 1 : ~15 fichiers, 1 migration. Risque modéré et contenu.
 
-1. **Nom du site** : on garde "REDFLIX" ou on rename (ex. "NOIRFLIX", autre) ?
-2. Tu valides la **Phase 1** d'abord puis Phase 2 après, ou tu veux tout d'un coup (~25 fichiers, plus risqué) ?
+Tu valides la Phase 1 ?

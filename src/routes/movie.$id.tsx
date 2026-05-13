@@ -8,7 +8,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { MovieRow } from "@/components/MovieRow";
 import { StarRating } from "@/components/StarRating";
 import { CommentsAISummary } from "@/components/CommentsAISummary";
-import { Play, Heart, Eye, Trash2, ArrowLeft, Film } from "lucide-react";
+import { TrailerModal, extractYouTubeId } from "@/components/TrailerModal";
+import { WatchlistPicker } from "@/components/WatchlistPicker";
+import { Play, Heart, Eye, Trash2, ArrowLeft, Film, Youtube } from "lucide-react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/movie/$id")({
@@ -28,6 +30,7 @@ function MoviePage() {
   const [comments, setComments] = useState<any[]>([]);
   const [newComment, setNewComment] = useState("");
   const [posting, setPosting] = useState(false);
+  const [trailerOpen, setTrailerOpen] = useState(false);
 
   useEffect(() => {
     if (loading) return;
@@ -157,6 +160,11 @@ function MoviePage() {
             <Button asChild size="lg" className="gap-2 shadow-red font-semibold tracking-wide uppercase text-sm h-12 px-7">
               <Link to="/watch/$id" params={{ id: movie.id }}><Play className="h-5 w-5 fill-current" /> Lecture</Link>
             </Button>
+            {extractYouTubeId(movie.trailer_youtube_id) && (
+              <Button onClick={() => setTrailerOpen(true)} size="lg" variant="secondary" className="gap-2 font-semibold tracking-wide uppercase text-sm h-12 px-7 backdrop-blur-md ring-1 bg-foreground/10 ring-foreground/20 hover:bg-foreground/20">
+                <Youtube className="h-5 w-5" /> Bande-annonce
+              </Button>
+            )}
             <Button
               onClick={toggleFav}
               size="lg"
@@ -165,11 +173,13 @@ function MoviePage() {
                 isFav ? "bg-primary/20 ring-primary/40 text-primary" : "bg-foreground/10 ring-foreground/20 hover:bg-foreground/20"
               }`}
             >
-              <Heart className={`h-5 w-5 ${isFav ? "fill-current" : ""}`} /> {isFav ? "Dans les favoris" : "Ajouter aux favoris"}
+              <Heart className={`h-5 w-5 ${isFav ? "fill-current" : ""}`} /> {isFav ? "Favori" : "Favori"}
             </Button>
+            <WatchlistPicker movieId={movie.id} />
           </div>
         </div>
       </div>
+      <TrailerModal youtubeId={extractYouTubeId(movie.trailer_youtube_id)} open={trailerOpen} onOpenChange={setTrailerOpen} />
 
       <div className="px-4 md:px-12 lg:px-16 max-w-5xl">
         {(movie.original_title || movie.original_language) && (

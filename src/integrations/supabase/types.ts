@@ -368,6 +368,7 @@ export type Database = {
           release_year: number | null
           serial_number: number
           title: string
+          trailer_youtube_id: string | null
           video_url: string
           views_count: number
         }
@@ -387,6 +388,7 @@ export type Database = {
           release_year?: number | null
           serial_number?: number
           title: string
+          trailer_youtube_id?: string | null
           video_url: string
           views_count?: number
         }
@@ -406,6 +408,7 @@ export type Database = {
           release_year?: number | null
           serial_number?: number
           title?: string
+          trailer_youtube_id?: string | null
           video_url?: string
           views_count?: number
         }
@@ -497,6 +500,60 @@ export type Database = {
         }
         Relationships: []
       }
+      user_badges: {
+        Row: {
+          badge_code: string
+          id: string
+          unlocked_at: string
+          user_id: string
+        }
+        Insert: {
+          badge_code: string
+          id?: string
+          unlocked_at?: string
+          user_id: string
+        }
+        Update: {
+          badge_code?: string
+          id?: string
+          unlocked_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_notifications: {
+        Row: {
+          body: string | null
+          created_at: string
+          id: string
+          kind: string
+          link: string | null
+          read: boolean
+          title: string
+          user_id: string
+        }
+        Insert: {
+          body?: string | null
+          created_at?: string
+          id?: string
+          kind?: string
+          link?: string | null
+          read?: boolean
+          title: string
+          user_id: string
+        }
+        Update: {
+          body?: string | null
+          created_at?: string
+          id?: string
+          kind?: string
+          link?: string | null
+          read?: boolean
+          title?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -515,6 +572,27 @@ export type Database = {
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
           user_id?: string
+        }
+        Relationships: []
+      }
+      user_xp: {
+        Row: {
+          level: number
+          updated_at: string
+          user_id: string
+          xp: number
+        }
+        Insert: {
+          level?: number
+          updated_at?: string
+          user_id: string
+          xp?: number
+        }
+        Update: {
+          level?: number
+          updated_at?: string
+          user_id?: string
+          xp?: number
         }
         Relationships: []
       }
@@ -543,6 +621,65 @@ export type Database = {
           id?: string
           movie_id?: string
           progress_seconds?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      watchlist_items: {
+        Row: {
+          added_at: string
+          id: string
+          movie_id: string
+          watchlist_id: string
+        }
+        Insert: {
+          added_at?: string
+          id?: string
+          movie_id: string
+          watchlist_id: string
+        }
+        Update: {
+          added_at?: string
+          id?: string
+          movie_id?: string
+          watchlist_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "watchlist_items_watchlist_id_fkey"
+            columns: ["watchlist_id"]
+            isOneToOne: false
+            referencedRelation: "watchlists"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      watchlists: {
+        Row: {
+          created_at: string
+          emoji: string | null
+          id: string
+          is_public: boolean
+          name: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          emoji?: string | null
+          id?: string
+          is_public?: boolean
+          name: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          emoji?: string | null
+          id?: string
+          is_public?: boolean
+          name?: string
           updated_at?: string
           user_id?: string
         }
@@ -580,6 +717,14 @@ export type Database = {
           target_id: string
           target_type: string
         }[]
+      }
+      award_xp: {
+        Args: { _delta: number; _user_id: string }
+        Returns: undefined
+      }
+      broadcast_notification: {
+        Args: { _body: string; _kind?: string; _link?: string; _title: string }
+        Returns: number
       }
       has_role: {
         Args: {
