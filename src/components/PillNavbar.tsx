@@ -3,12 +3,13 @@ import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { Logo } from "@/components/Logo";
 import {
-  Menu, X, Bell, Home, Film, Download, Smile, LifeBuoy, MessageSquare,
-  Users, Gamepad2, MailPlus, Shield, LogOut, Search, ChevronRight, Gift, Info, UserCircle,
+  Menu, X, Bell, Home, Film, Download, LifeBuoy, MessageSquare,
+  Users, Gamepad2, MailPlus, Shield, LogOut, Search, ChevronRight, Gift, Info, UserCircle, ListPlus, Check,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { LevelBadge } from "@/components/LevelBadge";
 
-type NotifRow = { id: string; title: string; body: string | null; created_at: string };
+type NotifRow = { id: string; title: string; body: string | null; link: string | null; created_at: string; read: boolean };
 
 export function PillNavbar() {
   const { user, isAdmin, signOut } = useAuth();
