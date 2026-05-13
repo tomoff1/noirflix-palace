@@ -29,6 +29,7 @@ const emptyForm = {
   title: "", description: "", poster_url: "", backdrop_url: "", video_url: "",
   duration_minutes: "", release_year: "", category_id: "", featured: false,
   original_title: "", original_language: "", quality: "", file_size_gb: "",
+  trailer_youtube_id: "",
 };
 
 function Admin() {
@@ -360,6 +361,7 @@ function Admin() {
       original_language: form.original_language || null,
       quality: form.quality || null,
       file_size_gb: form.file_size_gb ? Number(form.file_size_gb) : null,
+      trailer_youtube_id: form.trailer_youtube_id?.trim() || null,
     };
     if (editId) {
       const { error } = await supabase.from("movies").update(payload).eq("id", editId);
@@ -436,6 +438,7 @@ function Admin() {
       original_language: m.original_language ?? "",
       quality: m.quality ?? "",
       file_size_gb: m.file_size_gb != null ? String(m.file_size_gb) : "",
+      trailer_youtube_id: m.trailer_youtube_id ?? "",
     });
     setEditing(true);
   };
@@ -688,6 +691,20 @@ function Admin() {
     toast.success("Notification publiée");
     setNotifForm({ title: "", body: "" }); reload();
   };
+  const broadcastToAll = async () => {
+    if (!notifForm.title.trim()) return toast.error("Titre requis");
+    if (!confirm("Envoyer cette notification à TOUS les utilisateurs ?")) return;
+    const { data, error } = await supabase.rpc("broadcast_notification", {
+      _title: notifForm.title,
+      _body: notifForm.body || null,
+      _link: null,
+      _kind: "info",
+    });
+    if (error) return toast.error(error.message);
+    await logAdminAction("broadcast_notification", "notification", null as any, { title: notifForm.title, count: data });
+    toast.success(`📢 Envoyé à ${data} utilisateur(s)`);
+    setNotifForm({ title: "", body: "" });
+  };
   const deleteNotif = async (id: string) => {
     await supabase.from("notifications").delete().eq("id", id);
     reload();
@@ -886,6 +903,7 @@ function Admin() {
                   </Select>
                 </div>
                 <div><Label>Poids (Go)</Label><Input type="number" step="0.01" value={form.file_size_gb} onChange={(e) => setForm({ ...form, file_size_gb: e.target.value })} placeholder="Ex: 8.40" /></div>
+                <div className="md:col-span-2"><Label>🎬 Bande-annonce YouTube (ID)</Label><Input value={form.trailer_youtube_id} onChange={(e) => setForm({ ...form, trailer_youtube_id: e.target.value })} placeholder="Ex: dQw4w9WgXcQ (juste l'ID, pas l'URL)" /></div>
                 <label className="flex items-center gap-2 md:col-span-2"><input type="checkbox" checked={form.featured} onChange={(e) => setForm({ ...form, featured: e.target.checked })} /> En vedette (Hero)</label>
                 {!editId && (
                   <label className="flex items-center gap-2 md:col-span-2 text-sm bg-primary/10 border border-primary/30 rounded-lg px-3 py-2">
