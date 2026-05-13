@@ -137,14 +137,13 @@ export function PillNavbar() {
                   <span className="text-sm font-semibold">{displayName.slice(0, 14)}</span>
                   <span className="h-2 w-2 rounded-full bg-[var(--neon-green)] shadow-[0_0_8px_var(--neon-green)]" />
                 </Link>
-                <button
-                  className="md:hidden pill h-10 px-3 inline-flex items-center gap-1.5 bg-white/5 hover:bg-white/10"
-                  onClick={() => setMobileOpen(true)}
+                <Link
+                  to="/profil"
+                  className="md:hidden pill h-10 w-10 inline-flex items-center justify-center bg-white/5 hover:bg-white/10"
                   aria-label="Profil"
                 >
-                  <span className="h-6 w-6 rounded-full gradient-cyber flex items-center justify-center text-[10px] font-bold text-white">{initial}</span>
-                  <span className="text-xs font-semibold max-w-[80px] truncate">{displayName}</span>
-                </button>
+                  <span className="h-7 w-7 rounded-full gradient-cyber flex items-center justify-center text-xs font-bold text-white">{initial}</span>
+                </Link>
               </>
             )}
             {!user && (
