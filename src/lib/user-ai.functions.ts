@@ -110,3 +110,55 @@ export const summarizeComments = createServerFn({ method: "POST" })
 
     return { text, count: comments.length };
   });
+
+// Recommandations IA personnalisées basées sur historique
+export const recommendForUser = createServerFn({ method: "POST" })
+  .inputValidator((d) => z.object({ accessToken: z.string().min(10) }).parse(d))
+  .handler(async ({ data }) => {
+    const user = await requireUser(data.accessToken);
+    rateLimit(user.id, 5);
+
+    const [{ data: history }, { data: favs }, { data: ratings }, { data: movies }] = await Promise.all([
+      supabaseAdmin.from("watch_history").select("movie_id, movies(title, categories(name))").eq("user_id", user.id).order("updated_at", { ascending: false }).limit(20),
+      supabaseAdmin.from("favorites").select("movie_id, movies(title)").eq("user_id", user.id).limit(20),
+      supabaseAdmin.from("movie_ratings").select("movie_id, rating, movies(title)").eq("user_id", user.id).gte("rating", 4).limit(20),
+      supabaseAdmin.from("movies").select("id, title, description, release_year, poster_url, categories(name)").order("views_count", { ascending: false }).limit(120),
+    ]);
+
+    const seenIds = new Set<string>([...(history ?? []).map((h: any) => h.movie_id), ...(favs ?? []).map((f: any) => f.movie_id)]);
+    const candidates = (movies ?? []).filter((m: any) => !seenIds.has(m.id));
+
+    const profile = [
+      `Films récemment vus: ${(history ?? []).map((h: any) => h.movies?.title).filter(Boolean).slice(0, 10).join(", ") || "aucun"}`,
+      `Favoris: ${(favs ?? []).map((f: any) => f.movies?.title).filter(Boolean).join(", ") || "aucun"}`,
+      `Bien notés (4-5★): ${(ratings ?? []).map((r: any) => r.movies?.title).filter(Boolean).join(", ") || "aucun"}`,
+    ].join("\n");
+
+    const catalog = candidates
+      .slice(0, 80)
+      .map((m: any) => `[${m.id}] "${m.title}" (${m.release_year ?? "?"}) — ${m.categories?.name ?? "N/A"} — ${(m.description ?? "").slice(0, 100)}`)
+      .join("\n");
+
+    if (!candidates.length) return { items: [], summary: "Tu as déjà tout vu ! 🎬" };
+
+    const { text } = await generateText({
+      model: getModel(),
+      system: `Tu es Noiri, expert cinéma de NoirFlix. À partir du profil utilisateur, recommande 6 films du catalogue qui collent à ses goûts.
+Réponds UNIQUEMENT en JSON valide, format strict:
+{"summary":"phrase d'intro chaleureuse en français","items":[{"id":"uuid","reason":"pourquoi en 1 phrase fr"}]}`,
+      prompt: `Profil utilisateur:\n${profile}\n\nCatalogue (non vu):\n${catalog}\n\nDonne 6 recommandations.`,
+    });
+
+    try {
+      const cleaned = text.replace(/```json\s*|\s*```/g, "").trim();
+      const parsed = JSON.parse(cleaned) as { summary: string; items: { id: string; reason: string }[] };
+      const valid = parsed.items.filter((it) => candidates.some((m: any) => m.id === it.id));
+      const enriched = valid.map((it) => {
+        const movie = candidates.find((m: any) => m.id === it.id) as any;
+        return { ...it, title: movie?.title, poster_url: movie?.poster_url, release_year: movie?.release_year };
+      });
+      return { items: enriched, summary: parsed.summary };
+    } catch {
+      return { items: [], summary: "Impossible de générer des recommandations pour le moment." };
+    }
+  });
