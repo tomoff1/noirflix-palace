@@ -75,6 +75,15 @@ function Admin() {
   // Mode "ajout en série" : garde catégorie/qualité/année après chaque ajout
   const [keepContext, setKeepContext] = useState(false);
 
+  // Bulk movie editing
+  const [selectedMovies, setSelectedMovies] = useState<Set<string>>(new Set());
+  const [bulkCat, setBulkCat] = useState<string>("");
+  const [bulkQuality, setBulkQuality] = useState<string>("");
+  const [bulkFeatured, setBulkFeatured] = useState<"none" | "on" | "off">("none");
+  // Advanced stats + category rename
+  const [advStats, setAdvStats] = useState<any>(null);
+  const [renameCatId, setRenameCatId] = useState<string | null>(null);
+  const [renameCatValue, setRenameCatValue] = useState("");
 
   const chatFn = useServerFn(adminChat);
   const genFn = useServerFn(generateMovieMeta);
