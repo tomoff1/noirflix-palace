@@ -530,7 +530,23 @@ function Admin() {
 
   const deleteComment = async (id: string) => {
     await supabase.from("movie_comments").delete().eq("id", id);
+    setSelectedComments((s) => { const n = new Set(s); n.delete(id); return n; });
     reload();
+  };
+
+  const bulkDeleteComments = async () => {
+    const ids = Array.from(selectedComments);
+    if (!ids.length) return;
+    if (!confirm(`Supprimer ${ids.length} commentaire(s) ?`)) return;
+    await supabase.from("movie_comments").delete().in("id", ids);
+    await logAdminAction("bulk_delete_comments", "comment", undefined, { count: ids.length });
+    setSelectedComments(new Set());
+    toast.success(`${ids.length} commentaire(s) supprimé(s)`);
+    reload();
+  };
+
+  const toggleCommentSel = (id: string) => {
+    setSelectedComments((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
   };
 
   // === Downloads handlers ===
