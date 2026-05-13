@@ -123,28 +123,47 @@ export function PillNavbar() {
 
                 <div className="relative" ref={popRef}>
                   <button
-                    onClick={() => setNotifOpen((s) => !s)}
+                    onClick={() => { setNotifOpen((s) => !s); if (!notifOpen) setTimeout(markAllRead, 1500); }}
                     className="relative h-10 w-10 inline-flex items-center justify-center pill bg-white/5 hover:bg-white/10 transition-colors"
                     aria-label="Notifications"
                   >
                     <Bell className="h-4 w-4" />
-                    {notifs.length > 0 && (
-                      <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-[var(--neon-pink)] shadow-pink-glow" />
+                    {unread > 0 && (
+                      <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--neon-pink)] text-[10px] font-bold text-white flex items-center justify-center shadow-pink-glow">
+                        {unread > 9 ? "9+" : unread}
+                      </span>
                     )}
                   </button>
                   {notifOpen && (
-                    <div className="absolute right-0 mt-2 w-80 glass-strong rounded-2xl p-2 shadow-pop animate-fade-in">
-                      <div className="px-3 py-2 text-xs font-semibold uppercase tracking-wider text-white/60">Notifications</div>
+                    <div className="absolute right-0 mt-2 w-80 glass-strong rounded-2xl p-2 shadow-pop animate-fade-in z-50">
+                      <div className="flex items-center justify-between px-3 py-2">
+                        <span className="text-xs font-semibold uppercase tracking-wider text-white/60">Notifications</span>
+                        {unread > 0 && (
+                          <button onClick={markAllRead} className="text-[10px] text-[var(--neon-cyan)] inline-flex items-center gap-1 hover:underline">
+                            <Check className="h-3 w-3" /> Tout lu
+                          </button>
+                        )}
+                      </div>
                       <div className="max-h-80 overflow-auto">
                         {notifs.length === 0 ? (
                           <div className="px-3 py-6 text-sm text-white/50 text-center">Aucune notification</div>
-                        ) : notifs.map((n) => (
-                          <div key={n.id} className="px-3 py-2 rounded-xl hover:bg-white/5">
-                            <div className="text-sm font-semibold">{n.title}</div>
-                            {n.body && <div className="text-xs text-white/60 mt-0.5">{n.body}</div>}
-                            <div className="text-[10px] text-white/40 mt-1">{new Date(n.created_at).toLocaleString("fr-FR")}</div>
-                          </div>
-                        ))}
+                        ) : notifs.map((n) => {
+                          const Inner = (
+                            <>
+                              <div className="text-sm font-semibold flex items-center gap-2">
+                                {!n.read && <span className="h-1.5 w-1.5 rounded-full bg-[var(--neon-pink)]" />}
+                                {n.title}
+                              </div>
+                              {n.body && <div className="text-xs text-white/60 mt-0.5">{n.body}</div>}
+                              <div className="text-[10px] text-white/40 mt-1">{new Date(n.created_at).toLocaleString("fr-FR")}</div>
+                            </>
+                          );
+                          return n.link ? (
+                            <Link key={n.id} to={n.link as any} onClick={() => setNotifOpen(false)} className="block px-3 py-2 rounded-xl hover:bg-white/5">{Inner}</Link>
+                          ) : (
+                            <div key={n.id} className="px-3 py-2 rounded-xl">{Inner}</div>
+                          );
+                        })}
                       </div>
                     </div>
                   )}
@@ -152,13 +171,13 @@ export function PillNavbar() {
 
                 <Link
                   to="/profil"
-                  className="hidden md:inline-flex pill-border h-10 items-center gap-2 px-2 pr-4 hover:opacity-90 transition-opacity"
+                  className="hidden md:inline-flex pill-border h-10 items-center gap-2 px-2 pr-3 hover:opacity-90 transition-opacity"
                 >
                   <span className="h-7 w-7 rounded-full gradient-cyber flex items-center justify-center text-xs font-bold text-white">
                     {initial}
                   </span>
-                  <span className="text-sm font-semibold">{displayName.slice(0, 14)}</span>
-                  <span className="h-2 w-2 rounded-full bg-[var(--neon-green)] shadow-[0_0_8px_var(--neon-green)]" />
+                  <span className="text-sm font-semibold">{displayName.slice(0, 12)}</span>
+                  <LevelBadge compact />
                 </Link>
                 <Link
                   to="/profil"
