@@ -169,6 +169,52 @@ function ProfilePage() {
           </div>
         </section>
 
+        {/* XP & Badges */}
+        <section className="glass-strong rounded-3xl p-5 animate-fade-up">
+          <div className="flex items-center justify-between gap-3 mb-3">
+            <h2 className="text-display text-lg font-bold inline-flex items-center gap-2">
+              <Trophy className="h-5 w-5 text-yellow-400" /> Niveau & Badges
+            </h2>
+            <span className="pill bg-white/5 px-3 py-1 text-xs">
+              Niveau <strong className="text-cyan-neon">{xpRow?.level ?? 1}</strong> · {xpRow?.xp ?? 0} XP
+            </span>
+          </div>
+          {(() => {
+            const xp = xpRow?.xp ?? 0;
+            const lvl = xpRow?.level ?? 1;
+            const xpForCurrent = 50 * (lvl - 1) ** 2;
+            const xpForNext = 50 * lvl ** 2;
+            const pct = Math.min(100, Math.max(0, ((xp - xpForCurrent) / (xpForNext - xpForCurrent)) * 100));
+            return (
+              <>
+                <div className="h-2 rounded-full bg-white/10 overflow-hidden">
+                  <div className="h-full gradient-cyber transition-all" style={{ width: `${pct}%` }} />
+                </div>
+                <div className="text-[11px] text-white/50 mt-1">
+                  {Math.max(0, xpForNext - xp)} XP avant le niveau {lvl + 1}
+                </div>
+              </>
+            );
+          })()}
+          <div className="mt-4 grid grid-cols-3 sm:grid-cols-6 gap-2">
+            {Object.entries(BADGE_INFO).map(([code, info]) => {
+              const unlocked = badges.some((b) => b.badge_code === code);
+              return (
+                <div key={code} title={info.desc}
+                  className={`rounded-2xl p-2 text-center border transition ${
+                    unlocked ? "border-cyan-neon/40 bg-cyan-neon/10 shadow-pink-glow" : "border-white/5 bg-white/5 opacity-40 grayscale"
+                  }`}>
+                  <div className="text-2xl">{info.icon}</div>
+                  <div className="text-[10px] font-semibold mt-1 truncate">{info.label}</div>
+                </div>
+              );
+            })}
+          </div>
+          <div className="mt-3 text-[11px] text-white/50 inline-flex items-center gap-1">
+            <Sparkles className="h-3 w-3 text-pink-neon" /> +5 XP/film vu · +20 si terminé · +2/com · +1/note
+          </div>
+        </section>
+
         {/* Tabs */}
         <nav className="grid grid-cols-2 md:grid-cols-4 gap-2">
           {([
