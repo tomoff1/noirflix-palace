@@ -13,6 +13,7 @@ import { Route as TelechargementsRouteImport } from './routes/telechargements'
 import { Route as SupportRouteImport } from './routes/support'
 import { Route as QuizRouteImport } from './routes/quiz'
 import { Route as ProfilRouteImport } from './routes/profil'
+import { Route as MesListesRouteImport } from './routes/mes-listes'
 import { Route as MesConnexionsRouteImport } from './routes/mes-connexions'
 import { Route as InviterRouteImport } from './routes/inviter'
 import { Route as FavoritesRouteImport } from './routes/favorites'
@@ -26,6 +27,7 @@ import { Route as AboutRouteImport } from './routes/about'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as WatchIdRouteImport } from './routes/watch.$id'
 import { Route as MovieIdRouteImport } from './routes/movie.$id'
+import { Route as MesListesIdRouteImport } from './routes/mes-listes.$id'
 import { Route as LegalTermsRouteImport } from './routes/legal.terms'
 import { Route as LegalPrivacyRouteImport } from './routes/legal.privacy'
 import { Route as LegalCookiesRouteImport } from './routes/legal.cookies'
@@ -51,6 +53,11 @@ const QuizRoute = QuizRouteImport.update({
 const ProfilRoute = ProfilRouteImport.update({
   id: '/profil',
   path: '/profil',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MesListesRoute = MesListesRouteImport.update({
+  id: '/mes-listes',
+  path: '/mes-listes',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MesConnexionsRoute = MesConnexionsRouteImport.update({
@@ -118,6 +125,11 @@ const MovieIdRoute = MovieIdRouteImport.update({
   path: '/movie/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MesListesIdRoute = MesListesIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => MesListesRoute,
+} as any)
 const LegalTermsRoute = LegalTermsRouteImport.update({
   id: '/legal/terms',
   path: '/legal/terms',
@@ -162,6 +174,7 @@ export interface FileRoutesByFullPath {
   '/favorites': typeof FavoritesRoute
   '/inviter': typeof InviterRoute
   '/mes-connexions': typeof MesConnexionsRoute
+  '/mes-listes': typeof MesListesRouteWithChildren
   '/profil': typeof ProfilRoute
   '/quiz': typeof QuizRoute
   '/support': typeof SupportRoute
@@ -169,6 +182,7 @@ export interface FileRoutesByFullPath {
   '/legal/cookies': typeof LegalCookiesRoute
   '/legal/privacy': typeof LegalPrivacyRoute
   '/legal/terms': typeof LegalTermsRoute
+  '/mes-listes/$id': typeof MesListesIdRoute
   '/movie/$id': typeof MovieIdRoute
   '/watch/$id': typeof WatchIdRoute
   '/api/public/log-login': typeof ApiPublicLogLoginRoute
@@ -187,6 +201,7 @@ export interface FileRoutesByTo {
   '/favorites': typeof FavoritesRoute
   '/inviter': typeof InviterRoute
   '/mes-connexions': typeof MesConnexionsRoute
+  '/mes-listes': typeof MesListesRouteWithChildren
   '/profil': typeof ProfilRoute
   '/quiz': typeof QuizRoute
   '/support': typeof SupportRoute
@@ -194,6 +209,7 @@ export interface FileRoutesByTo {
   '/legal/cookies': typeof LegalCookiesRoute
   '/legal/privacy': typeof LegalPrivacyRoute
   '/legal/terms': typeof LegalTermsRoute
+  '/mes-listes/$id': typeof MesListesIdRoute
   '/movie/$id': typeof MovieIdRoute
   '/watch/$id': typeof WatchIdRoute
   '/api/public/log-login': typeof ApiPublicLogLoginRoute
@@ -213,6 +229,7 @@ export interface FileRoutesById {
   '/favorites': typeof FavoritesRoute
   '/inviter': typeof InviterRoute
   '/mes-connexions': typeof MesConnexionsRoute
+  '/mes-listes': typeof MesListesRouteWithChildren
   '/profil': typeof ProfilRoute
   '/quiz': typeof QuizRoute
   '/support': typeof SupportRoute
@@ -220,6 +237,7 @@ export interface FileRoutesById {
   '/legal/cookies': typeof LegalCookiesRoute
   '/legal/privacy': typeof LegalPrivacyRoute
   '/legal/terms': typeof LegalTermsRoute
+  '/mes-listes/$id': typeof MesListesIdRoute
   '/movie/$id': typeof MovieIdRoute
   '/watch/$id': typeof WatchIdRoute
   '/api/public/log-login': typeof ApiPublicLogLoginRoute
@@ -240,6 +258,7 @@ export interface FileRouteTypes {
     | '/favorites'
     | '/inviter'
     | '/mes-connexions'
+    | '/mes-listes'
     | '/profil'
     | '/quiz'
     | '/support'
@@ -247,6 +266,7 @@ export interface FileRouteTypes {
     | '/legal/cookies'
     | '/legal/privacy'
     | '/legal/terms'
+    | '/mes-listes/$id'
     | '/movie/$id'
     | '/watch/$id'
     | '/api/public/log-login'
@@ -265,6 +285,7 @@ export interface FileRouteTypes {
     | '/favorites'
     | '/inviter'
     | '/mes-connexions'
+    | '/mes-listes'
     | '/profil'
     | '/quiz'
     | '/support'
@@ -272,6 +293,7 @@ export interface FileRouteTypes {
     | '/legal/cookies'
     | '/legal/privacy'
     | '/legal/terms'
+    | '/mes-listes/$id'
     | '/movie/$id'
     | '/watch/$id'
     | '/api/public/log-login'
@@ -290,6 +312,7 @@ export interface FileRouteTypes {
     | '/favorites'
     | '/inviter'
     | '/mes-connexions'
+    | '/mes-listes'
     | '/profil'
     | '/quiz'
     | '/support'
@@ -297,6 +320,7 @@ export interface FileRouteTypes {
     | '/legal/cookies'
     | '/legal/privacy'
     | '/legal/terms'
+    | '/mes-listes/$id'
     | '/movie/$id'
     | '/watch/$id'
     | '/api/public/log-login'
@@ -316,6 +340,7 @@ export interface RootRouteChildren {
   FavoritesRoute: typeof FavoritesRoute
   InviterRoute: typeof InviterRoute
   MesConnexionsRoute: typeof MesConnexionsRoute
+  MesListesRoute: typeof MesListesRouteWithChildren
   ProfilRoute: typeof ProfilRoute
   QuizRoute: typeof QuizRoute
   SupportRoute: typeof SupportRoute
@@ -358,6 +383,13 @@ declare module '@tanstack/react-router' {
       path: '/profil'
       fullPath: '/profil'
       preLoaderRoute: typeof ProfilRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mes-listes': {
+      id: '/mes-listes'
+      path: '/mes-listes'
+      fullPath: '/mes-listes'
+      preLoaderRoute: typeof MesListesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/mes-connexions': {
@@ -451,6 +483,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MovieIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/mes-listes/$id': {
+      id: '/mes-listes/$id'
+      path: '/$id'
+      fullPath: '/mes-listes/$id'
+      preLoaderRoute: typeof MesListesIdRouteImport
+      parentRoute: typeof MesListesRoute
+    }
     '/legal/terms': {
       id: '/legal/terms'
       path: '/legal/terms'
@@ -496,6 +535,18 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface MesListesRouteChildren {
+  MesListesIdRoute: typeof MesListesIdRoute
+}
+
+const MesListesRouteChildren: MesListesRouteChildren = {
+  MesListesIdRoute: MesListesIdRoute,
+}
+
+const MesListesRouteWithChildren = MesListesRoute._addFileChildren(
+  MesListesRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
@@ -508,6 +559,7 @@ const rootRouteChildren: RootRouteChildren = {
   FavoritesRoute: FavoritesRoute,
   InviterRoute: InviterRoute,
   MesConnexionsRoute: MesConnexionsRoute,
+  MesListesRoute: MesListesRouteWithChildren,
   ProfilRoute: ProfilRoute,
   QuizRoute: QuizRoute,
   SupportRoute: SupportRoute,
