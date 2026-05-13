@@ -6,12 +6,12 @@ import { createLovableAiGatewayProvider } from "@/lib/ai-gateway";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import type { Database } from "@/integrations/supabase/types";
 
-const MODEL = "google/gemini-3-flash-preview";
+const MODEL = "google/gemini-2.5-flash";
 
-function getModel() {
+function getModel(modelId = MODEL) {
   const key = process.env.LOVABLE_API_KEY;
   if (!key) throw new Error("LOVABLE_API_KEY manquant");
-  return createLovableAiGatewayProvider(key)(MODEL);
+  return createLovableAiGatewayProvider(key)(modelId);
 }
 
 async function requireAdmin(accessToken: string) {
@@ -172,14 +172,19 @@ Utilisateurs: ${usersCnt.count ?? 0} | Commentaires: ${commentsCnt.count ?? 0}`;
       }),
     };
 
-    const { text } = await generateText({
-      model: getModel(),
-      system,
-      messages: data.messages,
-      tools,
-      stopWhen: stepCountIs(50),
-    });
-    return { text };
+    try {
+      const { text } = await generateText({
+        model: getModel(),
+        system,
+        messages: data.messages,
+        tools,
+        stopWhen: stepCountIs(50),
+      });
+      return { text: text || "(réponse vide)" };
+    } catch (e: any) {
+      console.error("adminChat error:", e);
+      return { text: `❌ Erreur IA: ${e?.message ?? String(e)}` };
+    }
   });
 
 // === 2. Génération métadonnées film ===

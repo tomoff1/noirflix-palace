@@ -43,6 +43,7 @@ function Admin() {
   const [recentAttempts, setRecentAttempts] = useState<any[]>([]);
   const [users, setUsers] = useState<any[]>([]);
   const [comments, setComments] = useState<any[]>([]);
+  const [selectedComments, setSelectedComments] = useState<Set<string>>(new Set());
 
   const [form, setForm] = useState({ ...emptyForm });
   const [editId, setEditId] = useState<string | null>(null);
@@ -530,7 +531,23 @@ function Admin() {
 
   const deleteComment = async (id: string) => {
     await supabase.from("movie_comments").delete().eq("id", id);
+    setSelectedComments((s) => { const n = new Set(s); n.delete(id); return n; });
     reload();
+  };
+
+  const bulkDeleteComments = async () => {
+    const ids = Array.from(selectedComments);
+    if (!ids.length) return;
+    if (!confirm(`Supprimer ${ids.length} commentaire(s) ?`)) return;
+    await supabase.from("movie_comments").delete().in("id", ids);
+    await logAdminAction("bulk_delete_comments", "comment", undefined, { count: ids.length });
+    setSelectedComments(new Set());
+    toast.success(`${ids.length} commentaire(s) supprimé(s)`);
+    reload();
+  };
+
+  const toggleCommentSel = (id: string) => {
+    setSelectedComments((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
   };
 
   // === Downloads handlers ===
@@ -878,25 +895,37 @@ function Admin() {
           {/* COMMENTS */}
           <TabsContent value="comments">
             <Card className="p-6 gradient-card">
-              <h2 className="text-2xl text-display mb-4">Derniers commentaires ({comments.length})</h2>
+              <div className="flex items-center justify-between mb-4 gap-2 flex-wrap">
+                <h2 className="text-2xl text-display">Derniers commentaires ({comments.length})</h2>
+                <div className="flex gap-2">
+                  <Button size="sm" variant="ghost" onClick={() => setSelectedComments(new Set(comments.map((c) => c.id)))}>Tout sélectionner</Button>
+                  <Button size="sm" variant="ghost" onClick={() => setSelectedComments(new Set())}>Effacer</Button>
+                  <Button size="sm" variant="destructive" onClick={bulkDeleteComments} disabled={selectedComments.size === 0}>
+                    <Trash2 className="h-4 w-4 mr-1" />Supprimer ({selectedComments.size})
+                  </Button>
+                </div>
+              </div>
               <div className="space-y-2 max-h-[700px] overflow-y-auto">
                 {comments.map((c) => (
-                  <div key={c.id} className="p-3 bg-secondary/50 rounded-md">
-                    <div className="flex items-start justify-between gap-2 mb-1">
-                      <div>
-                        <span className="text-sm font-semibold">{c.profiles?.display_name ?? "?"}</span>
-                        <span className="text-xs text-muted-foreground"> sur </span>
-                        <Link to="/movie/$id" params={{ id: c.movie_id }} className="text-xs text-primary hover:underline">{c.movies?.title}</Link>
+                  <div key={c.id} className={`p-3 rounded-md flex gap-3 ${selectedComments.has(c.id) ? "bg-primary/10 border border-primary/40" : "bg-secondary/50"}`}>
+                    <input type="checkbox" className="mt-1 accent-primary" checked={selectedComments.has(c.id)} onChange={() => toggleCommentSel(c.id)} />
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-start justify-between gap-2 mb-1">
+                        <div>
+                          <span className="text-sm font-semibold">{c.profiles?.display_name ?? "?"}</span>
+                          <span className="text-xs text-muted-foreground"> sur </span>
+                          <Link to="/movie/$id" params={{ id: c.movie_id }} className="text-xs text-primary hover:underline">{c.movies?.title}</Link>
+                        </div>
+                        <div className="flex gap-1">
+                          <Button size="icon" variant="ghost" onClick={() => autoModerate(c)} disabled={modLoadingId === c.id} title="Auto-modérer (IA)">
+                            <Wand2 className={`h-4 w-4 ${modLoadingId === c.id ? "animate-pulse" : "text-primary"}`} />
+                          </Button>
+                          <Button size="icon" variant="ghost" onClick={() => deleteComment(c.id)}><Trash2 className="h-4 w-4 text-primary" /></Button>
+                        </div>
                       </div>
-                      <div className="flex gap-1">
-                        <Button size="icon" variant="ghost" onClick={() => autoModerate(c)} disabled={modLoadingId === c.id} title="Auto-modérer (IA)">
-                          <Wand2 className={`h-4 w-4 ${modLoadingId === c.id ? "animate-pulse" : "text-primary"}`} />
-                        </Button>
-                        <Button size="icon" variant="ghost" onClick={() => deleteComment(c.id)}><Trash2 className="h-4 w-4 text-primary" /></Button>
-                      </div>
+                      <p className="text-sm text-foreground/80 whitespace-pre-wrap">{c.content}</p>
+                      <p className="text-xs text-muted-foreground mt-1">{new Date(c.created_at).toLocaleString("fr-FR")}</p>
                     </div>
-                    <p className="text-sm text-foreground/80 whitespace-pre-wrap">{c.content}</p>
-                    <p className="text-xs text-muted-foreground mt-1">{new Date(c.created_at).toLocaleString("fr-FR")}</p>
                   </div>
                 ))}
                 {comments.length === 0 && <p className="text-sm text-muted-foreground">Aucun commentaire.</p>}
