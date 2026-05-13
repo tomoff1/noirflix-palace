@@ -8,7 +8,9 @@ type Manifest = {
   chunks?: { path: string; size: number }[];
 };
 
-const MAX_RESPONSE_BYTES = 4 * 1024 * 1024; // 4MB cap to stay within Worker memory limits
+// On garde la cap basse pour iOS Safari : il ouvre beaucoup de requêtes Range
+// en parallèle et on ne veut pas saturer le Worker.
+const MAX_RESPONSE_BYTES = 2 * 1024 * 1024; // 2MB par réponse
 
 const guessContentType = (manifest: Manifest) => {
   if (manifest.contentType && manifest.contentType !== "application/octet-stream") return manifest.contentType;
@@ -32,27 +34,19 @@ export const Route = createFileRoute("/api/public/video/$id")({
   server: {
     handlers: {
       GET: async ({ request, params }) => {
-        // === AUTH: token in ?t= query param (video tag can't send Authorization header) ===
+        // Auth via ?t=
         const url = new URL(request.url);
         const token = url.searchParams.get("t");
         if (!token) return new Response("Unauthorized", { status: 401 });
         const { data: userData, error: userErr } = await supabaseAdmin.auth.getUser(token);
         if (userErr || !userData?.user) return new Response("Unauthorized", { status: 401 });
 
-        // Optionnel : vérifier que l'utilisateur n'est pas banni
         const { data: ban } = await supabaseAdmin
-          .from("banned_users")
-          .select("user_id")
-          .eq("user_id", userData.user.id)
-          .maybeSingle();
+          .from("banned_users").select("user_id").eq("user_id", userData.user.id).maybeSingle();
         if (ban) return new Response("Forbidden", { status: 403 });
 
         const { data: movie, error: movieError } = await supabaseAdmin
-          .from("movies")
-          .select("video_url")
-          .eq("id", params.id)
-          .maybeSingle();
-
+          .from("movies").select("video_url").eq("id", params.id).maybeSingle();
         if (movieError || !movie?.video_url) return new Response("Not found", { status: 404 });
 
         if (!movie.video_url.startsWith("chunked://videos/")) {
@@ -61,50 +55,66 @@ export const Route = createFileRoute("/api/public/video/$id")({
 
         const manifestPath = movie.video_url.replace("chunked://videos/", "");
         const { data: manifestFile, error: manifestError } = await supabaseAdmin.storage
-          .from("videos")
-          .download(manifestPath);
-
+          .from("videos").download(manifestPath);
         if (manifestError || !manifestFile) return new Response("Video manifest not found", { status: 404 });
 
         const manifest = JSON.parse(await manifestFile.text()) as Manifest;
         const chunks = manifest.chunks ?? [];
-        const totalSize = manifest.fileSize ?? chunks.reduce((sum, chunk) => sum + chunk.size, 0);
+        const totalSize = manifest.fileSize ?? chunks.reduce((sum, c) => sum + c.size, 0);
         if (!chunks.length || totalSize <= 0) return new Response("Video chunks not found", { status: 404 });
 
         const contentType = guessContentType(manifest);
         const rangeHeader = request.headers.get("range");
         let { start, end, explicit } = parseRange(rangeHeader, totalSize);
-
         if (start < 0 || start >= totalSize) {
           return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${totalSize}` } });
         }
-
-        // Cap each response to avoid loading huge buffers in the Worker.
         end = Math.min(end, start + MAX_RESPONSE_BYTES - 1, totalSize - 1);
         const isPartial = explicit || end < totalSize - 1 || start > 0;
 
+        // Précalcule les tranches de chunks à téléverser, ne stocke rien en mémoire.
+        type Slice = { path: string; rangeStart: number; rangeEnd: number };
+        const slices: Slice[] = [];
         let offset = 0;
-        const parts: BlobPart[] = [];
         for (const chunk of chunks) {
           const chunkStart = offset;
           const chunkEnd = offset + chunk.size - 1;
           offset += chunk.size;
-
           if (chunkEnd < start) continue;
           if (chunkStart > end) break;
-
-          const { data: chunkFile, error: chunkError } = await supabaseAdmin.storage
-            .from("videos")
-            .download(chunk.path);
-
-          if (chunkError || !chunkFile) return new Response("Video chunk missing", { status: 404 });
-
-          const sliceStart = Math.max(0, start - chunkStart);
-          const sliceEnd = Math.min(chunk.size, end - chunkStart + 1);
-          parts.push(chunkFile.slice(sliceStart, sliceEnd));
+          const rs = Math.max(0, start - chunkStart);
+          const re = Math.min(chunk.size - 1, end - chunkStart);
+          slices.push({ path: chunk.path, rangeStart: rs, rangeEnd: re });
         }
 
-        const body = new Blob(parts);
+        // Stream : pour chaque slice, signed URL + fetch Range partiel sur le storage.
+        // Aucun gros buffer dans le Worker, et la réponse commence à couler immédiatement.
+        const stream = new ReadableStream<Uint8Array>({
+          async pull(controller) {
+            try {
+              for (const s of slices) {
+                const { data: signed, error: signErr } = await supabaseAdmin.storage
+                  .from("videos").createSignedUrl(s.path, 60);
+                if (signErr || !signed?.signedUrl) throw new Error("signed url failed");
+                const resp = await fetch(signed.signedUrl, {
+                  headers: { Range: `bytes=${s.rangeStart}-${s.rangeEnd}` },
+                });
+                if (!resp.ok && resp.status !== 206) throw new Error(`chunk fetch ${resp.status}`);
+                const reader = resp.body?.getReader();
+                if (!reader) throw new Error("no body");
+                while (true) {
+                  const { done, value } = await reader.read();
+                  if (done) break;
+                  if (value) controller.enqueue(value);
+                }
+              }
+              controller.close();
+            } catch (e) {
+              controller.error(e);
+            }
+          },
+        });
+
         const headers: Record<string, string> = {
           "Content-Type": contentType,
           "Accept-Ranges": "bytes",
@@ -112,7 +122,7 @@ export const Route = createFileRoute("/api/public/video/$id")({
           "Cache-Control": "private, no-store",
         };
         if (isPartial) headers["Content-Range"] = `bytes ${start}-${end}/${totalSize}`;
-        return new Response(body, { status: isPartial ? 206 : 200, headers });
+        return new Response(stream, { status: isPartial ? 206 : 200, headers });
       },
     },
   },
