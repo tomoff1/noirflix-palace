@@ -195,13 +195,14 @@ function Admin() {
   };
 
   const reload = async () => {
-    const [{ data: c }, { data: m }, { data: l }, { data: s }, { data: a }, statsRes, usersRes, { data: cm }, { data: dl }, { data: rq }, { data: nf }] = await Promise.all([
+    const [{ data: c }, { data: m }, { data: l }, { data: s }, { data: a }, statsRes, advRes, usersRes, { data: cm }, { data: dl }, { data: rq }, { data: nf }] = await Promise.all([
       supabase.from("categories").select("*").order("name"),
       supabase.from("movies").select("*, categories(name)").order("created_at", { ascending: false }),
-      supabase.from("admin_logs").select("*").order("created_at", { ascending: false }).limit(100),
+      supabase.rpc("admin_logs_with_names", { _limit: 200 }),
       supabase.rpc("suspicious_login_emails"),
       supabase.from("login_attempts").select("*").order("created_at", { ascending: false }).limit(30),
       supabase.rpc("admin_dashboard_stats"),
+      supabase.rpc("admin_advanced_stats"),
       supabase.rpc("admin_list_users"),
       supabase.from("movie_comments").select("*, profiles(display_name), movies(title)").order("created_at", { ascending: false }).limit(50),
       supabase.from("downloads").select("*").order("created_at", { ascending: false }),
@@ -211,6 +212,7 @@ function Admin() {
     setCats(c ?? []); setMovies(m ?? []); setLogs(l ?? []);
     setSuspicious(s ?? []); setRecentAttempts(a ?? []);
     setStats(statsRes.data ?? null);
+    setAdvStats(advRes.data ?? null);
     setUsers(usersRes.data ?? []);
     setComments(cm ?? []);
     setDownloads(dl ?? []); setRequests(rq ?? []); setNotifs(nf ?? []);
