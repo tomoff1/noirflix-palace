@@ -15,6 +15,7 @@ import {
   Trash2, Shield, ScrollText, AlertTriangle, BarChart3, Users, Tag, Film,
   Pencil, Eye, MessageSquare, Star, Ban, ShieldCheck, ShieldOff,
   Bot, Sparkles, Send, Wand2, Download as DLIcon, Inbox, Bell, Check, X,
+  TrendingUp, Save, CheckSquare, Square,
 } from "lucide-react";
 import { toast } from "sonner";
 import { logAdminAction } from "@/lib/admin-log";
@@ -74,6 +75,15 @@ function Admin() {
   // Mode "ajout en série" : garde catégorie/qualité/année après chaque ajout
   const [keepContext, setKeepContext] = useState(false);
 
+  // Bulk movie editing
+  const [selectedMovies, setSelectedMovies] = useState<Set<string>>(new Set());
+  const [bulkCat, setBulkCat] = useState<string>("");
+  const [bulkQuality, setBulkQuality] = useState<string>("");
+  const [bulkFeatured, setBulkFeatured] = useState<"none" | "on" | "off">("none");
+  // Advanced stats + category rename
+  const [advStats, setAdvStats] = useState<any>(null);
+  const [renameCatId, setRenameCatId] = useState<string | null>(null);
+  const [renameCatValue, setRenameCatValue] = useState("");
 
   const chatFn = useServerFn(adminChat);
   const genFn = useServerFn(generateMovieMeta);
@@ -185,13 +195,14 @@ function Admin() {
   };
 
   const reload = async () => {
-    const [{ data: c }, { data: m }, { data: l }, { data: s }, { data: a }, statsRes, usersRes, { data: cm }, { data: dl }, { data: rq }, { data: nf }] = await Promise.all([
+    const [{ data: c }, { data: m }, { data: l }, { data: s }, { data: a }, statsRes, advRes, usersRes, { data: cm }, { data: dl }, { data: rq }, { data: nf }] = await Promise.all([
       supabase.from("categories").select("*").order("name"),
       supabase.from("movies").select("*, categories(name)").order("created_at", { ascending: false }),
-      supabase.from("admin_logs").select("*").order("created_at", { ascending: false }).limit(100),
+      supabase.rpc("admin_logs_with_names", { _limit: 200 }),
       supabase.rpc("suspicious_login_emails"),
       supabase.from("login_attempts").select("*").order("created_at", { ascending: false }).limit(30),
       supabase.rpc("admin_dashboard_stats"),
+      supabase.rpc("admin_advanced_stats"),
       supabase.rpc("admin_list_users"),
       supabase.from("movie_comments").select("*, profiles(display_name), movies(title)").order("created_at", { ascending: false }).limit(50),
       supabase.from("downloads").select("*").order("created_at", { ascending: false }),
@@ -201,6 +212,7 @@ function Admin() {
     setCats(c ?? []); setMovies(m ?? []); setLogs(l ?? []);
     setSuspicious(s ?? []); setRecentAttempts(a ?? []);
     setStats(statsRes.data ?? null);
+    setAdvStats(advRes.data ?? null);
     setUsers(usersRes.data ?? []);
     setComments(cm ?? []);
     setDownloads(dl ?? []); setRequests(rq ?? []); setNotifs(nf ?? []);
@@ -529,6 +541,51 @@ function Admin() {
     await logAdminAction("delete_category", "category", id, { name }); reload();
   };
 
+  const renameCategory = async (id: string) => {
+    const name = renameCatValue.trim();
+    if (!name) return toast.error("Nom vide");
+    const slug = slugify(name);
+    const { error } = await supabase.from("categories").update({ name, slug }).eq("id", id);
+    if (error) return toast.error(error.message);
+    await logAdminAction("rename_category", "category", id, { name });
+    toast.success("Catégorie renommée");
+    setRenameCatId(null); setRenameCatValue(""); reload();
+  };
+
+  // === Bulk movies ===
+  const toggleMovieSel = (id: string) =>
+    setSelectedMovies((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  const selectAllVisibleMovies = (rows: any[]) =>
+    setSelectedMovies(new Set(rows.map((r) => r.id)));
+  const clearMovieSel = () => setSelectedMovies(new Set());
+
+  const bulkApply = async () => {
+    const ids = Array.from(selectedMovies);
+    if (!ids.length) return toast.error("Aucun film sélectionné");
+    const patch: any = {};
+    if (bulkCat) patch.category_id = bulkCat;
+    if (bulkQuality) patch.quality = bulkQuality;
+    if (bulkFeatured !== "none") patch.featured = bulkFeatured === "on";
+    if (Object.keys(patch).length === 0) return toast.error("Choisis au moins une modification");
+    if (!confirm(`Appliquer à ${ids.length} film(s) ?`)) return;
+    const { error } = await supabase.from("movies").update(patch).in("id", ids);
+    if (error) return toast.error(error.message);
+    await logAdminAction("bulk_update_movies", "movie", undefined, { count: ids.length, patch });
+    toast.success(`${ids.length} film(s) mis à jour`);
+    clearMovieSel(); setBulkCat(""); setBulkQuality(""); setBulkFeatured("none");
+    reload();
+  };
+  const bulkDeleteMovies = async () => {
+    const ids = Array.from(selectedMovies);
+    if (!ids.length) return;
+    if (!confirm(`Supprimer DÉFINITIVEMENT ${ids.length} film(s) ? Cette action est irréversible.`)) return;
+    const { error } = await supabase.from("movies").delete().in("id", ids);
+    if (error) return toast.error(error.message);
+    await logAdminAction("bulk_delete_movies", "movie", undefined, { count: ids.length });
+    toast.success(`${ids.length} film(s) supprimé(s)`);
+    clearMovieSel(); reload();
+  };
+
   const deleteComment = async (id: string) => {
     await supabase.from("movie_comments").delete().eq("id", id);
     setSelectedComments((s) => { const n = new Set(s); n.delete(id); return n; });
@@ -655,6 +712,7 @@ function Admin() {
         <Tabs value={tab} onValueChange={setTab}>
           <TabsList className="flex-wrap h-auto gap-1 mb-6">
             <TabsTrigger value="dashboard"><BarChart3 className="h-4 w-4 mr-1" />Dashboard</TabsTrigger>
+            <TabsTrigger value="analytics"><TrendingUp className="h-4 w-4 mr-1" />Analytics</TabsTrigger>
             <TabsTrigger value="movies"><Film className="h-4 w-4 mr-1" />Films</TabsTrigger>
             <TabsTrigger value="categories"><Tag className="h-4 w-4 mr-1" />Catégories</TabsTrigger>
             <TabsTrigger value="users"><Users className="h-4 w-4 mr-1" />Utilisateurs</TabsTrigger>
@@ -710,7 +768,58 @@ function Admin() {
             </div>
           </TabsContent>
 
-          {/* MOVIES */}
+          {/* ANALYTICS */}
+          <TabsContent value="analytics">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+              <StatCard icon={<Users className="h-5 w-5" />} label="Actifs 7j" value={advStats?.active_users_7d ?? 0} />
+              <StatCard icon={<Users className="h-5 w-5" />} label="Actifs 30j" value={advStats?.active_users_30d ?? 0} />
+              <StatCard icon={<Star className="h-5 w-5" />} label="Note moyenne" value={Number(advStats?.avg_rating ?? 0)} />
+              <StatCard icon={<Ban className="h-5 w-5" />} label="Bannis" value={advStats?.banned_count ?? 0} />
+            </div>
+
+            <div className="grid md:grid-cols-2 gap-4">
+              <Card className="p-5 gradient-card">
+                <h3 className="text-display text-lg mb-3">Vues quotidiennes (30j)</h3>
+                <SignupChart data={(advStats?.views_per_day ?? []).map((d: any) => ({ day: d.day, n: d.n }))} />
+              </Card>
+              <Card className="p-5 gradient-card">
+                <h3 className="text-display text-lg mb-3">Commentaires quotidiens (30j)</h3>
+                <SignupChart data={(advStats?.comments_per_day ?? []).map((d: any) => ({ day: d.day, n: d.n }))} />
+              </Card>
+
+              <Card className="p-5 gradient-card">
+                <h3 className="text-display text-lg mb-3">Top 10 utilisateurs (vues)</h3>
+                <div className="space-y-1">
+                  {(advStats?.top_users ?? []).map((u: any, i: number) => (
+                    <div key={u.id} className="flex items-center gap-3 p-2 rounded bg-secondary/30">
+                      <span className="text-primary font-bold w-6">#{i + 1}</span>
+                      {u.avatar_url ? <img src={u.avatar_url} className="h-7 w-7 rounded-full object-cover" alt="" /> : <div className="h-7 w-7 rounded-full bg-primary/20" />}
+                      <span className="flex-1 text-sm truncate">{u.display_name ?? "—"}</span>
+                      <span className="text-xs text-muted-foreground">{u.watches} vues</span>
+                    </div>
+                  ))}
+                  {(!advStats?.top_users || advStats.top_users.length === 0) && <p className="text-sm text-muted-foreground">Aucune donnée.</p>}
+                </div>
+              </Card>
+
+              <Card className="p-5 gradient-card">
+                <h3 className="text-display text-lg mb-3">Films par catégorie</h3>
+                <div className="space-y-1">
+                  {(advStats?.movies_per_category ?? []).map((c: any) => {
+                    const max = Math.max(...(advStats?.movies_per_category ?? []).map((x: any) => x.n), 1);
+                    return (
+                      <div key={c.name} className="text-sm">
+                        <div className="flex justify-between mb-1"><span>{c.name}</span><span className="text-muted-foreground">{c.n}</span></div>
+                        <div className="h-2 bg-secondary rounded-full overflow-hidden"><div className="h-full bg-primary" style={{ width: `${(c.n / max) * 100}%` }} /></div>
+                      </div>
+                    );
+                  })}
+                </div>
+                <p className="text-xs text-muted-foreground mt-4">📦 Films sans aucune vue : <strong className="text-primary">{advStats?.unwatched_movies_count ?? 0}</strong></p>
+              </Card>
+            </div>
+          </TabsContent>
+
           <TabsContent value="movies">
             <Card className="p-6 mb-6 gradient-card">
               <div className="flex items-center justify-between mb-4">
@@ -800,13 +909,58 @@ function Admin() {
                 <h2 className="text-2xl text-display">Catalogue ({movies.length})</h2>
                 <Input placeholder="Rechercher..." value={movieSearch} onChange={(e) => setMovieSearch(e.target.value)} className="max-w-xs" />
               </div>
+
+              {/* Bulk action bar */}
+              <div className="mb-3 p-3 rounded-md bg-primary/5 border border-primary/20">
+                <div className="flex items-center gap-2 mb-2 flex-wrap text-sm">
+                  <Button size="sm" variant="ghost" onClick={() => selectAllVisibleMovies(filteredMovies)}><CheckSquare className="h-4 w-4 mr-1" />Tout</Button>
+                  <Button size="sm" variant="ghost" onClick={clearMovieSel}><Square className="h-4 w-4 mr-1" />Aucun</Button>
+                  <span className="text-muted-foreground">{selectedMovies.size} sélectionné(s)</span>
+                </div>
+                {selectedMovies.size > 0 && (
+                  <div className="grid md:grid-cols-4 gap-2">
+                    <Select value={bulkCat || "__none"} onValueChange={(v) => setBulkCat(v === "__none" ? "" : v)}>
+                      <SelectTrigger><SelectValue placeholder="Changer catégorie" /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="__none">— ne pas changer —</SelectItem>
+                        {cats.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                    <Select value={bulkQuality || "__none"} onValueChange={(v) => setBulkQuality(v === "__none" ? "" : v)}>
+                      <SelectTrigger><SelectValue placeholder="Changer qualité" /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="__none">— ne pas changer —</SelectItem>
+                        <SelectItem value="4K">4K</SelectItem>
+                        <SelectItem value="1080p">1080p</SelectItem>
+                        <SelectItem value="720p">720p</SelectItem>
+                        <SelectItem value="480p">480p</SelectItem>
+                        <SelectItem value="HD">HD</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <Select value={bulkFeatured} onValueChange={(v: any) => setBulkFeatured(v)}>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">Vedette : ne pas changer</SelectItem>
+                        <SelectItem value="on">⭐ Mettre en vedette</SelectItem>
+                        <SelectItem value="off">Retirer de vedette</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <div className="flex gap-2">
+                      <Button size="sm" onClick={bulkApply} className="flex-1"><Save className="h-4 w-4 mr-1" />Appliquer</Button>
+                      <Button size="sm" variant="destructive" onClick={bulkDeleteMovies}><Trash2 className="h-4 w-4" /></Button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
               <div className="space-y-2 max-h-[600px] overflow-y-auto">
                 {filteredMovies.map((m) => (
-                  <div key={m.id} className="flex items-center gap-3 p-3 bg-secondary/50 rounded-md">
+                  <div key={m.id} className={`flex items-center gap-3 p-3 rounded-md ${selectedMovies.has(m.id) ? "bg-primary/10 border border-primary/40" : "bg-secondary/50"}`}>
+                    <input type="checkbox" className="accent-primary" checked={selectedMovies.has(m.id)} onChange={() => toggleMovieSel(m.id)} />
                     {m.poster_url && <img src={m.poster_url} className="h-14 w-10 object-cover rounded" alt="" />}
                     <div className="flex-1 min-w-0">
-                      <div className="font-semibold truncate">{m.title}</div>
-                      <div className="text-xs text-muted-foreground">{m.categories?.name ?? "—"} · {m.release_year ?? "—"} · {m.views_count ?? 0} vues</div>
+                      <div className="font-semibold truncate">{m.title} {m.featured && <span className="text-xs">⭐</span>}</div>
+                      <div className="text-xs text-muted-foreground">{m.categories?.name ?? "—"} · {m.release_year ?? "—"} · {m.quality ?? "—"} · {m.views_count ?? 0} vues</div>
                     </div>
                     <Button size="icon" variant="ghost" onClick={() => startEdit(m)}><Pencil className="h-4 w-4" /></Button>
                     <Button size="icon" variant="ghost" onClick={() => deleteMovie(m.id)}><Trash2 className="h-4 w-4 text-primary" /></Button>
@@ -835,9 +989,22 @@ function Admin() {
                     <div key={c.id} className="flex items-center gap-3 p-3 bg-secondary/50 rounded-md">
                       <Tag className="h-4 w-4 text-primary" />
                       <div className="flex-1">
-                        <div className="font-semibold">{c.name}</div>
-                        <div className="text-xs text-muted-foreground">/{c.slug} · {count} film{count > 1 ? "s" : ""}</div>
+                        {renameCatId === c.id ? (
+                          <div className="flex gap-2">
+                            <Input value={renameCatValue} onChange={(e) => setRenameCatValue(e.target.value)} className="h-8" autoFocus />
+                            <Button size="sm" onClick={() => renameCategory(c.id)}><Save className="h-4 w-4" /></Button>
+                            <Button size="sm" variant="ghost" onClick={() => { setRenameCatId(null); setRenameCatValue(""); }}><X className="h-4 w-4" /></Button>
+                          </div>
+                        ) : (
+                          <>
+                            <div className="font-semibold">{c.name}</div>
+                            <div className="text-xs text-muted-foreground">/{c.slug} · {count} film{count > 1 ? "s" : ""}</div>
+                          </>
+                        )}
                       </div>
+                      {renameCatId !== c.id && (
+                        <Button size="icon" variant="ghost" onClick={() => { setRenameCatId(c.id); setRenameCatValue(c.name); }}><Pencil className="h-4 w-4" /></Button>
+                      )}
                       <Button size="icon" variant="ghost" onClick={() => deleteCategory(c.id, c.name)}><Trash2 className="h-4 w-4 text-primary" /></Button>
                     </div>
                   );
@@ -1177,9 +1344,15 @@ function Admin() {
               </h2>
               <div className="space-y-1 max-h-[700px] overflow-y-auto">
                 {logs.length === 0 && <p className="text-sm text-muted-foreground">Aucune action.</p>}
-                {logs.map((l) => (
+                {logs.map((l: any) => (
                   <div key={l.id} className="text-xs p-2 bg-secondary/30 rounded flex justify-between gap-2">
-                    <span><span className="text-primary font-mono">{l.action}</span> {l.details?.title || l.details?.name || ""}</span>
+                    <span className="min-w-0 truncate">
+                      <span className="text-primary font-mono">{l.action}</span>
+                      {l.admin_name && <span className="text-foreground/80"> par <strong>{l.admin_name}</strong></span>}
+                      {(l.details?.title || l.details?.name || l.details?.count) && (
+                        <span className="text-muted-foreground"> — {l.details?.title || l.details?.name || `${l.details?.count} élément(s)`}</span>
+                      )}
+                    </span>
                     <span className="text-muted-foreground shrink-0">{new Date(l.created_at).toLocaleString("fr-FR")}</span>
                   </div>
                 ))}

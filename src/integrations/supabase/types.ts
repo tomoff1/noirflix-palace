@@ -71,18 +71,21 @@ export type Database = {
           id: string
           name: string
           slug: string
+          updated_at: string
         }
         Insert: {
           created_at?: string
           id?: string
           name: string
           slug: string
+          updated_at?: string
         }
         Update: {
           created_at?: string
           id?: string
           name?: string
           slug?: string
+          updated_at?: string
         }
         Relationships: []
       }
@@ -550,6 +553,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_advanced_stats: { Args: never; Returns: Json }
       admin_dashboard_stats: { Args: never; Returns: Json }
       admin_list_users: {
         Args: never
@@ -562,6 +566,19 @@ export type Database = {
           is_admin: boolean
           is_banned: boolean
           watch_count: number
+        }[]
+      }
+      admin_logs_with_names: {
+        Args: { _limit?: number }
+        Returns: {
+          action: string
+          admin_id: string
+          admin_name: string
+          created_at: string
+          details: Json
+          id: string
+          target_id: string
+          target_type: string
         }[]
       }
       has_role: {
