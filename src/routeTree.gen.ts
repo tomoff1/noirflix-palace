@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as TelechargementsRouteImport } from './routes/telechargements'
 import { Route as SupportRouteImport } from './routes/support'
+import { Route as RecommandationsRouteImport } from './routes/recommandations'
 import { Route as QuizRouteImport } from './routes/quiz'
 import { Route as ProfilRouteImport } from './routes/profil'
 import { Route as MesListesRouteImport } from './routes/mes-listes'
@@ -43,6 +44,11 @@ const TelechargementsRoute = TelechargementsRouteImport.update({
 const SupportRoute = SupportRouteImport.update({
   id: '/support',
   path: '/support',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RecommandationsRoute = RecommandationsRouteImport.update({
+  id: '/recommandations',
+  path: '/recommandations',
   getParentRoute: () => rootRouteImport,
 } as any)
 const QuizRoute = QuizRouteImport.update({
@@ -177,6 +183,7 @@ export interface FileRoutesByFullPath {
   '/mes-listes': typeof MesListesRouteWithChildren
   '/profil': typeof ProfilRoute
   '/quiz': typeof QuizRoute
+  '/recommandations': typeof RecommandationsRoute
   '/support': typeof SupportRoute
   '/telechargements': typeof TelechargementsRoute
   '/legal/cookies': typeof LegalCookiesRoute
@@ -204,6 +211,7 @@ export interface FileRoutesByTo {
   '/mes-listes': typeof MesListesRouteWithChildren
   '/profil': typeof ProfilRoute
   '/quiz': typeof QuizRoute
+  '/recommandations': typeof RecommandationsRoute
   '/support': typeof SupportRoute
   '/telechargements': typeof TelechargementsRoute
   '/legal/cookies': typeof LegalCookiesRoute
@@ -232,6 +240,7 @@ export interface FileRoutesById {
   '/mes-listes': typeof MesListesRouteWithChildren
   '/profil': typeof ProfilRoute
   '/quiz': typeof QuizRoute
+  '/recommandations': typeof RecommandationsRoute
   '/support': typeof SupportRoute
   '/telechargements': typeof TelechargementsRoute
   '/legal/cookies': typeof LegalCookiesRoute
@@ -261,6 +270,7 @@ export interface FileRouteTypes {
     | '/mes-listes'
     | '/profil'
     | '/quiz'
+    | '/recommandations'
     | '/support'
     | '/telechargements'
     | '/legal/cookies'
@@ -288,6 +298,7 @@ export interface FileRouteTypes {
     | '/mes-listes'
     | '/profil'
     | '/quiz'
+    | '/recommandations'
     | '/support'
     | '/telechargements'
     | '/legal/cookies'
@@ -315,6 +326,7 @@ export interface FileRouteTypes {
     | '/mes-listes'
     | '/profil'
     | '/quiz'
+    | '/recommandations'
     | '/support'
     | '/telechargements'
     | '/legal/cookies'
@@ -343,6 +355,7 @@ export interface RootRouteChildren {
   MesListesRoute: typeof MesListesRouteWithChildren
   ProfilRoute: typeof ProfilRoute
   QuizRoute: typeof QuizRoute
+  RecommandationsRoute: typeof RecommandationsRoute
   SupportRoute: typeof SupportRoute
   TelechargementsRoute: typeof TelechargementsRoute
   LegalCookiesRoute: typeof LegalCookiesRoute
@@ -369,6 +382,13 @@ declare module '@tanstack/react-router' {
       path: '/support'
       fullPath: '/support'
       preLoaderRoute: typeof SupportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/recommandations': {
+      id: '/recommandations'
+      path: '/recommandations'
+      fullPath: '/recommandations'
+      preLoaderRoute: typeof RecommandationsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/quiz': {
@@ -562,6 +582,7 @@ const rootRouteChildren: RootRouteChildren = {
   MesListesRoute: MesListesRouteWithChildren,
   ProfilRoute: ProfilRoute,
   QuizRoute: QuizRoute,
+  RecommandationsRoute: RecommandationsRoute,
   SupportRoute: SupportRoute,
   TelechargementsRoute: TelechargementsRoute,
   LegalCookiesRoute: LegalCookiesRoute,

@@ -4,8 +4,17 @@ import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { PillNavbar } from "@/components/PillNavbar";
 import { Footer } from "@/components/Footer";
-import { User, Image as ImageIcon, Globe, Lock, Save, Calendar, BadgeCheck, Upload } from "lucide-react";
+import { User, Image as ImageIcon, Globe, Lock, Save, Calendar, BadgeCheck, Upload, Trophy, Sparkles } from "lucide-react";
 import { toast } from "sonner";
+
+const BADGE_INFO: Record<string, { icon: string; label: string; desc: string }> = {
+  cinephile: { icon: "🎬", label: "Cinéphile", desc: "10 films regardés" },
+  marathon: { icon: "🏃", label: "Marathon", desc: "50 films regardés" },
+  critique: { icon: "✍️", label: "Critique", desc: "20 commentaires" },
+  pionnier: { icon: "🚀", label: "Pionnier", desc: "Top 10 inscrits" },
+  level_5: { icon: "⭐", label: "Niveau 5", desc: "Atteins le niveau 5" },
+  level_10: { icon: "💎", label: "Niveau 10", desc: "Atteins le niveau 10" },
+};
 
 export const Route = createFileRoute("/profil")({
   head: () => ({ meta: [{ title: "Mon profil — NoirFlix" }] }),
@@ -38,6 +47,8 @@ function ProfilePage() {
   const [socials, setSocials] = useState<Record<string, string>>({});
   const [pwd, setPwd] = useState("");
   const [pwd2, setPwd2] = useState("");
+  const [xpRow, setXpRow] = useState<{ xp: number; level: number } | null>(null);
+  const [badges, setBadges] = useState<{ badge_code: string; unlocked_at: string }[]>([]);
 
   useEffect(() => {
     if (!user) return;
@@ -49,6 +60,12 @@ function ProfilePage() {
       setBio(p.bio ?? "");
       setAvatarUrl(p.avatar_url ?? "");
       setSocials(p.socials ?? {});
+    });
+    supabase.from("user_xp").select("xp,level").eq("user_id", user.id).maybeSingle().then(({ data }) => {
+      if (data) setXpRow(data as any);
+    });
+    supabase.from("user_badges").select("badge_code,unlocked_at").eq("user_id", user.id).order("unlocked_at", { ascending: false }).then(({ data }) => {
+      setBadges((data as any) ?? []);
     });
   }, [user]);
 
@@ -149,6 +166,52 @@ function ProfilePage() {
           <div className="flex items-center justify-center gap-2 mt-3 flex-wrap">
             <span className="pill bg-white/5 px-3 py-1 inline-flex items-center gap-1.5 text-xs"><BadgeCheck className="h-3.5 w-3.5 text-cyan-neon" /> Utilisateur</span>
             <span className="pill bg-white/5 px-3 py-1 inline-flex items-center gap-1.5 text-xs"><Calendar className="h-3.5 w-3.5 text-pink-neon" /> Inscrit le {joinedAt}</span>
+          </div>
+        </section>
+
+        {/* XP & Badges */}
+        <section className="glass-strong rounded-3xl p-5 animate-fade-up">
+          <div className="flex items-center justify-between gap-3 mb-3">
+            <h2 className="text-display text-lg font-bold inline-flex items-center gap-2">
+              <Trophy className="h-5 w-5 text-yellow-400" /> Niveau & Badges
+            </h2>
+            <span className="pill bg-white/5 px-3 py-1 text-xs">
+              Niveau <strong className="text-cyan-neon">{xpRow?.level ?? 1}</strong> · {xpRow?.xp ?? 0} XP
+            </span>
+          </div>
+          {(() => {
+            const xp = xpRow?.xp ?? 0;
+            const lvl = xpRow?.level ?? 1;
+            const xpForCurrent = 50 * (lvl - 1) ** 2;
+            const xpForNext = 50 * lvl ** 2;
+            const pct = Math.min(100, Math.max(0, ((xp - xpForCurrent) / (xpForNext - xpForCurrent)) * 100));
+            return (
+              <>
+                <div className="h-2 rounded-full bg-white/10 overflow-hidden">
+                  <div className="h-full gradient-cyber transition-all" style={{ width: `${pct}%` }} />
+                </div>
+                <div className="text-[11px] text-white/50 mt-1">
+                  {Math.max(0, xpForNext - xp)} XP avant le niveau {lvl + 1}
+                </div>
+              </>
+            );
+          })()}
+          <div className="mt-4 grid grid-cols-3 sm:grid-cols-6 gap-2">
+            {Object.entries(BADGE_INFO).map(([code, info]) => {
+              const unlocked = badges.some((b) => b.badge_code === code);
+              return (
+                <div key={code} title={info.desc}
+                  className={`rounded-2xl p-2 text-center border transition ${
+                    unlocked ? "border-cyan-neon/40 bg-cyan-neon/10 shadow-pink-glow" : "border-white/5 bg-white/5 opacity-40 grayscale"
+                  }`}>
+                  <div className="text-2xl">{info.icon}</div>
+                  <div className="text-[10px] font-semibold mt-1 truncate">{info.label}</div>
+                </div>
+              );
+            })}
+          </div>
+          <div className="mt-3 text-[11px] text-white/50 inline-flex items-center gap-1">
+            <Sparkles className="h-3 w-3 text-pink-neon" /> +5 XP/film vu · +20 si terminé · +2/com · +1/note
           </div>
         </section>
 

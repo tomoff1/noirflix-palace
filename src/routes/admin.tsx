@@ -29,6 +29,7 @@ const emptyForm = {
   title: "", description: "", poster_url: "", backdrop_url: "", video_url: "",
   duration_minutes: "", release_year: "", category_id: "", featured: false,
   original_title: "", original_language: "", quality: "", file_size_gb: "",
+  trailer_youtube_id: "",
 };
 
 function Admin() {
@@ -360,6 +361,7 @@ function Admin() {
       original_language: form.original_language || null,
       quality: form.quality || null,
       file_size_gb: form.file_size_gb ? Number(form.file_size_gb) : null,
+      trailer_youtube_id: form.trailer_youtube_id?.trim() || null,
     };
     if (editId) {
       const { error } = await supabase.from("movies").update(payload).eq("id", editId);
@@ -436,6 +438,7 @@ function Admin() {
       original_language: m.original_language ?? "",
       quality: m.quality ?? "",
       file_size_gb: m.file_size_gb != null ? String(m.file_size_gb) : "",
+      trailer_youtube_id: m.trailer_youtube_id ?? "",
     });
     setEditing(true);
   };
@@ -688,6 +691,19 @@ function Admin() {
     toast.success("Notification publiée");
     setNotifForm({ title: "", body: "" }); reload();
   };
+  const broadcastToAll = async () => {
+    if (!notifForm.title.trim()) return toast.error("Titre requis");
+    if (!confirm("Envoyer cette notification à TOUS les utilisateurs ?")) return;
+    const { data, error } = await supabase.rpc("broadcast_notification", {
+      _title: notifForm.title,
+      _body: notifForm.body || "",
+      _kind: "info",
+    } as any);
+    if (error) return toast.error(error.message);
+    await logAdminAction("broadcast_notification", "notification", null as any, { title: notifForm.title, count: data });
+    toast.success(`📢 Envoyé à ${data} utilisateur(s)`);
+    setNotifForm({ title: "", body: "" });
+  };
   const deleteNotif = async (id: string) => {
     await supabase.from("notifications").delete().eq("id", id);
     reload();
@@ -886,6 +902,7 @@ function Admin() {
                   </Select>
                 </div>
                 <div><Label>Poids (Go)</Label><Input type="number" step="0.01" value={form.file_size_gb} onChange={(e) => setForm({ ...form, file_size_gb: e.target.value })} placeholder="Ex: 8.40" /></div>
+                <div className="md:col-span-2"><Label>🎬 Bande-annonce YouTube (ID)</Label><Input value={form.trailer_youtube_id} onChange={(e) => setForm({ ...form, trailer_youtube_id: e.target.value })} placeholder="Ex: dQw4w9WgXcQ (juste l'ID, pas l'URL)" /></div>
                 <label className="flex items-center gap-2 md:col-span-2"><input type="checkbox" checked={form.featured} onChange={(e) => setForm({ ...form, featured: e.target.checked })} /> En vedette (Hero)</label>
                 {!editId && (
                   <label className="flex items-center gap-2 md:col-span-2 text-sm bg-primary/10 border border-primary/30 rounded-lg px-3 py-2">
@@ -1314,7 +1331,10 @@ function Admin() {
               <div className="grid gap-3">
                 <div><Label>Titre *</Label><Input value={notifForm.title} onChange={(e) => setNotifForm({ ...notifForm, title: e.target.value })} placeholder="ex: Nouveau jeu disponible !" /></div>
                 <div><Label>Contenu</Label><Textarea rows={3} value={notifForm.body} onChange={(e) => setNotifForm({ ...notifForm, body: e.target.value })} /></div>
-                <Button onClick={postNotif} className="shadow-red"><Send className="h-4 w-4 mr-2" />Publier</Button>
+                <div className="flex flex-wrap gap-2">
+                  <Button onClick={postNotif} className="shadow-red"><Send className="h-4 w-4 mr-2" />Publier (annonce globale)</Button>
+                  <Button onClick={broadcastToAll} variant="secondary"><Bell className="h-4 w-4 mr-2" />📢 Pousser à TOUS (cloche)</Button>
+                </div>
               </div>
             </Card>
             <Card className="p-6 gradient-card">
