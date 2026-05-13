@@ -8,7 +8,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { MovieRow } from "@/components/MovieRow";
 import { StarRating } from "@/components/StarRating";
 import { CommentsAISummary } from "@/components/CommentsAISummary";
-import { Play, Heart, Eye, Trash2, ArrowLeft, Film } from "lucide-react";
+import { TrailerModal, extractYouTubeId } from "@/components/TrailerModal";
+import { WatchlistPicker } from "@/components/WatchlistPicker";
+import { Play, Heart, Eye, Trash2, ArrowLeft, Film, Youtube } from "lucide-react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/movie/$id")({
