@@ -79,12 +79,12 @@ function Watch() {
 
   return (
     <div className="min-h-screen bg-black">
-      <div className="absolute top-4 left-4 z-50">
-        <Button asChild variant="secondary" size="sm" className="gap-2">
+      <div className="absolute top-3 left-3 z-50" style={{ paddingTop: "env(safe-area-inset-top)" }}>
+        <Button asChild variant="secondary" size="sm" className="gap-2 pill backdrop-blur-md bg-black/50 hover:bg-black/70 border border-white/10">
           <Link to="/"><ArrowLeft className="h-4 w-4" /> Retour</Link>
         </Button>
       </div>
-      <div className="w-full aspect-video max-h-[80vh] bg-black flex items-center justify-center">
+      <div className="w-full aspect-video max-h-[100svh] bg-black flex items-center justify-center">
         {movie.video_url.startsWith("chunked://") && !accessToken ? (
           <Film className="h-10 w-10 text-primary animate-pulse" />
         ) : (
@@ -95,7 +95,9 @@ function Watch() {
             autoPlay
             playsInline
             preload="metadata"
+            
             onTimeUpdate={onTimeUpdate}
+            onError={() => toast.error("Lecture impossible. Essaie de recharger ou change de réseau.")}
             poster={movie.backdrop_url ?? undefined}
             className="w-full h-full"
           />

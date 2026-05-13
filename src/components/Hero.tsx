@@ -105,14 +105,14 @@ export function Hero({ movie }: { movie: Movie }) {
           <Link
             to="/watch/$id"
             params={{ id: movie.id }}
-            className="group inline-flex items-center gap-3 h-12 px-7 bg-primary text-primary-foreground font-display font-bold uppercase text-sm tracking-[0.18em] hover:translate-x-[-3px] hover:translate-y-[-3px] hover:shadow-[6px_6px_0_0_var(--neon-cyan)] transition-all duration-200 ease-cinema border border-primary"
+            className="group inline-flex items-center gap-3 h-12 px-7 pill gradient-cyber text-white font-bold text-sm shadow-pink-glow hover:scale-[1.03] transition-transform duration-200 ease-cinema"
           >
             <Play className="h-4 w-4 fill-current" /> Lecture
           </Link>
           <Link
             to="/movie/$id"
             params={{ id: movie.id }}
-            className="group inline-flex items-center gap-3 h-12 px-7 bg-transparent text-foreground border border-foreground/30 hover:border-cyan-neon hover:text-cyan-neon font-display font-bold uppercase text-sm tracking-[0.18em] transition-colors duration-200"
+            className="group inline-flex items-center gap-3 h-12 px-7 pill glass text-white font-semibold text-sm hover:bg-white/10 transition-colors duration-200"
           >
             <Info className="h-4 w-4" /> Plus d'infos
           </Link>
