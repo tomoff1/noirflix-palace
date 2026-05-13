@@ -95,7 +95,7 @@ function Watch() {
             autoPlay
             playsInline
             preload="metadata"
-            crossOrigin="anonymous"
+            
             onTimeUpdate={onTimeUpdate}
             onError={() => toast.error("Lecture impossible. Essaie de recharger ou change de réseau.")}
             poster={movie.backdrop_url ?? undefined}
