@@ -696,10 +696,9 @@ function Admin() {
     if (!confirm("Envoyer cette notification à TOUS les utilisateurs ?")) return;
     const { data, error } = await supabase.rpc("broadcast_notification", {
       _title: notifForm.title,
-      _body: notifForm.body || undefined,
-      _link: undefined,
+      _body: notifForm.body || "",
       _kind: "info",
-    });
+    } as any);
     if (error) return toast.error(error.message);
     await logAdminAction("broadcast_notification", "notification", null as any, { title: notifForm.title, count: data });
     toast.success(`📢 Envoyé à ${data} utilisateur(s)`);
