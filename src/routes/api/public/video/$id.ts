@@ -24,10 +24,22 @@ const guessContentType = (manifest: Manifest) => {
 const parseRange = (range: string | null, totalSize: number) => {
   if (!range) return { start: 0, end: totalSize - 1, explicit: false };
   const match = range.match(/^bytes=(\d*)-(\d*)$/);
-  if (!match) return { start: 0, end: totalSize - 1, explicit: false };
-  const start = match[1] ? Number(match[1]) : 0;
-  const end = match[2] ? Math.min(Number(match[2]), totalSize - 1) : totalSize - 1;
-  return { start, end, explicit: true };
+  if (!match || (!match[1] && !match[2])) return null;
+
+  if (!match[1]) {
+    const suffixLength = Number(match[2]);
+    if (!Number.isFinite(suffixLength) || suffixLength <= 0) return null;
+    return {
+      start: Math.max(totalSize - suffixLength, 0),
+      end: totalSize - 1,
+      explicit: true,
+    };
+  }
+
+  const start = Number(match[1]);
+  const end = match[2] ? Number(match[2]) : totalSize - 1;
+  if (!Number.isFinite(start) || !Number.isFinite(end) || start > end) return null;
+  return { start, end: Math.min(end, totalSize - 1), explicit: true };
 };
 
 export const Route = createFileRoute("/api/public/video/$id")({
@@ -65,7 +77,11 @@ export const Route = createFileRoute("/api/public/video/$id")({
 
         const contentType = guessContentType(manifest);
         const rangeHeader = request.headers.get("range");
-        let { start, end, explicit } = parseRange(rangeHeader, totalSize);
+        const parsedRange = parseRange(rangeHeader, totalSize);
+        if (!parsedRange) {
+          return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${totalSize}` } });
+        }
+        let { start, end, explicit } = parsedRange;
         if (start < 0 || start >= totalSize) {
           return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${totalSize}` } });
         }
@@ -120,6 +136,8 @@ export const Route = createFileRoute("/api/public/video/$id")({
           "Accept-Ranges": "bytes",
           "Content-Length": String(end - start + 1),
           "Cache-Control": "private, no-store",
+          "Content-Disposition": `inline; filename="${(manifest.fileName || "video.mp4").replace(/"/g, "")}"`,
+          "X-Content-Type-Options": "nosniff",
         };
         if (isPartial) headers["Content-Range"] = `bytes ${start}-${end}/${totalSize}`;
         return new Response(stream, { status: isPartial ? 206 : 200, headers });
