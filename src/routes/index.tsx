@@ -149,7 +149,7 @@ function Index() {
                   <NewBadge created_at={m.created_at} className="absolute top-2 left-2 z-10" />
                   <div className="aspect-[2/3] bg-white/5 overflow-hidden">
                     {m.poster_url ? (
-                      <img src={m.poster_url} alt={m.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                      <img src={m.poster_url} alt={m.title} loading="lazy" decoding="async" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
                     ) : <div className="w-full h-full flex items-center justify-center text-3xl">🎬</div>}
                   </div>
                   <div className="p-3">
