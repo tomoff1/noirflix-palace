@@ -4,8 +4,17 @@ import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { PillNavbar } from "@/components/PillNavbar";
 import { Footer } from "@/components/Footer";
-import { User, Image as ImageIcon, Globe, Lock, Save, Calendar, BadgeCheck, Upload } from "lucide-react";
+import { User, Image as ImageIcon, Globe, Lock, Save, Calendar, BadgeCheck, Upload, Trophy, Sparkles } from "lucide-react";
 import { toast } from "sonner";
+
+const BADGE_INFO: Record<string, { icon: string; label: string; desc: string }> = {
+  cinephile: { icon: "🎬", label: "Cinéphile", desc: "10 films regardés" },
+  marathon: { icon: "🏃", label: "Marathon", desc: "50 films regardés" },
+  critique: { icon: "✍️", label: "Critique", desc: "20 commentaires" },
+  pionnier: { icon: "🚀", label: "Pionnier", desc: "Top 10 inscrits" },
+  level_5: { icon: "⭐", label: "Niveau 5", desc: "Atteins le niveau 5" },
+  level_10: { icon: "💎", label: "Niveau 10", desc: "Atteins le niveau 10" },
+};
 
 export const Route = createFileRoute("/profil")({
   head: () => ({ meta: [{ title: "Mon profil — NoirFlix" }] }),
@@ -38,6 +47,8 @@ function ProfilePage() {
   const [socials, setSocials] = useState<Record<string, string>>({});
   const [pwd, setPwd] = useState("");
   const [pwd2, setPwd2] = useState("");
+  const [xpRow, setXpRow] = useState<{ xp: number; level: number } | null>(null);
+  const [badges, setBadges] = useState<{ badge_code: string; unlocked_at: string }[]>([]);
 
   useEffect(() => {
     if (!user) return;
@@ -49,6 +60,12 @@ function ProfilePage() {
       setBio(p.bio ?? "");
       setAvatarUrl(p.avatar_url ?? "");
       setSocials(p.socials ?? {});
+    });
+    supabase.from("user_xp").select("xp,level").eq("user_id", user.id).maybeSingle().then(({ data }) => {
+      if (data) setXpRow(data as any);
+    });
+    supabase.from("user_badges").select("badge_code,unlocked_at").eq("user_id", user.id).order("unlocked_at", { ascending: false }).then(({ data }) => {
+      setBadges((data as any) ?? []);
     });
   }, [user]);
 
