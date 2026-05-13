@@ -541,6 +541,51 @@ function Admin() {
     await logAdminAction("delete_category", "category", id, { name }); reload();
   };
 
+  const renameCategory = async (id: string) => {
+    const name = renameCatValue.trim();
+    if (!name) return toast.error("Nom vide");
+    const slug = slugify(name);
+    const { error } = await supabase.from("categories").update({ name, slug }).eq("id", id);
+    if (error) return toast.error(error.message);
+    await logAdminAction("rename_category", "category", id, { name });
+    toast.success("Catégorie renommée");
+    setRenameCatId(null); setRenameCatValue(""); reload();
+  };
+
+  // === Bulk movies ===
+  const toggleMovieSel = (id: string) =>
+    setSelectedMovies((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  const selectAllVisibleMovies = (rows: any[]) =>
+    setSelectedMovies(new Set(rows.map((r) => r.id)));
+  const clearMovieSel = () => setSelectedMovies(new Set());
+
+  const bulkApply = async () => {
+    const ids = Array.from(selectedMovies);
+    if (!ids.length) return toast.error("Aucun film sélectionné");
+    const patch: any = {};
+    if (bulkCat) patch.category_id = bulkCat;
+    if (bulkQuality) patch.quality = bulkQuality;
+    if (bulkFeatured !== "none") patch.featured = bulkFeatured === "on";
+    if (Object.keys(patch).length === 0) return toast.error("Choisis au moins une modification");
+    if (!confirm(`Appliquer à ${ids.length} film(s) ?`)) return;
+    const { error } = await supabase.from("movies").update(patch).in("id", ids);
+    if (error) return toast.error(error.message);
+    await logAdminAction("bulk_update_movies", "movie", undefined, { count: ids.length, patch });
+    toast.success(`${ids.length} film(s) mis à jour`);
+    clearMovieSel(); setBulkCat(""); setBulkQuality(""); setBulkFeatured("none");
+    reload();
+  };
+  const bulkDeleteMovies = async () => {
+    const ids = Array.from(selectedMovies);
+    if (!ids.length) return;
+    if (!confirm(`Supprimer DÉFINITIVEMENT ${ids.length} film(s) ? Cette action est irréversible.`)) return;
+    const { error } = await supabase.from("movies").delete().in("id", ids);
+    if (error) return toast.error(error.message);
+    await logAdminAction("bulk_delete_movies", "movie", undefined, { count: ids.length });
+    toast.success(`${ids.length} film(s) supprimé(s)`);
+    clearMovieSel(); reload();
+  };
+
   const deleteComment = async (id: string) => {
     await supabase.from("movie_comments").delete().eq("id", id);
     setSelectedComments((s) => { const n = new Set(s); n.delete(id); return n; });
