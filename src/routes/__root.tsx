@@ -13,18 +13,18 @@ import appCss from "../styles.css?url";
 function NotFoundComponent() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
+      <div className="max-w-md text-center glass-strong rounded-3xl p-8 shadow-pop">
+        <h1 className="text-display text-7xl font-extrabold text-gradient-neon">404</h1>
+        <h2 className="mt-4 text-xl font-semibold text-foreground">Page introuvable</h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          The page you're looking for doesn't exist or has been moved.
+          Cette page n'existe pas ou a été déplacée.
         </p>
         <div className="mt-6">
           <Link
             to="/"
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            className="inline-flex items-center justify-center pill gradient-cyber px-5 h-10 text-sm font-semibold text-white shadow-pink-glow hover:scale-[1.02] transition-transform"
           >
-            Go home
+            Retour à l'accueil
           </Link>
         </div>
       </div>
@@ -38,28 +38,25 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          This page didn't load
+      <div className="max-w-md text-center glass-strong rounded-3xl p-8 shadow-pop">
+        <h1 className="text-display text-2xl font-bold text-foreground">
+          Oups, cette page n'a pas pu charger
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Something went wrong on our end. You can try refreshing or head back home.
+          Un problème technique est survenu. Réessaie ou reviens à l'accueil.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
-            onClick={() => {
-              router.invalidate();
-              reset();
-            }}
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            onClick={() => { router.invalidate(); reset(); }}
+            className="inline-flex items-center justify-center pill gradient-cyber px-5 h-10 text-sm font-semibold text-white shadow-pink-glow hover:scale-[1.02] transition-transform"
           >
-            Try again
+            Réessayer
           </button>
           <a
             href="/"
-            className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
+            className="inline-flex items-center justify-center pill glass px-5 h-10 text-sm font-semibold text-foreground hover:bg-white/10 transition-colors"
           >
-            Go home
+            Accueil
           </a>
         </div>
       </div>
