@@ -1344,9 +1344,15 @@ function Admin() {
               </h2>
               <div className="space-y-1 max-h-[700px] overflow-y-auto">
                 {logs.length === 0 && <p className="text-sm text-muted-foreground">Aucune action.</p>}
-                {logs.map((l) => (
+                {logs.map((l: any) => (
                   <div key={l.id} className="text-xs p-2 bg-secondary/30 rounded flex justify-between gap-2">
-                    <span><span className="text-primary font-mono">{l.action}</span> {l.details?.title || l.details?.name || ""}</span>
+                    <span className="min-w-0 truncate">
+                      <span className="text-primary font-mono">{l.action}</span>
+                      {l.admin_name && <span className="text-foreground/80"> par <strong>{l.admin_name}</strong></span>}
+                      {(l.details?.title || l.details?.name || l.details?.count) && (
+                        <span className="text-muted-foreground"> — {l.details?.title || l.details?.name || `${l.details?.count} élément(s)`}</span>
+                      )}
+                    </span>
                     <span className="text-muted-foreground shrink-0">{new Date(l.created_at).toLocaleString("fr-FR")}</span>
                   </div>
                 ))}
