@@ -696,8 +696,8 @@ function Admin() {
     if (!confirm("Envoyer cette notification à TOUS les utilisateurs ?")) return;
     const { data, error } = await supabase.rpc("broadcast_notification", {
       _title: notifForm.title,
-      _body: notifForm.body || null,
-      _link: null,
+      _body: notifForm.body || undefined,
+      _link: undefined,
       _kind: "info",
     });
     if (error) return toast.error(error.message);
@@ -1332,7 +1332,10 @@ function Admin() {
               <div className="grid gap-3">
                 <div><Label>Titre *</Label><Input value={notifForm.title} onChange={(e) => setNotifForm({ ...notifForm, title: e.target.value })} placeholder="ex: Nouveau jeu disponible !" /></div>
                 <div><Label>Contenu</Label><Textarea rows={3} value={notifForm.body} onChange={(e) => setNotifForm({ ...notifForm, body: e.target.value })} /></div>
-                <Button onClick={postNotif} className="shadow-red"><Send className="h-4 w-4 mr-2" />Publier</Button>
+                <div className="flex flex-wrap gap-2">
+                  <Button onClick={postNotif} className="shadow-red"><Send className="h-4 w-4 mr-2" />Publier (annonce globale)</Button>
+                  <Button onClick={broadcastToAll} variant="secondary"><Bell className="h-4 w-4 mr-2" />📢 Pousser à TOUS (cloche)</Button>
+                </div>
               </div>
             </Card>
             <Card className="p-6 gradient-card">
