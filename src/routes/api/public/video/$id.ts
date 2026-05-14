@@ -121,7 +121,8 @@ const parseRange = (range: string | null, totalSize: number) => {
   return { start, end: Math.min(end, totalSize - 1), explicit: true };
 };
 
-const handleVideoRequest = async (request: Request, params: { id: string }) => { request, params }) => {
+const handleVideoRequest = async (request: Request, params: { id: string }) => {
+        const isHead = request.method === "HEAD";
         // Auth via ?t=
         const url = new URL(request.url);
         const token = url.searchParams.get("t");
@@ -214,7 +215,7 @@ const handleVideoRequest = async (request: Request, params: { id: string }) => {
           "X-Content-Type-Options": "nosniff",
         };
         if (isPartial) headers["Content-Range"] = `bytes ${start}-${end}/${totalSize}`;
-        return withCors(new Response(stream, { status: isPartial ? 206 : 200, headers }));
+        return withCors(new Response(isHead ? null : stream, { status: isPartial ? 206 : 200, headers }));
 };
 
 export const Route = createFileRoute("/api/public/video/$id")({
