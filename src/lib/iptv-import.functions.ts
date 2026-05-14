@@ -1,71 +1,13 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import {
+  assertIptvAdmin,
+  getIptvStatsJob,
+  importSeriesEpisodesJob,
+  runIptvImportJob,
+  type IptvImportOptions,
+} from "./iptv-import.server";
 
-type XtreamVod = {
-  stream_id: number;
-  name: string;
-  stream_icon?: string;
-  category_name?: string;
-  container_extension?: string;
-  added?: string;
-  rating?: string;
-  plot?: string;
-};
-
-type XtreamSeries = {
-  series_id: number;
-  name: string;
-  cover?: string;
-  plot?: string;
-  genre?: string;
-  releaseDate?: string;
-  rating?: string;
-  category_name?: string;
-};
-
-type XtreamLive = {
-  stream_id: number;
-  name: string;
-  stream_icon?: string;
-  category_name?: string;
-  epg_channel_id?: string;
-};
-
-function getCreds() {
-  const url = process.env.IPTV_URL?.replace(/\/$/, "");
-  const username = process.env.IPTV_USERNAME;
-  const password = process.env.IPTV_PASSWORD;
-  if (!url || !username || !password) {
-    throw new Error("IPTV credentials missing");
-  }
-  return { url, username, password };
-}
-
-async function xtream<T>(action: string): Promise<T> {
-  const { url, username, password } = getCreds();
-  const r = await fetch(
-    `${url}/player_api.php?username=${encodeURIComponent(username)}&password=${encodeURIComponent(password)}&action=${action}`,
-    { headers: { "User-Agent": "Mozilla/5.0" } }
-  );
-  if (!r.ok) throw new Error(`Xtream ${action} failed: ${r.status}`);
-  return r.json() as Promise<T>;
-}
-
-async function assertAdmin(userId: string) {
-  const { data } = await supabaseAdmin
-    .from("user_roles")
-    .select("role")
-    .eq("user_id", userId)
-    .eq("role", "admin")
-    .maybeSingle();
-  if (!data) throw new Error("Admin requis");
-}
-
-/**
- * Lance un import complet : VOD + Séries + Live.
- * Limites configurables pour éviter les imports gigantesques.
- */
 export const runIptvImport = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(
@@ -76,251 +18,31 @@ export const runIptvImport = createServerFn({ method: "POST" })
       maxMovies?: number;
       maxSeries?: number;
       maxLive?: number;
-    }) => ({
+    }): IptvImportOptions => ({
       includeMovies: input.includeMovies ?? true,
       includeSeries: input.includeSeries ?? true,
       includeLive: input.includeLive ?? true,
-      maxMovies: Math.min(input.maxMovies ?? 2000, 5000),
-      maxSeries: Math.min(input.maxSeries ?? 500, 2000),
-      maxLive: Math.min(input.maxLive ?? 1000, 5000),
-    })
+      maxMovies: Math.max(0, Math.min(input.maxMovies ?? 2000, 5000)),
+      maxSeries: Math.max(0, Math.min(input.maxSeries ?? 500, 2000)),
+      maxLive: Math.max(0, Math.min(input.maxLive ?? 1000, 5000)),
+    }),
   )
   .handler(async ({ data, context }) => {
-    const { userId } = context;
-    await assertAdmin(userId);
-
-    const { url, username, password } = getCreds();
-
-    // log row
-    const { data: logRow } = await supabaseAdmin
-      .from("iptv_imports")
-      .insert({ status: "running", triggered_by: userId })
-      .select()
-      .single();
-    const logId = logRow?.id;
-
-    let moviesAdded = 0;
-    let seriesAdded = 0;
-    let episodesAdded = 0;
-    let liveAdded = 0;
-
-    try {
-      // ---------- VOD / Films ----------
-      if (data.includeMovies) {
-        const vod = await xtream<XtreamVod[]>("get_vod_streams");
-        const slice = vod.slice(0, data.maxMovies);
-
-        // dedupe vs existing
-        const { data: existing } = await supabaseAdmin
-          .from("movies")
-          .select("iptv_stream_id")
-          .not("iptv_stream_id", "is", null);
-        const existingSet = new Set(
-          (existing ?? []).map((m) => Number(m.iptv_stream_id))
-        );
-
-        const rows = slice
-          .filter((v) => !existingSet.has(Number(v.stream_id)))
-          .map((v) => ({
-            title: v.name || `Film ${v.stream_id}`,
-            poster_url: v.stream_icon || null,
-            video_url: `${url}/movie/${username}/${password}/${v.stream_id}.${v.container_extension || "mp4"}`,
-            iptv_stream_id: v.stream_id,
-            description: v.plot || null,
-          }));
-
-        // batch insert (chunks of 200)
-        for (let i = 0; i < rows.length; i += 200) {
-          const chunk = rows.slice(i, i + 200);
-          const { error } = await supabaseAdmin.from("movies").insert(chunk);
-          if (!error) moviesAdded += chunk.length;
-        }
-      }
-
-      // ---------- Live channels ----------
-      if (data.includeLive) {
-        const live = await xtream<XtreamLive[]>("get_live_streams");
-        const slice = live.slice(0, data.maxLive);
-
-        const { data: existing } = await supabaseAdmin
-          .from("live_channels")
-          .select("iptv_stream_id");
-        const existingSet = new Set(
-          (existing ?? []).map((c) => Number(c.iptv_stream_id))
-        );
-
-        const rows = slice
-          .filter((c) => !existingSet.has(Number(c.stream_id)))
-          .map((c) => ({
-            iptv_stream_id: c.stream_id,
-            name: c.name || `Chaîne ${c.stream_id}`,
-            logo_url: c.stream_icon || null,
-            stream_url: `${url}/live/${username}/${password}/${c.stream_id}.m3u8`,
-            category: c.category_name || null,
-            epg_channel_id: c.epg_channel_id || null,
-          }));
-
-        for (let i = 0; i < rows.length; i += 300) {
-          const chunk = rows.slice(i, i + 300);
-          const { error } = await supabaseAdmin
-            .from("live_channels")
-            .insert(chunk);
-          if (!error) liveAdded += chunk.length;
-        }
-      }
-
-      // ---------- Series (sans épisodes pour rester rapide) ----------
-      if (data.includeSeries) {
-        const series = await xtream<XtreamSeries[]>("get_series");
-        const slice = series.slice(0, data.maxSeries);
-
-        const { data: existing } = await supabaseAdmin
-          .from("series")
-          .select("iptv_series_id");
-        const existingSet = new Set(
-          (existing ?? []).map((s) => Number(s.iptv_series_id))
-        );
-
-        const rows = slice
-          .filter((s) => !existingSet.has(Number(s.series_id)))
-          .map((s) => ({
-            iptv_series_id: s.series_id,
-            title: s.name || `Série ${s.series_id}`,
-            cover_url: s.cover || null,
-            plot: s.plot || null,
-            genre: s.genre || null,
-            category: s.category_name || null,
-            release_year: s.releaseDate
-              ? parseInt(s.releaseDate.slice(0, 4), 10) || null
-              : null,
-            rating: s.rating ? Number(s.rating) || null : null,
-          }));
-
-        for (let i = 0; i < rows.length; i += 200) {
-          const chunk = rows.slice(i, i + 200);
-          const { error } = await supabaseAdmin.from("series").insert(chunk);
-          if (!error) seriesAdded += chunk.length;
-        }
-      }
-
-      if (logId) {
-        await supabaseAdmin
-          .from("iptv_imports")
-          .update({
-            status: "success",
-            finished_at: new Date().toISOString(),
-            movies_added: moviesAdded,
-            series_added: seriesAdded,
-            episodes_added: episodesAdded,
-            live_added: liveAdded,
-          })
-          .eq("id", logId);
-      }
-
-      return {
-        ok: true,
-        moviesAdded,
-        seriesAdded,
-        episodesAdded,
-        liveAdded,
-      };
-    } catch (e: any) {
-      if (logId) {
-        await supabaseAdmin
-          .from("iptv_imports")
-          .update({
-            status: "error",
-            finished_at: new Date().toISOString(),
-            error: String(e?.message || e),
-          })
-          .eq("id", logId);
-      }
-      throw e;
-    }
+    await assertIptvAdmin(context.userId);
+    return runIptvImportJob(data, context.userId);
   });
 
-/**
- * Récupère tous les épisodes d'une série depuis l'IPTV et les insère.
- */
 export const importSeriesEpisodes = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: { seriesId: string }) => input)
   .handler(async ({ data, context }) => {
-    await assertAdmin(context.userId);
-    const { url, username, password } = getCreds();
-
-    const { data: serie } = await supabaseAdmin
-      .from("series")
-      .select("id, iptv_series_id")
-      .eq("id", data.seriesId)
-      .single();
-    if (!serie?.iptv_series_id) throw new Error("Série introuvable");
-
-    const info = await xtream<{
-      episodes?: Record<string, any[]>;
-    }>(`get_series_info&series_id=${serie.iptv_series_id}`);
-
-    const seasons = info?.episodes || {};
-    const rows: any[] = [];
-    for (const [seasonStr, eps] of Object.entries(seasons)) {
-      const season = parseInt(seasonStr, 10) || 1;
-      for (const ep of eps as any[]) {
-        rows.push({
-          series_id: serie.id,
-          iptv_episode_id: Number(ep.id),
-          season,
-          episode: Number(ep.episode_num) || 0,
-          title: ep.title || `S${season}E${ep.episode_num}`,
-          plot: ep.info?.plot || null,
-          duration_minutes: ep.info?.duration_secs
-            ? Math.round(Number(ep.info.duration_secs) / 60)
-            : null,
-          video_url: `${url}/series/${username}/${password}/${ep.id}.${ep.container_extension || "mp4"}`,
-          thumbnail_url: ep.info?.movie_image || null,
-        });
-      }
-    }
-
-    let added = 0;
-    for (let i = 0; i < rows.length; i += 200) {
-      const chunk = rows.slice(i, i + 200);
-      const { error } = await supabaseAdmin
-        .from("series_episodes")
-        .upsert(chunk, { onConflict: "iptv_episode_id", ignoreDuplicates: true });
-      if (!error) added += chunk.length;
-    }
-    return { ok: true, episodesAdded: added };
+    await assertIptvAdmin(context.userId);
+    return importSeriesEpisodesJob(data.seriesId);
   });
 
-/** Stats rapides pour l'UI admin */
 export const iptvStats = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    await assertAdmin(context.userId);
-    const [movies, series, episodes, live, lastImport] = await Promise.all([
-      supabaseAdmin
-        .from("movies")
-        .select("id", { count: "exact", head: true })
-        .not("iptv_stream_id", "is", null),
-      supabaseAdmin.from("series").select("id", { count: "exact", head: true }),
-      supabaseAdmin
-        .from("series_episodes")
-        .select("id", { count: "exact", head: true }),
-      supabaseAdmin
-        .from("live_channels")
-        .select("id", { count: "exact", head: true }),
-      supabaseAdmin
-        .from("iptv_imports")
-        .select("*")
-        .order("started_at", { ascending: false })
-        .limit(1)
-        .maybeSingle(),
-    ]);
-    return {
-      movies: movies.count ?? 0,
-      series: series.count ?? 0,
-      episodes: episodes.count ?? 0,
-      live: live.count ?? 0,
-      lastImport: lastImport.data,
-    };
+    await assertIptvAdmin(context.userId);
+    return getIptvStatsJob();
   });
