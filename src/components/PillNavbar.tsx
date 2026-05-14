@@ -4,7 +4,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { Logo } from "@/components/Logo";
 import {
   Menu, X, Bell, Home, Film, Download, LifeBuoy, MessageSquare,
-  Users, Gamepad2, MailPlus, Shield, LogOut, Search, ChevronRight, Gift, Info, UserCircle, ListPlus, Check, Sparkles,
+  Users, Gamepad2, MailPlus, Shield, LogOut, Search, ChevronRight, Gift, Info, UserCircle, ListPlus, Check, Sparkles, Tv,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { LevelBadge } from "@/components/LevelBadge";
@@ -70,6 +70,7 @@ export function PillNavbar() {
   const links = [
     { to: "/", label: "Accueil", icon: Home },
     { to: "/browse", label: "Films", icon: Film },
+    { to: "/live", label: "IPTV Live", icon: Tv },
     { to: "/telechargements", label: "Téléchargements", icon: Download },
     { to: "/mes-listes", label: "Mes listes", icon: ListPlus },
     { to: "/recommandations", label: "Reco IA ✨", icon: Sparkles },

@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { proxyRemoteMedia } from "@/lib/media-proxy.server";
 
 type Manifest = {
   contentType?: string;
@@ -33,70 +34,6 @@ const guessContentType = (manifest: Manifest) => {
   if (ext === "webm") return "video/webm";
   if (ext === "mov") return "video/quicktime";
   return "video/mp4";
-};
-
-const guessRemoteContentType = (videoUrl: string, upstreamType: string | null) => {
-  if (upstreamType && upstreamType !== "application/octet-stream") return upstreamType;
-  const pathname = new URL(videoUrl).pathname.toLowerCase();
-  if (pathname.endsWith(".mkv")) return "video/x-matroska";
-  if (pathname.endsWith(".webm")) return "video/webm";
-  if (pathname.endsWith(".mov")) return "video/quicktime";
-  if (pathname.endsWith(".m3u8")) return "application/vnd.apple.mpegurl";
-  return "video/mp4";
-};
-
-const proxyRemoteVideo = async (request: Request, videoUrl: string) => {
-  const target = new URL(videoUrl);
-  if (target.protocol !== "http:" && target.protocol !== "https:") {
-    return withCors(new Response("Video URL invalide", { status: 400 }));
-  }
-
-  const isPlaylist = target.pathname.toLowerCase().endsWith(".m3u8");
-  if (isPlaylist) {
-    const upstream = await fetch(target, { headers: { "User-Agent": "Mozilla/5.0", Accept: "application/vnd.apple.mpegurl,*/*" } });
-    if (!upstream.ok) return withCors(new Response("Source vidéo indisponible", { status: upstream.status || 502 }));
-    const body = await upstream.text();
-    const base = new URL(videoUrl);
-    const rewritten = body.replace(/^(?!#)(\S+)$/gm, (line) => {
-      const absolute = new URL(line.trim(), base).toString();
-      return `/api/public/video-proxy?u=${encodeURIComponent(absolute)}`;
-    });
-    return withCors(new Response(rewritten, { headers: { "Content-Type": "application/vnd.apple.mpegurl", "Cache-Control": "private, no-store" } }));
-  }
-
-  const requestedRange = request.headers.get("range") || "bytes=0-";
-  const match = requestedRange.match(/^bytes=(\d*)-(\d*)$/);
-  const start = match?.[1] ? Number(match[1]) : 0;
-  const requestedEnd = match?.[2] ? Number(match[2]) : start + MAX_RESPONSE_BYTES - 1;
-  const end = Math.min(requestedEnd, start + MAX_RESPONSE_BYTES - 1);
-  const range = Number.isFinite(start) && Number.isFinite(end) ? `bytes=${start}-${end}` : `bytes=0-${MAX_RESPONSE_BYTES - 1}`;
-  const upstream = await fetch(target, {
-    headers: {
-      Range: range,
-      "User-Agent": "Mozilla/5.0",
-      Accept: "video/*,*/*;q=0.8",
-    },
-  });
-
-  if (!upstream.ok && upstream.status !== 206) {
-    return withCors(new Response("Source vidéo indisponible", { status: upstream.status || 502 }));
-  }
-
-  const headers: Record<string, string> = {
-    "Content-Type": guessRemoteContentType(videoUrl, upstream.headers.get("content-type")),
-    "Accept-Ranges": upstream.headers.get("accept-ranges") || "bytes",
-    "Cache-Control": "private, no-store",
-    "X-Content-Type-Options": "nosniff",
-  };
-  const contentLength = upstream.headers.get("content-length");
-  const contentRange = upstream.headers.get("content-range");
-  if (contentLength) headers["Content-Length"] = contentLength;
-  if (contentRange) headers["Content-Range"] = contentRange;
-
-  return withCors(new Response(upstream.body, {
-    status: upstream.status === 206 || contentRange ? 206 : 200,
-    headers,
-  }));
 };
 
 const parseRange = (range: string | null, totalSize: number) => {
@@ -138,7 +75,7 @@ const handleVideoRequest = async (request: Request, params: { id: string }) => {
           .from("movies").select("video_url").eq("id", params.id).maybeSingle();
         if (movieError || !movie?.video_url) return withCors(new Response("Not found", { status: 404 }));
 
-        if (!movie.video_url.startsWith("chunked://videos/")) return proxyRemoteVideo(request, movie.video_url);
+        if (!movie.video_url.startsWith("chunked://videos/")) return proxyRemoteMedia(request, movie.video_url);
 
         const manifestPath = movie.video_url.replace("chunked://videos/", "");
         const { data: manifestFile, error: manifestError } = await supabaseAdmin.storage
