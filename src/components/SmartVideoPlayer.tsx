@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import Hls from "hls.js";
+import type HlsType from "hls.js";
 
 type SmartVideoPlayerProps = {
   src: string;
@@ -28,34 +28,39 @@ export function SmartVideoPlayer({ src, poster, className, autoPlay = true, onTi
     if (!video || !sourceUrl) return;
 
     setError(null);
-    let hls: Hls | null = null;
+    let hls: HlsType | null = null;
+    let cancelled = false;
     const hlsSource = isHlsSource(sourceUrl);
 
     if (hlsSource && video.canPlayType("application/vnd.apple.mpegurl")) {
       video.src = sourceUrl;
-    } else if (hlsSource && Hls.isSupported()) {
-      hls = new Hls({
-        enableWorker: true,
-        lowLatencyMode: true,
-        backBufferLength: 30,
-        xhrSetup: (xhr) => {
-          xhr.withCredentials = false;
-        },
-      });
-      hls.loadSource(sourceUrl);
-      hls.attachMedia(video);
-      hls.on(Hls.Events.ERROR, (_event, data) => {
-        if (!data.fatal) return;
-        const message = data.details || "Flux vidéo indisponible";
-        setError(message);
-        onError?.(message);
-        hls?.destroy();
+    } else if (hlsSource) {
+      import("hls.js").then(({ default: Hls }) => {
+        if (cancelled || !Hls.isSupported()) return;
+        hls = new Hls({
+          enableWorker: true,
+          lowLatencyMode: true,
+          backBufferLength: 30,
+          xhrSetup: (xhr) => {
+            xhr.withCredentials = false;
+          },
+        });
+        hls.loadSource(sourceUrl);
+        hls.attachMedia(video);
+        hls.on(Hls.Events.ERROR, (_event, data) => {
+          if (!data.fatal) return;
+          const message = data.details || "Flux vidéo indisponible";
+          setError(message);
+          onError?.(message);
+          hls?.destroy();
+        });
       });
     } else {
       video.src = sourceUrl;
     }
 
     return () => {
+      cancelled = true;
       hls?.destroy();
       video.removeAttribute("src");
       video.load();
