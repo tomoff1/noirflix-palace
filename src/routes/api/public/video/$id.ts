@@ -128,39 +128,39 @@ export const Route = createFileRoute("/api/public/video/$id")({
         // Auth via ?t=
         const url = new URL(request.url);
         const token = url.searchParams.get("t");
-        if (!token) return new Response("Unauthorized", { status: 401 });
+        if (!token) return withCors(new Response("Unauthorized", { status: 401 }));
         const { data: userData, error: userErr } = await supabaseAdmin.auth.getUser(token);
-        if (userErr || !userData?.user) return new Response("Unauthorized", { status: 401 });
+        if (userErr || !userData?.user) return withCors(new Response("Unauthorized", { status: 401 }));
 
         const { data: ban } = await supabaseAdmin
           .from("banned_users").select("user_id").eq("user_id", userData.user.id).maybeSingle();
-        if (ban) return new Response("Forbidden", { status: 403 });
+        if (ban) return withCors(new Response("Forbidden", { status: 403 }));
 
         const { data: movie, error: movieError } = await supabaseAdmin
           .from("movies").select("video_url").eq("id", params.id).maybeSingle();
-        if (movieError || !movie?.video_url) return new Response("Not found", { status: 404 });
+        if (movieError || !movie?.video_url) return withCors(new Response("Not found", { status: 404 }));
 
         if (!movie.video_url.startsWith("chunked://videos/")) return proxyRemoteVideo(request, movie.video_url);
 
         const manifestPath = movie.video_url.replace("chunked://videos/", "");
         const { data: manifestFile, error: manifestError } = await supabaseAdmin.storage
           .from("videos").download(manifestPath);
-        if (manifestError || !manifestFile) return new Response("Video manifest not found", { status: 404 });
+        if (manifestError || !manifestFile) return withCors(new Response("Video manifest not found", { status: 404 }));
 
         const manifest = JSON.parse(await manifestFile.text()) as Manifest;
         const chunks = manifest.chunks ?? [];
         const totalSize = manifest.fileSize ?? chunks.reduce((sum, c) => sum + c.size, 0);
-        if (!chunks.length || totalSize <= 0) return new Response("Video chunks not found", { status: 404 });
+        if (!chunks.length || totalSize <= 0) return withCors(new Response("Video chunks not found", { status: 404 }));
 
         const contentType = guessContentType(manifest);
         const rangeHeader = request.headers.get("range");
         const parsedRange = parseRange(rangeHeader, totalSize);
         if (!parsedRange) {
-          return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${totalSize}` } });
+          return withCors(new Response(null, { status: 416, headers: { "Content-Range": `bytes */${totalSize}` } }));
         }
         let { start, end, explicit } = parsedRange;
         if (start < 0 || start >= totalSize) {
-          return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${totalSize}` } });
+          return withCors(new Response(null, { status: 416, headers: { "Content-Range": `bytes */${totalSize}` } }));
         }
         end = Math.min(end, start + MAX_RESPONSE_BYTES - 1, totalSize - 1);
         const isPartial = explicit || end < totalSize - 1 || start > 0;
@@ -217,7 +217,7 @@ export const Route = createFileRoute("/api/public/video/$id")({
           "X-Content-Type-Options": "nosniff",
         };
         if (isPartial) headers["Content-Range"] = `bytes ${start}-${end}/${totalSize}`;
-        return new Response(stream, { status: isPartial ? 206 : 200, headers });
+        return withCors(new Response(stream, { status: isPartial ? 206 : 200, headers }));
       },
     },
   },
