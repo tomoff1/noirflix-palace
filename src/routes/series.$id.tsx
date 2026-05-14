@@ -126,7 +126,7 @@ function SerieDetail() {
         {current && (
           <div className="mb-8 rounded-2xl overflow-hidden border border-border bg-card">
             <div className="aspect-video bg-black">
-              <video key={current.id} src={current.video_url} controls autoPlay className="w-full h-full" />
+              <video key={current.id} src={current.video_url.startsWith("http://") ? `${current.video_url.replace("http://", "https://")}` : current.video_url} controls autoPlay playsInline className="w-full h-full" />
             </div>
             <div className="p-4 flex items-center justify-between">
               <div className="font-semibold">
