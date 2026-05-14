@@ -85,12 +85,12 @@ function Watch() {
         </Button>
       </div>
       <div className="w-full aspect-video max-h-[100svh] bg-black flex items-center justify-center">
-        {movie.video_url.startsWith("chunked://") && !accessToken ? (
+        {!accessToken ? (
           <Film className="h-10 w-10 text-primary animate-pulse" />
         ) : (
           <video
             ref={videoRef}
-            src={movie.video_url.startsWith("chunked://") ? `/api/public/video/${movie.id}?t=${encodeURIComponent(accessToken)}` : movie.video_url}
+            src={`/api/public/video/${movie.id}?t=${encodeURIComponent(accessToken)}`}
             controls
             autoPlay
             playsInline
