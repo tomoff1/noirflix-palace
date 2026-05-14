@@ -22,6 +22,7 @@ import { logAdminAction } from "@/lib/admin-log";
 import { CastManager } from "@/components/CastManager";
 import { useServerFn } from "@tanstack/react-start";
 import { adminChat, generateMovieMeta, moderateComment, telegramNotify } from "@/lib/admin-ai.functions";
+import { runIptvImport, iptvStats } from "@/lib/iptv-import.functions";
 
 export const Route = createFileRoute("/admin")({ component: Admin });
 
@@ -163,8 +164,6 @@ function Admin() {
       setGenLoading(false);
     }
   };
-  
-
 
   const autoModerate = async (c: any) => {
     setModLoadingId(c.id);
@@ -740,6 +739,7 @@ function Admin() {
             <TabsTrigger value="ai"><Bot className="h-4 w-4 mr-1" />Assistant IA</TabsTrigger>
             <TabsTrigger value="logs"><ScrollText className="h-4 w-4 mr-1" />Journal</TabsTrigger>
             <TabsTrigger value="live"><Sparkles className="h-4 w-4 mr-1" />Live & Export</TabsTrigger>
+            <TabsTrigger value="iptv"><DLIcon className="h-4 w-4 mr-1" />Import IPTV</TabsTrigger>
           </TabsList>
 
           {/* DASHBOARD */}
@@ -1405,6 +1405,11 @@ function Admin() {
               </Card>
             </div>
           </TabsContent>
+
+          {/* IMPORT IPTV */}
+          <TabsContent value="iptv">
+            <IptvImportPanel />
+          </TabsContent>
         </Tabs>
       </div>
     </div>
@@ -1477,3 +1482,131 @@ function SignupChart({ data }: { data: { day: string; n: number }[] }) {
     </div>
   );
 }
+
+function IptvImportPanel() {
+  const runImport = useServerFn(runIptvImport);
+  const fetchStats = useServerFn(iptvStats);
+  const [stats, setStats] = useState<any>(null);
+  const [running, setRunning] = useState(false);
+  const [opts, setOpts] = useState({
+    includeMovies: true,
+    includeSeries: true,
+    includeLive: true,
+    maxMovies: 2000,
+    maxSeries: 500,
+    maxLive: 1000,
+  });
+
+  const reload = async () => {
+    try {
+      const s = await fetchStats({});
+      setStats(s);
+    } catch (e: any) {
+      toast.error(e?.message || "Erreur stats");
+    }
+  };
+
+  useEffect(() => { reload(); }, []);
+
+  const handleRun = async () => {
+    setRunning(true);
+    toast.info("Import IPTV en cours… ça peut prendre 1-2 minutes.");
+    try {
+      const res = await runImport({ data: opts });
+      toast.success(
+        `Import OK · ${res.moviesAdded} films, ${res.seriesAdded} séries, ${res.liveAdded} chaînes`
+      );
+      await reload();
+    } catch (e: any) {
+      toast.error(e?.message || "Erreur import");
+    } finally {
+      setRunning(false);
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <Card className="p-6 gradient-card">
+        <h2 className="text-2xl text-display mb-2 flex items-center gap-2">
+          <DLIcon className="h-6 w-6 text-primary" /> Import IPTV (Xtream Codes)
+        </h2>
+        <p className="text-sm text-muted-foreground mb-4">
+          Récupère automatiquement films, séries et chaînes Live depuis ton serveur IPTV. Les doublons sont ignorés.
+        </p>
+
+        {stats && (
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+            <StatCard icon={<Film className="h-4 w-4" />} label="Films IPTV" value={stats.movies} />
+            <StatCard icon={<Tag className="h-4 w-4" />} label="Séries" value={stats.series} />
+            <StatCard icon={<ScrollText className="h-4 w-4" />} label="Épisodes" value={stats.episodes} />
+            <StatCard icon={<Sparkles className="h-4 w-4" />} label="Chaînes Live" value={stats.live} />
+          </div>
+        )}
+
+        <div className="grid sm:grid-cols-3 gap-4 mb-6">
+          <label className="flex items-center gap-2 p-3 rounded-lg border border-border cursor-pointer">
+            <input
+              type="checkbox"
+              checked={opts.includeMovies}
+              onChange={(e) => setOpts({ ...opts, includeMovies: e.target.checked })}
+            />
+            <span className="text-sm">Films VOD</span>
+          </label>
+          <label className="flex items-center gap-2 p-3 rounded-lg border border-border cursor-pointer">
+            <input
+              type="checkbox"
+              checked={opts.includeSeries}
+              onChange={(e) => setOpts({ ...opts, includeSeries: e.target.checked })}
+            />
+            <span className="text-sm">Séries</span>
+          </label>
+          <label className="flex items-center gap-2 p-3 rounded-lg border border-border cursor-pointer">
+            <input
+              type="checkbox"
+              checked={opts.includeLive}
+              onChange={(e) => setOpts({ ...opts, includeLive: e.target.checked })}
+            />
+            <span className="text-sm">Chaînes Live</span>
+          </label>
+        </div>
+
+        <div className="grid sm:grid-cols-3 gap-4 mb-6">
+          <div>
+            <Label>Max films</Label>
+            <Input type="number" value={opts.maxMovies} onChange={(e) => setOpts({ ...opts, maxMovies: Number(e.target.value) })} />
+          </div>
+          <div>
+            <Label>Max séries</Label>
+            <Input type="number" value={opts.maxSeries} onChange={(e) => setOpts({ ...opts, maxSeries: Number(e.target.value) })} />
+          </div>
+          <div>
+            <Label>Max chaînes</Label>
+            <Input type="number" value={opts.maxLive} onChange={(e) => setOpts({ ...opts, maxLive: Number(e.target.value) })} />
+          </div>
+        </div>
+
+        <Button onClick={handleRun} disabled={running} size="lg" className="w-full sm:w-auto">
+          <DLIcon className="h-5 w-5 mr-2" />
+          {running ? "Import en cours…" : "🚀 Lancer l'import maintenant"}
+        </Button>
+
+        {stats?.lastImport && (
+          <div className="mt-6 text-xs text-muted-foreground">
+            Dernier import : {new Date(stats.lastImport.started_at).toLocaleString("fr-FR")} ·
+            statut <b>{stats.lastImport.status}</b> ·
+            {stats.lastImport.movies_added} films, {stats.lastImport.series_added} séries, {stats.lastImport.live_added} chaînes
+            {stats.lastImport.error && <div className="text-destructive mt-1">{stats.lastImport.error}</div>}
+          </div>
+        )}
+      </Card>
+
+      <Card className="p-6 gradient-card">
+        <h3 className="font-semibold mb-2">💡 Astuce</h3>
+        <p className="text-sm text-muted-foreground">
+          Pour les épisodes de chaque série, va sur la page de la série après l'import et clique sur "Importer les épisodes" — c'est fait à la demande pour éviter de tout charger d'un coup.
+        </p>
+      </Card>
+    </div>
+  );
+}
+
