@@ -8,6 +8,20 @@ type Manifest = {
   chunks?: { path: string; size: number }[];
 };
 
+const CORS_HEADERS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+  "Access-Control-Allow-Headers": "Range, Content-Type, Authorization, X-Requested-With, Accept, Origin",
+  "Access-Control-Expose-Headers": "Content-Length, Content-Range, Accept-Ranges, Content-Type",
+  "Access-Control-Max-Age": "86400",
+};
+
+const withCors = (response: Response) => {
+  const headers = new Headers(response.headers);
+  Object.entries(CORS_HEADERS).forEach(([key, value]) => headers.set(key, value));
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+};
+
 // On garde la cap basse pour iOS Safari : il ouvre beaucoup de requêtes Range
 // en parallèle et on ne veut pas saturer le Worker.
 const MAX_RESPONSE_BYTES = 2 * 1024 * 1024; // 2MB par réponse
@@ -34,7 +48,20 @@ const guessRemoteContentType = (videoUrl: string, upstreamType: string | null) =
 const proxyRemoteVideo = async (request: Request, videoUrl: string) => {
   const target = new URL(videoUrl);
   if (target.protocol !== "http:" && target.protocol !== "https:") {
-    return new Response("Video URL invalide", { status: 400 });
+    return withCors(new Response("Video URL invalide", { status: 400 }));
+  }
+
+  const isPlaylist = target.pathname.toLowerCase().endsWith(".m3u8");
+  if (isPlaylist) {
+    const upstream = await fetch(target, { headers: { "User-Agent": "Mozilla/5.0", Accept: "application/vnd.apple.mpegurl,*/*" } });
+    if (!upstream.ok) return withCors(new Response("Source vidéo indisponible", { status: upstream.status || 502 }));
+    const body = await upstream.text();
+    const base = new URL(videoUrl);
+    const rewritten = body.replace(/^(?!#)(\S+)$/gm, (line) => {
+      const absolute = new URL(line.trim(), base).toString();
+      return `/api/public/video-proxy?u=${encodeURIComponent(absolute)}`;
+    });
+    return withCors(new Response(rewritten, { headers: { "Content-Type": "application/vnd.apple.mpegurl", "Cache-Control": "private, no-store" } }));
   }
 
   const requestedRange = request.headers.get("range") || "bytes=0-";
@@ -52,7 +79,7 @@ const proxyRemoteVideo = async (request: Request, videoUrl: string) => {
   });
 
   if (!upstream.ok && upstream.status !== 206) {
-    return new Response("Source vidéo indisponible", { status: upstream.status || 502 });
+    return withCors(new Response("Source vidéo indisponible", { status: upstream.status || 502 }));
   }
 
   const headers: Record<string, string> = {
@@ -66,10 +93,10 @@ const proxyRemoteVideo = async (request: Request, videoUrl: string) => {
   if (contentLength) headers["Content-Length"] = contentLength;
   if (contentRange) headers["Content-Range"] = contentRange;
 
-  return new Response(upstream.body, {
+  return withCors(new Response(upstream.body, {
     status: upstream.status === 206 || contentRange ? 206 : 200,
     headers,
-  });
+  }));
 };
 
 const parseRange = (range: string | null, totalSize: number) => {
