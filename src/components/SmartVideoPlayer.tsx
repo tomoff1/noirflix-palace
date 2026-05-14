@@ -6,6 +6,7 @@ type SmartVideoPlayerProps = {
   poster?: string | null;
   className?: string;
   autoPlay?: boolean;
+  onVideoRef?: (video: HTMLVideoElement | null) => void;
   onTimeUpdate?: () => void;
   onError?: (message: string) => void;
 };
@@ -18,10 +19,15 @@ function isHlsSource(src: string) {
   }
 }
 
-export function SmartVideoPlayer({ src, poster, className, autoPlay = true, onTimeUpdate, onError }: SmartVideoPlayerProps) {
+export function SmartVideoPlayer({ src, poster, className, autoPlay = true, onVideoRef, onTimeUpdate, onError }: SmartVideoPlayerProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [error, setError] = useState<string | null>(null);
   const sourceUrl = useMemo(() => src, [src]);
+
+  useEffect(() => {
+    onVideoRef?.(videoRef.current);
+    return () => onVideoRef?.(null);
+  }, [onVideoRef]);
 
   useEffect(() => {
     const video = videoRef.current;
