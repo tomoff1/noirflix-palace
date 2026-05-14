@@ -164,8 +164,7 @@ function Admin() {
       setGenLoading(false);
     }
   };
-  
-
+}
 
   const autoModerate = async (c: any) => {
     setModLoadingId(c.id);
