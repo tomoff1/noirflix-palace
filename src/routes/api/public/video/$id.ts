@@ -37,7 +37,12 @@ const proxyRemoteVideo = async (request: Request, videoUrl: string) => {
     return new Response("Video URL invalide", { status: 400 });
   }
 
-  const range = request.headers.get("range") || `bytes=0-${MAX_RESPONSE_BYTES - 1}`;
+  const requestedRange = request.headers.get("range") || "bytes=0-";
+  const match = requestedRange.match(/^bytes=(\d*)-(\d*)$/);
+  const start = match?.[1] ? Number(match[1]) : 0;
+  const requestedEnd = match?.[2] ? Number(match[2]) : start + MAX_RESPONSE_BYTES - 1;
+  const end = Math.min(requestedEnd, start + MAX_RESPONSE_BYTES - 1);
+  const range = Number.isFinite(start) && Number.isFinite(end) ? `bytes=${start}-${end}` : `bytes=0-${MAX_RESPONSE_BYTES - 1}`;
   const upstream = await fetch(target, {
     headers: {
       Range: range,
