@@ -29,6 +29,7 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as WatchIdRouteImport } from './routes/watch.$id'
+import { Route as SeriesIdRouteImport } from './routes/series.$id'
 import { Route as MovieIdRouteImport } from './routes/movie.$id'
 import { Route as MesListesIdRouteImport } from './routes/mes-listes.$id'
 import { Route as LegalTermsRouteImport } from './routes/legal.terms'
@@ -138,6 +139,11 @@ const WatchIdRoute = WatchIdRouteImport.update({
   path: '/watch/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SeriesIdRoute = SeriesIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => SeriesRoute,
+} as any)
 const MovieIdRoute = MovieIdRouteImport.update({
   id: '/movie/$id',
   path: '/movie/$id',
@@ -197,7 +203,7 @@ export interface FileRoutesByFullPath {
   '/profil': typeof ProfilRoute
   '/quiz': typeof QuizRoute
   '/recommandations': typeof RecommandationsRoute
-  '/series': typeof SeriesRoute
+  '/series': typeof SeriesRouteWithChildren
   '/support': typeof SupportRoute
   '/telechargements': typeof TelechargementsRoute
   '/legal/cookies': typeof LegalCookiesRoute
@@ -205,6 +211,7 @@ export interface FileRoutesByFullPath {
   '/legal/terms': typeof LegalTermsRoute
   '/mes-listes/$id': typeof MesListesIdRoute
   '/movie/$id': typeof MovieIdRoute
+  '/series/$id': typeof SeriesIdRoute
   '/watch/$id': typeof WatchIdRoute
   '/api/public/log-login': typeof ApiPublicLogLoginRoute
   '/api/public/upload-video-chunk': typeof ApiPublicUploadVideoChunkRoute
@@ -227,7 +234,7 @@ export interface FileRoutesByTo {
   '/profil': typeof ProfilRoute
   '/quiz': typeof QuizRoute
   '/recommandations': typeof RecommandationsRoute
-  '/series': typeof SeriesRoute
+  '/series': typeof SeriesRouteWithChildren
   '/support': typeof SupportRoute
   '/telechargements': typeof TelechargementsRoute
   '/legal/cookies': typeof LegalCookiesRoute
@@ -235,6 +242,7 @@ export interface FileRoutesByTo {
   '/legal/terms': typeof LegalTermsRoute
   '/mes-listes/$id': typeof MesListesIdRoute
   '/movie/$id': typeof MovieIdRoute
+  '/series/$id': typeof SeriesIdRoute
   '/watch/$id': typeof WatchIdRoute
   '/api/public/log-login': typeof ApiPublicLogLoginRoute
   '/api/public/upload-video-chunk': typeof ApiPublicUploadVideoChunkRoute
@@ -258,7 +266,7 @@ export interface FileRoutesById {
   '/profil': typeof ProfilRoute
   '/quiz': typeof QuizRoute
   '/recommandations': typeof RecommandationsRoute
-  '/series': typeof SeriesRoute
+  '/series': typeof SeriesRouteWithChildren
   '/support': typeof SupportRoute
   '/telechargements': typeof TelechargementsRoute
   '/legal/cookies': typeof LegalCookiesRoute
@@ -266,6 +274,7 @@ export interface FileRoutesById {
   '/legal/terms': typeof LegalTermsRoute
   '/mes-listes/$id': typeof MesListesIdRoute
   '/movie/$id': typeof MovieIdRoute
+  '/series/$id': typeof SeriesIdRoute
   '/watch/$id': typeof WatchIdRoute
   '/api/public/log-login': typeof ApiPublicLogLoginRoute
   '/api/public/upload-video-chunk': typeof ApiPublicUploadVideoChunkRoute
@@ -298,6 +307,7 @@ export interface FileRouteTypes {
     | '/legal/terms'
     | '/mes-listes/$id'
     | '/movie/$id'
+    | '/series/$id'
     | '/watch/$id'
     | '/api/public/log-login'
     | '/api/public/upload-video-chunk'
@@ -328,6 +338,7 @@ export interface FileRouteTypes {
     | '/legal/terms'
     | '/mes-listes/$id'
     | '/movie/$id'
+    | '/series/$id'
     | '/watch/$id'
     | '/api/public/log-login'
     | '/api/public/upload-video-chunk'
@@ -358,6 +369,7 @@ export interface FileRouteTypes {
     | '/legal/terms'
     | '/mes-listes/$id'
     | '/movie/$id'
+    | '/series/$id'
     | '/watch/$id'
     | '/api/public/log-login'
     | '/api/public/upload-video-chunk'
@@ -381,7 +393,7 @@ export interface RootRouteChildren {
   ProfilRoute: typeof ProfilRoute
   QuizRoute: typeof QuizRoute
   RecommandationsRoute: typeof RecommandationsRoute
-  SeriesRoute: typeof SeriesRoute
+  SeriesRoute: typeof SeriesRouteWithChildren
   SupportRoute: typeof SupportRoute
   TelechargementsRoute: typeof TelechargementsRoute
   LegalCookiesRoute: typeof LegalCookiesRoute
@@ -536,6 +548,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WatchIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/series/$id': {
+      id: '/series/$id'
+      path: '/$id'
+      fullPath: '/series/$id'
+      preLoaderRoute: typeof SeriesIdRouteImport
+      parentRoute: typeof SeriesRoute
+    }
     '/movie/$id': {
       id: '/movie/$id'
       path: '/movie/$id'
@@ -607,6 +626,17 @@ const MesListesRouteWithChildren = MesListesRoute._addFileChildren(
   MesListesRouteChildren,
 )
 
+interface SeriesRouteChildren {
+  SeriesIdRoute: typeof SeriesIdRoute
+}
+
+const SeriesRouteChildren: SeriesRouteChildren = {
+  SeriesIdRoute: SeriesIdRoute,
+}
+
+const SeriesRouteWithChildren =
+  SeriesRoute._addFileChildren(SeriesRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
@@ -624,7 +654,7 @@ const rootRouteChildren: RootRouteChildren = {
   ProfilRoute: ProfilRoute,
   QuizRoute: QuizRoute,
   RecommandationsRoute: RecommandationsRoute,
-  SeriesRoute: SeriesRoute,
+  SeriesRoute: SeriesRouteWithChildren,
   SupportRoute: SupportRoute,
   TelechargementsRoute: TelechargementsRoute,
   LegalCookiesRoute: LegalCookiesRoute,
