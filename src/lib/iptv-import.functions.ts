@@ -192,11 +192,10 @@ export const runIptvImport = createServerFn({ method: "POST" })
     try {
       // ---------- VOD / Films ----------
       if (data.includeMovies) {
-        const [vod, vodCategories] = await Promise.all([
+        const [vod] = await Promise.all([
           xtream<XtreamVod[]>("get_vod_streams"),
           xtreamSafe<XtreamCategory[]>("get_vod_categories", []),
         ]);
-        const categories = categoryMap(vodCategories);
         const slice = vod.slice(0, data.maxMovies);
 
         // dedupe vs existing
