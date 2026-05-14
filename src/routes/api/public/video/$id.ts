@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { proxyRemoteMedia } from "@/lib/media-proxy.server";
 
 type Manifest = {
   contentType?: string;
@@ -138,7 +139,7 @@ const handleVideoRequest = async (request: Request, params: { id: string }) => {
           .from("movies").select("video_url").eq("id", params.id).maybeSingle();
         if (movieError || !movie?.video_url) return withCors(new Response("Not found", { status: 404 }));
 
-        if (!movie.video_url.startsWith("chunked://videos/")) return proxyRemoteVideo(request, movie.video_url);
+        if (!movie.video_url.startsWith("chunked://videos/")) return proxyRemoteMedia(request, movie.video_url);
 
         const manifestPath = movie.video_url.replace("chunked://videos/", "");
         const { data: manifestFile, error: manifestError } = await supabaseAdmin.storage
