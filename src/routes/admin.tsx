@@ -1406,6 +1406,11 @@ function Admin() {
               </Card>
             </div>
           </TabsContent>
+
+          {/* IMPORT IPTV */}
+          <TabsContent value="iptv">
+            <IptvImportPanel />
+          </TabsContent>
         </Tabs>
       </div>
     </div>
