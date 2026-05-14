@@ -235,6 +235,78 @@ export type Database = {
         }
         Relationships: []
       }
+      iptv_imports: {
+        Row: {
+          episodes_added: number
+          error: string | null
+          finished_at: string | null
+          id: string
+          live_added: number
+          movies_added: number
+          series_added: number
+          started_at: string
+          status: string
+          triggered_by: string | null
+        }
+        Insert: {
+          episodes_added?: number
+          error?: string | null
+          finished_at?: string | null
+          id?: string
+          live_added?: number
+          movies_added?: number
+          series_added?: number
+          started_at?: string
+          status?: string
+          triggered_by?: string | null
+        }
+        Update: {
+          episodes_added?: number
+          error?: string | null
+          finished_at?: string | null
+          id?: string
+          live_added?: number
+          movies_added?: number
+          series_added?: number
+          started_at?: string
+          status?: string
+          triggered_by?: string | null
+        }
+        Relationships: []
+      }
+      live_channels: {
+        Row: {
+          category: string | null
+          created_at: string
+          epg_channel_id: string | null
+          id: string
+          iptv_stream_id: number | null
+          logo_url: string | null
+          name: string
+          stream_url: string
+        }
+        Insert: {
+          category?: string | null
+          created_at?: string
+          epg_channel_id?: string | null
+          id?: string
+          iptv_stream_id?: number | null
+          logo_url?: string | null
+          name: string
+          stream_url: string
+        }
+        Update: {
+          category?: string | null
+          created_at?: string
+          epg_channel_id?: string | null
+          id?: string
+          iptv_stream_id?: number | null
+          logo_url?: string | null
+          name?: string
+          stream_url?: string
+        }
+        Relationships: []
+      }
       login_attempts: {
         Row: {
           created_at: string
@@ -361,6 +433,7 @@ export type Database = {
           featured: boolean | null
           file_size_gb: number | null
           id: string
+          iptv_stream_id: number | null
           original_language: string | null
           original_title: string | null
           poster_url: string | null
@@ -381,6 +454,7 @@ export type Database = {
           featured?: boolean | null
           file_size_gb?: number | null
           id?: string
+          iptv_stream_id?: number | null
           original_language?: string | null
           original_title?: string | null
           poster_url?: string | null
@@ -401,6 +475,7 @@ export type Database = {
           featured?: boolean | null
           file_size_gb?: number | null
           id?: string
+          iptv_stream_id?: number | null
           original_language?: string | null
           original_title?: string | null
           poster_url?: string | null
@@ -499,6 +574,101 @@ export type Database = {
           referrer_id?: string
         }
         Relationships: []
+      }
+      series: {
+        Row: {
+          backdrop_url: string | null
+          category: string | null
+          cover_url: string | null
+          created_at: string
+          genre: string | null
+          id: string
+          iptv_series_id: number | null
+          plot: string | null
+          rating: number | null
+          release_year: number | null
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          backdrop_url?: string | null
+          category?: string | null
+          cover_url?: string | null
+          created_at?: string
+          genre?: string | null
+          id?: string
+          iptv_series_id?: number | null
+          plot?: string | null
+          rating?: number | null
+          release_year?: number | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          backdrop_url?: string | null
+          category?: string | null
+          cover_url?: string | null
+          created_at?: string
+          genre?: string | null
+          id?: string
+          iptv_series_id?: number | null
+          plot?: string | null
+          rating?: number | null
+          release_year?: number | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      series_episodes: {
+        Row: {
+          created_at: string
+          duration_minutes: number | null
+          episode: number
+          id: string
+          iptv_episode_id: number | null
+          plot: string | null
+          season: number
+          series_id: string
+          thumbnail_url: string | null
+          title: string | null
+          video_url: string
+        }
+        Insert: {
+          created_at?: string
+          duration_minutes?: number | null
+          episode?: number
+          id?: string
+          iptv_episode_id?: number | null
+          plot?: string | null
+          season?: number
+          series_id: string
+          thumbnail_url?: string | null
+          title?: string | null
+          video_url: string
+        }
+        Update: {
+          created_at?: string
+          duration_minutes?: number | null
+          episode?: number
+          id?: string
+          iptv_episode_id?: number | null
+          plot?: string | null
+          season?: number
+          series_id?: string
+          thumbnail_url?: string | null
+          title?: string | null
+          video_url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "series_episodes_series_id_fkey"
+            columns: ["series_id"]
+            isOneToOne: false
+            referencedRelation: "series"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_badges: {
         Row: {
