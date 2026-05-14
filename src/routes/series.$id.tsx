@@ -8,6 +8,7 @@ import { importSeriesEpisodes } from "@/lib/iptv-import.functions";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import { Play, Download as DLIcon, Tv2 } from "lucide-react";
+import { SmartVideoPlayer } from "@/components/SmartVideoPlayer";
 
 export const Route = createFileRoute("/series/$id")({
   component: SerieDetail,
@@ -39,6 +40,8 @@ function SerieDetail() {
   const [importing, setImporting] = useState(false);
   const [current, setCurrent] = useState<Episode | null>(null);
   const importEps = useServerFn(importSeriesEpisodes);
+
+  const mediaSrc = (url: string) => `/api/public/video-proxy?u=${encodeURIComponent(url)}`;
 
   const load = async () => {
     setLoading(true);
@@ -126,7 +129,7 @@ function SerieDetail() {
         {current && (
           <div className="mb-8 rounded-2xl overflow-hidden border border-border bg-card">
             <div className="aspect-video bg-black">
-              <video key={current.id} src={current.video_url.startsWith("http://") ? `${current.video_url.replace("http://", "https://")}` : current.video_url} controls autoPlay playsInline className="w-full h-full" />
+              <SmartVideoPlayer key={current.id} src={mediaSrc(current.video_url)} className="w-full h-full" />
             </div>
             <div className="p-4 flex items-center justify-between">
               <div className="font-semibold">
