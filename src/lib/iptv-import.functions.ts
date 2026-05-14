@@ -192,7 +192,11 @@ export const runIptvImport = createServerFn({ method: "POST" })
     try {
       // ---------- VOD / Films ----------
       if (data.includeMovies) {
-        const vod = await xtream<XtreamVod[]>("get_vod_streams");
+        const [vod, vodCategories] = await Promise.all([
+          xtream<XtreamVod[]>("get_vod_streams"),
+          xtreamSafe<XtreamCategory[]>("get_vod_categories", []),
+        ]);
+        const categories = categoryMap(vodCategories);
         const slice = vod.slice(0, data.maxMovies);
 
         // dedupe vs existing
@@ -204,22 +208,25 @@ export const runIptvImport = createServerFn({ method: "POST" })
           (existing ?? []).map((m) => Number(m.iptv_stream_id))
         );
 
-        const rows = slice
+        const rows = validRows(slice
           .filter((v) => !existingSet.has(Number(v.stream_id)))
           .map((v) => ({
             title: v.name || `Film ${v.stream_id}`,
-            poster_url: v.stream_icon || null,
+            poster_url: v.stream_icon || v.cover || v.movie_image || v.info?.movie_image || v.info?.cover_big || null,
+            backdrop_url: firstImage(v.info?.backdrop_path),
             video_url: `${url}/movie/${username}/${password}/${v.stream_id}.${v.container_extension || "mp4"}`,
             iptv_stream_id: v.stream_id,
-            description: v.plot || null,
-          }));
+            description: v.plot || v.info?.plot || null,
+            release_year: parseYear(v.info?.releasedate || v.info?.releaseDate),
+            duration_minutes: parseDurationMinutes(v),
+            quality: "IPTV",
+            original_language: "FR",
+            file_size_gb: null,
+            featured: false,
+            category_id: null,
+          })), "iptv_stream_id");
 
-        // batch insert (chunks of 200)
-        for (let i = 0; i < rows.length; i += 200) {
-          const chunk = rows.slice(i, i + 200);
-          const { error } = await supabaseAdmin.from("movies").insert(chunk);
-          if (!error) moviesAdded += chunk.length;
-        }
+        moviesAdded = await insertInChunks("movies", rows, 200);
       }
 
       // ---------- Live channels ----------
