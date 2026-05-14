@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Navbar } from "@/components/Navbar";
 import { Input } from "@/components/ui/input";
 import { Tv, Search } from "lucide-react";
+import { SmartVideoPlayer } from "@/components/SmartVideoPlayer";
 
 export const Route = createFileRoute("/live")({
   component: LivePage,
@@ -29,6 +30,8 @@ function LivePage() {
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<string>("all");
   const [current, setCurrent] = useState<Channel | null>(null);
+
+  const mediaSrc = (url: string) => `/api/public/video-proxy?u=${encodeURIComponent(url)}`;
 
   useEffect(() => {
     (async () => {
@@ -71,13 +74,7 @@ function LivePage() {
         {current && (
           <div className="mb-8 rounded-2xl overflow-hidden border border-border bg-card">
             <div className="aspect-video bg-black">
-              <video
-                key={current.id}
-                src={current.stream_url}
-                controls
-                autoPlay
-                className="w-full h-full"
-              />
+              <SmartVideoPlayer key={current.id} src={mediaSrc(current.stream_url)} className="w-full h-full" />
             </div>
             <div className="p-4 flex items-center justify-between">
               <div className="flex items-center gap-3">

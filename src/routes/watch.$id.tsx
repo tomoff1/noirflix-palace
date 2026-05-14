@@ -5,6 +5,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Film, Heart, Eye } from "lucide-react";
 import { toast } from "sonner";
+import { SmartVideoPlayer } from "@/components/SmartVideoPlayer";
 
 export const Route = createFileRoute("/watch/$id")({
   component: Watch,
@@ -23,7 +24,7 @@ function Watch() {
   const [movie, setMovie] = useState<Movie | null>(null);
   const [isFav, setIsFav] = useState(false);
   const [accessToken, setAccessToken] = useState<string>("");
-  const videoRef = useRef<HTMLVideoElement>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
   const lastSavedRef = useRef(0);
   const viewedRef = useRef(false);
 
@@ -88,17 +89,12 @@ function Watch() {
         {!accessToken ? (
           <Film className="h-10 w-10 text-primary animate-pulse" />
         ) : (
-          <video
-            ref={videoRef}
+          <SmartVideoPlayer
             src={`/api/public/video/${movie.id}?t=${encodeURIComponent(accessToken)}`}
-            controls
-            autoPlay
-            playsInline
-            preload="metadata"
-            
+            poster={movie.backdrop_url}
+            onVideoRef={(video) => { videoRef.current = video; }}
             onTimeUpdate={onTimeUpdate}
             onError={() => toast.error("Lecture impossible. Essaie de recharger ou change de réseau.")}
-            poster={movie.backdrop_url ?? undefined}
             className="w-full h-full"
           />
         )}

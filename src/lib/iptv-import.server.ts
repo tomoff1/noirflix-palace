@@ -129,6 +129,11 @@ function validRows<T extends Record<string, unknown>>(rows: T[], key: keyof T) {
   });
 }
 
+function isBrowserPlayableVod(item: XtreamVod) {
+  const ext = (item.container_extension || "mp4").toLowerCase();
+  return ["mp4", "m4v", "mov", "webm", "m3u8"].includes(ext);
+}
+
 async function insertInChunks(table: "movies" | "live_channels" | "series", rows: any[], size: number) {
   let added = 0;
   for (let i = 0; i < rows.length; i += size) {
@@ -169,7 +174,7 @@ export async function runIptvImportJob(options: IptvImportOptions, userId: strin
       const slice = vod.slice(0, options.maxMovies);
       const { data: existing } = await supabaseAdmin.from("movies").select("iptv_stream_id").not("iptv_stream_id", "is", null);
       const existingSet = new Set((existing ?? []).map((m) => Number(m.iptv_stream_id)));
-      const rows = validRows(slice.filter((v) => !existingSet.has(Number(v.stream_id))).map((v) => ({
+      const rows = validRows(slice.filter((v) => isBrowserPlayableVod(v) && !existingSet.has(Number(v.stream_id))).map((v) => ({
         title: v.name || `Film ${v.stream_id}`,
         poster_url: v.stream_icon || v.cover || v.movie_image || v.info?.movie_image || v.info?.cover_big || null,
         backdrop_url: firstImage(v.info?.backdrop_path),

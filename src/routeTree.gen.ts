@@ -35,6 +35,7 @@ import { Route as MesListesIdRouteImport } from './routes/mes-listes.$id'
 import { Route as LegalTermsRouteImport } from './routes/legal.terms'
 import { Route as LegalPrivacyRouteImport } from './routes/legal.privacy'
 import { Route as LegalCookiesRouteImport } from './routes/legal.cookies'
+import { Route as ApiPublicVideoProxyRouteImport } from './routes/api/public/video-proxy'
 import { Route as ApiPublicUploadVideoChunkRouteImport } from './routes/api/public/upload-video-chunk'
 import { Route as ApiPublicLogLoginRouteImport } from './routes/api/public/log-login'
 import { Route as ApiPublicVideoIdRouteImport } from './routes/api/public/video/$id'
@@ -169,6 +170,11 @@ const LegalCookiesRoute = LegalCookiesRouteImport.update({
   path: '/legal/cookies',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicVideoProxyRoute = ApiPublicVideoProxyRouteImport.update({
+  id: '/api/public/video-proxy',
+  path: '/api/public/video-proxy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicUploadVideoChunkRoute =
   ApiPublicUploadVideoChunkRouteImport.update({
     id: '/api/public/upload-video-chunk',
@@ -215,6 +221,7 @@ export interface FileRoutesByFullPath {
   '/watch/$id': typeof WatchIdRoute
   '/api/public/log-login': typeof ApiPublicLogLoginRoute
   '/api/public/upload-video-chunk': typeof ApiPublicUploadVideoChunkRoute
+  '/api/public/video-proxy': typeof ApiPublicVideoProxyRoute
   '/api/public/video/$id': typeof ApiPublicVideoIdRoute
 }
 export interface FileRoutesByTo {
@@ -246,6 +253,7 @@ export interface FileRoutesByTo {
   '/watch/$id': typeof WatchIdRoute
   '/api/public/log-login': typeof ApiPublicLogLoginRoute
   '/api/public/upload-video-chunk': typeof ApiPublicUploadVideoChunkRoute
+  '/api/public/video-proxy': typeof ApiPublicVideoProxyRoute
   '/api/public/video/$id': typeof ApiPublicVideoIdRoute
 }
 export interface FileRoutesById {
@@ -278,6 +286,7 @@ export interface FileRoutesById {
   '/watch/$id': typeof WatchIdRoute
   '/api/public/log-login': typeof ApiPublicLogLoginRoute
   '/api/public/upload-video-chunk': typeof ApiPublicUploadVideoChunkRoute
+  '/api/public/video-proxy': typeof ApiPublicVideoProxyRoute
   '/api/public/video/$id': typeof ApiPublicVideoIdRoute
 }
 export interface FileRouteTypes {
@@ -311,6 +320,7 @@ export interface FileRouteTypes {
     | '/watch/$id'
     | '/api/public/log-login'
     | '/api/public/upload-video-chunk'
+    | '/api/public/video-proxy'
     | '/api/public/video/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -342,6 +352,7 @@ export interface FileRouteTypes {
     | '/watch/$id'
     | '/api/public/log-login'
     | '/api/public/upload-video-chunk'
+    | '/api/public/video-proxy'
     | '/api/public/video/$id'
   id:
     | '__root__'
@@ -373,6 +384,7 @@ export interface FileRouteTypes {
     | '/watch/$id'
     | '/api/public/log-login'
     | '/api/public/upload-video-chunk'
+    | '/api/public/video-proxy'
     | '/api/public/video/$id'
   fileRoutesById: FileRoutesById
 }
@@ -403,6 +415,7 @@ export interface RootRouteChildren {
   WatchIdRoute: typeof WatchIdRoute
   ApiPublicLogLoginRoute: typeof ApiPublicLogLoginRoute
   ApiPublicUploadVideoChunkRoute: typeof ApiPublicUploadVideoChunkRoute
+  ApiPublicVideoProxyRoute: typeof ApiPublicVideoProxyRoute
   ApiPublicVideoIdRoute: typeof ApiPublicVideoIdRoute
 }
 
@@ -590,6 +603,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LegalCookiesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/video-proxy': {
+      id: '/api/public/video-proxy'
+      path: '/api/public/video-proxy'
+      fullPath: '/api/public/video-proxy'
+      preLoaderRoute: typeof ApiPublicVideoProxyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/upload-video-chunk': {
       id: '/api/public/upload-video-chunk'
       path: '/api/public/upload-video-chunk'
@@ -664,6 +684,7 @@ const rootRouteChildren: RootRouteChildren = {
   WatchIdRoute: WatchIdRoute,
   ApiPublicLogLoginRoute: ApiPublicLogLoginRoute,
   ApiPublicUploadVideoChunkRoute: ApiPublicUploadVideoChunkRoute,
+  ApiPublicVideoProxyRoute: ApiPublicVideoProxyRoute,
   ApiPublicVideoIdRoute: ApiPublicVideoIdRoute,
 }
 export const routeTree = rootRouteImport
