@@ -6,22 +6,39 @@ type XtreamVod = {
   stream_id: number;
   name: string;
   stream_icon?: string;
+  cover?: string;
+  movie_image?: string;
   category_name?: string;
+  category_id?: string | number;
   container_extension?: string;
   added?: string;
   rating?: string;
   plot?: string;
+  info?: {
+    plot?: string;
+    movie_image?: string;
+    cover_big?: string;
+    backdrop_path?: string | string[];
+    duration_secs?: string | number;
+    duration?: string;
+    releasedate?: string;
+    releaseDate?: string;
+  };
 };
 
 type XtreamSeries = {
   series_id: number;
   name: string;
   cover?: string;
+  cover_big?: string;
+  backdrop_path?: string | string[];
   plot?: string;
   genre?: string;
   releaseDate?: string;
+  last_modified?: string;
   rating?: string;
   category_name?: string;
+  category_id?: string | number;
 };
 
 type XtreamLive = {
@@ -29,7 +46,13 @@ type XtreamLive = {
   name: string;
   stream_icon?: string;
   category_name?: string;
+  category_id?: string | number;
   epg_channel_id?: string;
+};
+
+type XtreamCategory = {
+  category_id: string | number;
+  category_name: string;
 };
 
 function getCreds() {
@@ -44,12 +67,74 @@ function getCreds() {
 
 async function xtream<T>(action: string): Promise<T> {
   const { url, username, password } = getCreds();
-  const r = await fetch(
-    `${url}/player_api.php?username=${encodeURIComponent(username)}&password=${encodeURIComponent(password)}&action=${action}`,
-    { headers: { "User-Agent": "Mozilla/5.0" } }
-  );
-  if (!r.ok) throw new Error(`Xtream ${action} failed: ${r.status}`);
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 30000);
+  const endpoint = `${url}/player_api.php?username=${encodeURIComponent(username)}&password=${encodeURIComponent(password)}&action=${action}`;
+  const r = await fetch(endpoint, {
+    headers: { "User-Agent": "Mozilla/5.0" },
+    signal: controller.signal,
+  }).finally(() => clearTimeout(timeout));
+  if (!r.ok) throw new Error(`Le serveur IPTV a refusé ${action} (${r.status})`);
   return r.json() as Promise<T>;
+}
+
+async function xtreamSafe<T>(action: string, fallback: T): Promise<T> {
+  try {
+    return await xtream<T>(action);
+  } catch (error) {
+    console.warn(`IPTV optional action failed: ${action}`, error);
+    return fallback;
+  }
+}
+
+function categoryMap(categories: XtreamCategory[]) {
+  return new Map(categories.map((c) => [String(c.category_id), c.category_name]));
+}
+
+function categoryName(categoryId: unknown, fallback: string | undefined, categories: Map<string, string>) {
+  return fallback || categories.get(String(categoryId ?? "")) || null;
+}
+
+function firstImage(value: string | string[] | undefined) {
+  return Array.isArray(value) ? value[0] || null : value || null;
+}
+
+function parseYear(value?: string) {
+  const match = value?.match(/(19|20)\d{2}/);
+  return match ? Number(match[0]) : null;
+}
+
+function parseDurationMinutes(item: XtreamVod) {
+  const seconds = item.info?.duration_secs;
+  if (seconds && Number(seconds) > 0) return Math.round(Number(seconds) / 60);
+  const duration = item.info?.duration;
+  const parts = duration?.split(":").map((part) => Number(part));
+  if (parts?.length === 3 && parts.every(Number.isFinite)) return parts[0] * 60 + parts[1];
+  if (parts?.length === 2 && parts.every(Number.isFinite)) return parts[0] * 60 + parts[1];
+  return null;
+}
+
+function validRows<T extends { [key: string]: unknown }>(rows: T[], key: keyof T) {
+  const seen = new Set<string>();
+  return rows.filter((row) => {
+    const value = row[key];
+    if (value == null || value === "") return false;
+    const marker = String(value);
+    if (seen.has(marker)) return false;
+    seen.add(marker);
+    return true;
+  });
+}
+
+async function insertInChunks(table: "movies" | "live_channels" | "series", rows: any[], size: number) {
+  let added = 0;
+  for (let i = 0; i < rows.length; i += size) {
+    const chunk = rows.slice(i, i + size);
+    const { error } = await supabaseAdmin.from(table).insert(chunk);
+    if (error) throw new Error(`${table}: ${error.message}`);
+    added += chunk.length;
+  }
+  return added;
 }
 
 async function assertAdmin(userId: string) {
