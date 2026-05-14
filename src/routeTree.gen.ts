@@ -11,11 +11,13 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as TelechargementsRouteImport } from './routes/telechargements'
 import { Route as SupportRouteImport } from './routes/support'
+import { Route as SeriesRouteImport } from './routes/series'
 import { Route as RecommandationsRouteImport } from './routes/recommandations'
 import { Route as QuizRouteImport } from './routes/quiz'
 import { Route as ProfilRouteImport } from './routes/profil'
 import { Route as MesListesRouteImport } from './routes/mes-listes'
 import { Route as MesConnexionsRouteImport } from './routes/mes-connexions'
+import { Route as LiveRouteImport } from './routes/live'
 import { Route as InviterRouteImport } from './routes/inviter'
 import { Route as FavoritesRouteImport } from './routes/favorites'
 import { Route as DiscussionRouteImport } from './routes/discussion'
@@ -46,6 +48,11 @@ const SupportRoute = SupportRouteImport.update({
   path: '/support',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SeriesRoute = SeriesRouteImport.update({
+  id: '/series',
+  path: '/series',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RecommandationsRoute = RecommandationsRouteImport.update({
   id: '/recommandations',
   path: '/recommandations',
@@ -69,6 +76,11 @@ const MesListesRoute = MesListesRouteImport.update({
 const MesConnexionsRoute = MesConnexionsRouteImport.update({
   id: '/mes-connexions',
   path: '/mes-connexions',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LiveRoute = LiveRouteImport.update({
+  id: '/live',
+  path: '/live',
   getParentRoute: () => rootRouteImport,
 } as any)
 const InviterRoute = InviterRouteImport.update({
@@ -179,11 +191,13 @@ export interface FileRoutesByFullPath {
   '/discussion': typeof DiscussionRoute
   '/favorites': typeof FavoritesRoute
   '/inviter': typeof InviterRoute
+  '/live': typeof LiveRoute
   '/mes-connexions': typeof MesConnexionsRoute
   '/mes-listes': typeof MesListesRouteWithChildren
   '/profil': typeof ProfilRoute
   '/quiz': typeof QuizRoute
   '/recommandations': typeof RecommandationsRoute
+  '/series': typeof SeriesRoute
   '/support': typeof SupportRoute
   '/telechargements': typeof TelechargementsRoute
   '/legal/cookies': typeof LegalCookiesRoute
@@ -207,11 +221,13 @@ export interface FileRoutesByTo {
   '/discussion': typeof DiscussionRoute
   '/favorites': typeof FavoritesRoute
   '/inviter': typeof InviterRoute
+  '/live': typeof LiveRoute
   '/mes-connexions': typeof MesConnexionsRoute
   '/mes-listes': typeof MesListesRouteWithChildren
   '/profil': typeof ProfilRoute
   '/quiz': typeof QuizRoute
   '/recommandations': typeof RecommandationsRoute
+  '/series': typeof SeriesRoute
   '/support': typeof SupportRoute
   '/telechargements': typeof TelechargementsRoute
   '/legal/cookies': typeof LegalCookiesRoute
@@ -236,11 +252,13 @@ export interface FileRoutesById {
   '/discussion': typeof DiscussionRoute
   '/favorites': typeof FavoritesRoute
   '/inviter': typeof InviterRoute
+  '/live': typeof LiveRoute
   '/mes-connexions': typeof MesConnexionsRoute
   '/mes-listes': typeof MesListesRouteWithChildren
   '/profil': typeof ProfilRoute
   '/quiz': typeof QuizRoute
   '/recommandations': typeof RecommandationsRoute
+  '/series': typeof SeriesRoute
   '/support': typeof SupportRoute
   '/telechargements': typeof TelechargementsRoute
   '/legal/cookies': typeof LegalCookiesRoute
@@ -266,11 +284,13 @@ export interface FileRouteTypes {
     | '/discussion'
     | '/favorites'
     | '/inviter'
+    | '/live'
     | '/mes-connexions'
     | '/mes-listes'
     | '/profil'
     | '/quiz'
     | '/recommandations'
+    | '/series'
     | '/support'
     | '/telechargements'
     | '/legal/cookies'
@@ -294,11 +314,13 @@ export interface FileRouteTypes {
     | '/discussion'
     | '/favorites'
     | '/inviter'
+    | '/live'
     | '/mes-connexions'
     | '/mes-listes'
     | '/profil'
     | '/quiz'
     | '/recommandations'
+    | '/series'
     | '/support'
     | '/telechargements'
     | '/legal/cookies'
@@ -322,11 +344,13 @@ export interface FileRouteTypes {
     | '/discussion'
     | '/favorites'
     | '/inviter'
+    | '/live'
     | '/mes-connexions'
     | '/mes-listes'
     | '/profil'
     | '/quiz'
     | '/recommandations'
+    | '/series'
     | '/support'
     | '/telechargements'
     | '/legal/cookies'
@@ -351,11 +375,13 @@ export interface RootRouteChildren {
   DiscussionRoute: typeof DiscussionRoute
   FavoritesRoute: typeof FavoritesRoute
   InviterRoute: typeof InviterRoute
+  LiveRoute: typeof LiveRoute
   MesConnexionsRoute: typeof MesConnexionsRoute
   MesListesRoute: typeof MesListesRouteWithChildren
   ProfilRoute: typeof ProfilRoute
   QuizRoute: typeof QuizRoute
   RecommandationsRoute: typeof RecommandationsRoute
+  SeriesRoute: typeof SeriesRoute
   SupportRoute: typeof SupportRoute
   TelechargementsRoute: typeof TelechargementsRoute
   LegalCookiesRoute: typeof LegalCookiesRoute
@@ -382,6 +408,13 @@ declare module '@tanstack/react-router' {
       path: '/support'
       fullPath: '/support'
       preLoaderRoute: typeof SupportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/series': {
+      id: '/series'
+      path: '/series'
+      fullPath: '/series'
+      preLoaderRoute: typeof SeriesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/recommandations': {
@@ -417,6 +450,13 @@ declare module '@tanstack/react-router' {
       path: '/mes-connexions'
       fullPath: '/mes-connexions'
       preLoaderRoute: typeof MesConnexionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/live': {
+      id: '/live'
+      path: '/live'
+      fullPath: '/live'
+      preLoaderRoute: typeof LiveRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/inviter': {
@@ -578,11 +618,13 @@ const rootRouteChildren: RootRouteChildren = {
   DiscussionRoute: DiscussionRoute,
   FavoritesRoute: FavoritesRoute,
   InviterRoute: InviterRoute,
+  LiveRoute: LiveRoute,
   MesConnexionsRoute: MesConnexionsRoute,
   MesListesRoute: MesListesRouteWithChildren,
   ProfilRoute: ProfilRoute,
   QuizRoute: QuizRoute,
   RecommandationsRoute: RecommandationsRoute,
+  SeriesRoute: SeriesRoute,
   SupportRoute: SupportRoute,
   TelechargementsRoute: TelechargementsRoute,
   LegalCookiesRoute: LegalCookiesRoute,
@@ -597,3 +639,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
