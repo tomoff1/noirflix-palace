@@ -231,7 +231,11 @@ export const runIptvImport = createServerFn({ method: "POST" })
 
       // ---------- Live channels ----------
       if (data.includeLive) {
-        const live = await xtream<XtreamLive[]>("get_live_streams");
+        const [live, liveCategories] = await Promise.all([
+          xtream<XtreamLive[]>("get_live_streams"),
+          xtreamSafe<XtreamCategory[]>("get_live_categories", []),
+        ]);
+        const categories = categoryMap(liveCategories);
         const slice = live.slice(0, data.maxLive);
 
         const { data: existing } = await supabaseAdmin
@@ -241,29 +245,27 @@ export const runIptvImport = createServerFn({ method: "POST" })
           (existing ?? []).map((c) => Number(c.iptv_stream_id))
         );
 
-        const rows = slice
+        const rows = validRows(slice
           .filter((c) => !existingSet.has(Number(c.stream_id)))
           .map((c) => ({
             iptv_stream_id: c.stream_id,
             name: c.name || `Chaîne ${c.stream_id}`,
             logo_url: c.stream_icon || null,
             stream_url: `${url}/live/${username}/${password}/${c.stream_id}.m3u8`,
-            category: c.category_name || null,
+            category: categoryName(c.category_id, c.category_name, categories),
             epg_channel_id: c.epg_channel_id || null,
-          }));
+          })), "iptv_stream_id");
 
-        for (let i = 0; i < rows.length; i += 300) {
-          const chunk = rows.slice(i, i + 300);
-          const { error } = await supabaseAdmin
-            .from("live_channels")
-            .insert(chunk);
-          if (!error) liveAdded += chunk.length;
-        }
+        liveAdded = await insertInChunks("live_channels", rows, 300);
       }
 
       // ---------- Series (sans épisodes pour rester rapide) ----------
       if (data.includeSeries) {
-        const series = await xtream<XtreamSeries[]>("get_series");
+        const [series, seriesCategories] = await Promise.all([
+          xtream<XtreamSeries[]>("get_series"),
+          xtreamSafe<XtreamCategory[]>("get_series_categories", []),
+        ]);
+        const categories = categoryMap(seriesCategories);
         const slice = series.slice(0, data.maxSeries);
 
         const { data: existing } = await supabaseAdmin
@@ -273,26 +275,23 @@ export const runIptvImport = createServerFn({ method: "POST" })
           (existing ?? []).map((s) => Number(s.iptv_series_id))
         );
 
-        const rows = slice
+        const rows = validRows(slice
           .filter((s) => !existingSet.has(Number(s.series_id)))
           .map((s) => ({
             iptv_series_id: s.series_id,
             title: s.name || `Série ${s.series_id}`,
-            cover_url: s.cover || null,
+            cover_url: s.cover || s.cover_big || null,
+            backdrop_url: firstImage(s.backdrop_path),
             plot: s.plot || null,
             genre: s.genre || null,
-            category: s.category_name || null,
+            category: categoryName(s.category_id, s.category_name, categories),
             release_year: s.releaseDate
               ? parseInt(s.releaseDate.slice(0, 4), 10) || null
               : null,
             rating: s.rating ? Number(s.rating) || null : null,
-          }));
+          })), "iptv_series_id");
 
-        for (let i = 0; i < rows.length; i += 200) {
-          const chunk = rows.slice(i, i + 200);
-          const { error } = await supabaseAdmin.from("series").insert(chunk);
-          if (!error) seriesAdded += chunk.length;
-        }
+        seriesAdded = await insertInChunks("series", rows, 200);
       }
 
       if (logId) {
