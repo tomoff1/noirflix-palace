@@ -74,6 +74,7 @@ export function SmartVideoPlayer({ src, poster, className, autoPlay = true, onVi
   }, [sourceUrl, onError]);
 
   const handleError = () => {
+    if (error) return;
     const message = "Lecture impossible pour cette source.";
     setError(message);
     onError?.(message);
