@@ -40,6 +40,9 @@ const cappedRange = (rangeHeader: string | null) => {
 
 const isAllowedIptvTarget = (target: URL) => {
   const iptvUrl = process.env.IPTV_URL;
+  const username = process.env.IPTV_USERNAME;
+  const password = process.env.IPTV_PASSWORD;
+  if (username && password && target.pathname.includes(`/${username}/${password}/`)) return true;
   if (!iptvUrl) return false;
   const allowed = new URL(iptvUrl);
   return ["http:", "https:"].includes(target.protocol) && target.hostname === allowed.hostname;
