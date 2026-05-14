@@ -740,6 +740,7 @@ function Admin() {
             <TabsTrigger value="ai"><Bot className="h-4 w-4 mr-1" />Assistant IA</TabsTrigger>
             <TabsTrigger value="logs"><ScrollText className="h-4 w-4 mr-1" />Journal</TabsTrigger>
             <TabsTrigger value="live"><Sparkles className="h-4 w-4 mr-1" />Live & Export</TabsTrigger>
+            <TabsTrigger value="iptv"><DLIcon className="h-4 w-4 mr-1" />Import IPTV</TabsTrigger>
           </TabsList>
 
           {/* DASHBOARD */}
