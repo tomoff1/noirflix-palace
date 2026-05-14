@@ -32,7 +32,7 @@ type Episode = {
 
 function SerieDetail() {
   const { id } = Route.useParams();
-  const { isAdmin, session } = useAuth();
+  const { isAdmin } = useAuth();
   const [serie, setSerie] = useState<Serie | null>(null);
   const [episodes, setEpisodes] = useState<Episode[]>([]);
   const [loading, setLoading] = useState(true);
