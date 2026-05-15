@@ -39,6 +39,7 @@ import { Route as ApiPublicVideoProxyRouteImport } from './routes/api/public/vid
 import { Route as ApiPublicUploadVideoChunkRouteImport } from './routes/api/public/upload-video-chunk'
 import { Route as ApiPublicLogLoginRouteImport } from './routes/api/public/log-login'
 import { Route as ApiPublicVideoIdRouteImport } from './routes/api/public/video/$id'
+import { Route as ApiPublicTelegramWebhookRouteImport } from './routes/api/public/telegram/webhook'
 
 const TelechargementsRoute = TelechargementsRouteImport.update({
   id: '/telechargements',
@@ -191,6 +192,12 @@ const ApiPublicVideoIdRoute = ApiPublicVideoIdRouteImport.update({
   path: '/api/public/video/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicTelegramWebhookRoute =
+  ApiPublicTelegramWebhookRouteImport.update({
+    id: '/api/public/telegram/webhook',
+    path: '/api/public/telegram/webhook',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -222,6 +229,7 @@ export interface FileRoutesByFullPath {
   '/api/public/log-login': typeof ApiPublicLogLoginRoute
   '/api/public/upload-video-chunk': typeof ApiPublicUploadVideoChunkRoute
   '/api/public/video-proxy': typeof ApiPublicVideoProxyRoute
+  '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
   '/api/public/video/$id': typeof ApiPublicVideoIdRoute
 }
 export interface FileRoutesByTo {
@@ -254,6 +262,7 @@ export interface FileRoutesByTo {
   '/api/public/log-login': typeof ApiPublicLogLoginRoute
   '/api/public/upload-video-chunk': typeof ApiPublicUploadVideoChunkRoute
   '/api/public/video-proxy': typeof ApiPublicVideoProxyRoute
+  '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
   '/api/public/video/$id': typeof ApiPublicVideoIdRoute
 }
 export interface FileRoutesById {
@@ -287,6 +296,7 @@ export interface FileRoutesById {
   '/api/public/log-login': typeof ApiPublicLogLoginRoute
   '/api/public/upload-video-chunk': typeof ApiPublicUploadVideoChunkRoute
   '/api/public/video-proxy': typeof ApiPublicVideoProxyRoute
+  '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
   '/api/public/video/$id': typeof ApiPublicVideoIdRoute
 }
 export interface FileRouteTypes {
@@ -321,6 +331,7 @@ export interface FileRouteTypes {
     | '/api/public/log-login'
     | '/api/public/upload-video-chunk'
     | '/api/public/video-proxy'
+    | '/api/public/telegram/webhook'
     | '/api/public/video/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -353,6 +364,7 @@ export interface FileRouteTypes {
     | '/api/public/log-login'
     | '/api/public/upload-video-chunk'
     | '/api/public/video-proxy'
+    | '/api/public/telegram/webhook'
     | '/api/public/video/$id'
   id:
     | '__root__'
@@ -385,6 +397,7 @@ export interface FileRouteTypes {
     | '/api/public/log-login'
     | '/api/public/upload-video-chunk'
     | '/api/public/video-proxy'
+    | '/api/public/telegram/webhook'
     | '/api/public/video/$id'
   fileRoutesById: FileRoutesById
 }
@@ -416,6 +429,7 @@ export interface RootRouteChildren {
   ApiPublicLogLoginRoute: typeof ApiPublicLogLoginRoute
   ApiPublicUploadVideoChunkRoute: typeof ApiPublicUploadVideoChunkRoute
   ApiPublicVideoProxyRoute: typeof ApiPublicVideoProxyRoute
+  ApiPublicTelegramWebhookRoute: typeof ApiPublicTelegramWebhookRoute
   ApiPublicVideoIdRoute: typeof ApiPublicVideoIdRoute
 }
 
@@ -631,6 +645,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicVideoIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/telegram/webhook': {
+      id: '/api/public/telegram/webhook'
+      path: '/api/public/telegram/webhook'
+      fullPath: '/api/public/telegram/webhook'
+      preLoaderRoute: typeof ApiPublicTelegramWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -685,18 +706,9 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicLogLoginRoute: ApiPublicLogLoginRoute,
   ApiPublicUploadVideoChunkRoute: ApiPublicUploadVideoChunkRoute,
   ApiPublicVideoProxyRoute: ApiPublicVideoProxyRoute,
+  ApiPublicTelegramWebhookRoute: ApiPublicTelegramWebhookRoute,
   ApiPublicVideoIdRoute: ApiPublicVideoIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
