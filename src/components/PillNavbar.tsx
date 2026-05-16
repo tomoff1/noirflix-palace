@@ -4,8 +4,10 @@ import { useAuth } from "@/hooks/useAuth";
 import { Logo } from "@/components/Logo";
 import {
   Menu, X, Bell, Home, Film, Download, LifeBuoy, MessageSquare,
-  Users, Gamepad2, MailPlus, Shield, LogOut, Search, ChevronRight, Gift, Info, UserCircle, ListPlus, Check, Sparkles, Tv,
+  Users, Gamepad2, MailPlus, Shield, LogOut, Search, ChevronRight, Gift, Info, UserCircle, ListPlus, Check, Sparkles, Tv, Clapperboard, ExternalLink,
 } from "lucide-react";
+
+const REPLIT_CATALOG_URL = "https://f519f01e-fd56-4d29-adaa-1223b9afd617-00-2laeqv72u5nky.janeway.replit.dev/catalog";
 import { supabase } from "@/integrations/supabase/client";
 import { LevelBadge } from "@/components/LevelBadge";
 
