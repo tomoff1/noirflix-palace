@@ -720,9 +720,19 @@ function Admin() {
     <div className="min-h-screen pb-20">
       <Navbar />
       <div className="pt-24 px-4 md:px-12 max-w-7xl mx-auto">
-        <h1 className="text-display text-4xl md:text-5xl mb-6 flex items-center gap-3">
-          <Shield className="h-8 w-8 text-primary" /> Espace Admin
-        </h1>
+        <div className="flex items-center justify-between gap-3 mb-6 flex-wrap">
+          <h1 className="text-display text-4xl md:text-5xl flex items-center gap-3">
+            <Shield className="h-8 w-8 text-primary" /> Espace Admin
+          </h1>
+          <a
+            href="https://f519f01e-fd56-4d29-adaa-1223b9afd617-00-2laeqv72u5nky.janeway.replit.dev/catalog"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 px-4 h-10 rounded-full bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 transition"
+          >
+            🎬 Catalogue Films (Replit)
+          </a>
+        </div>
 
         <Tabs value={tab} onValueChange={setTab}>
           <TabsList className="flex-wrap h-auto gap-1 mb-6">
