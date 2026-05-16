@@ -241,6 +241,18 @@ export function PillNavbar() {
                   </li>
                 );
               })}
+              <li>
+                <a
+                  href={REPLIT_CATALOG_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-3 pill px-4 py-3 text-sm font-medium bg-white/5 hover:bg-white/10"
+                >
+                  <Clapperboard className="h-4 w-4" />
+                  <span className="flex-1">Catalogue Films</span>
+                  <ExternalLink className="h-4 w-4 opacity-60" />
+                </a>
+              </li>
               {isAdmin && (
                 <li>
                   <Link to="/admin" className="flex items-center gap-3 pill px-4 py-3 text-sm font-semibold bg-white/5 hover:bg-white/10 text-pink-neon">
