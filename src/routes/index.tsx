@@ -8,14 +8,19 @@ import { LiveTicker } from "@/components/LiveTicker";
 import { PresencePanel } from "@/components/PresencePanel";
 import { DownloadCard, type DownloadItem } from "@/components/DownloadCard";
 import { Logo } from "@/components/Logo";
-import { Play, Film, Download, MessageSquare, Gamepad2, MailPlus, ArrowRight, Sparkles, Gift } from "lucide-react";
+import { Play, Film, Download, MessageSquare, Gamepad2, MailPlus, ArrowRight, Sparkles, Gift, Clapperboard } from "lucide-react";
 import { NewBadge } from "@/components/NewBadge";
 
 export const Route = createFileRoute("/")({
   component: Index,
 });
 
-type Movie = { id: string; title: string; poster_url: string | null; backdrop_url: string | null; release_year: number | null; views_count: number; created_at: string };
+type Movie = {
+  id: string; title: string; poster_url: string | null; backdrop_url: string | null;
+  release_year: number | null; views_count: number; created_at: string;
+  description: string | null; quality: string | null;
+  categories: { name: string } | null;
+};
 
 const greeting = () => {
   const h = new Date().getHours();
