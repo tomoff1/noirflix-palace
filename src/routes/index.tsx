@@ -136,36 +136,87 @@ function Index() {
         {/* Presence */}
         <PresencePanel />
 
-        {/* Latest films */}
+        {/* Latest films — full-width poster cards */}
         <section>
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="text-display text-xl md:text-2xl font-bold inline-flex items-center gap-2">
-              <Film className="h-5 w-5 text-cyan-neon" /> Derniers films ajoutés
-              <span className="tag text-white/60 ml-2 hidden sm:inline">Les 5 plus récents</span>
-            </h2>
-            <Link to="/browse" className="text-xs text-cyan-neon inline-flex items-center gap-1 hover:underline">Tout voir <ArrowRight className="h-3 w-3" /></Link>
+          <div className="flex items-end justify-between mb-3 gap-3">
+            <div>
+              <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-cyan-neon mb-1">À regarder</div>
+              <h2 className="text-display text-xl md:text-2xl font-bold inline-flex items-center gap-2">
+                <Clapperboard className="h-5 w-5 text-cyan-neon" /> Derniers films ajoutés
+              </h2>
+            </div>
+            <Link to="/browse" className="pill-border px-4 h-10 text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-white/10 transition-colors whitespace-nowrap">
+              Voir les films <ArrowRight className="h-3 w-3" />
+            </Link>
           </div>
           {films.length === 0 ? (
             <div className="glass rounded-2xl p-8 text-center text-white/50">Aucun film pour le moment.</div>
           ) : (
-            <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-              {films.map((m) => (
-                <Link key={m.id} to="/movie/$id" params={{ id: m.id }} className="group glass rounded-2xl overflow-hidden hover:-translate-y-0.5 transition-all relative">
-                  <NewBadge created_at={m.created_at} className="absolute top-2 left-2 z-10" />
-                  <div className="aspect-[2/3] bg-white/5 overflow-hidden">
-                    {m.poster_url ? (
-                      <img src={m.poster_url} alt={m.title} loading="lazy" decoding="async" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
-                    ) : <div className="w-full h-full flex items-center justify-center text-3xl">🎬</div>}
-                  </div>
-                  <div className="p-3">
-                    <div className="text-sm font-semibold truncate">{m.title}</div>
-                    <div className="text-[10px] text-white/50 mt-0.5">{m.release_year ?? "—"} · {m.views_count} vues</div>
-                  </div>
-                </Link>
-              ))}
+            <div className="space-y-4">
+              {films.map((m) => {
+                const date = new Date(m.created_at).toLocaleString("fr-FR", {
+                  day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit",
+                });
+                const cat = m.categories?.name;
+                return (
+                  <Link
+                    key={m.id}
+                    to="/movie/$id"
+                    params={{ id: m.id }}
+                    className="group relative block rounded-3xl overflow-hidden glass-strong shadow-pop hover:-translate-y-0.5 transition-all"
+                  >
+                    <NewBadge created_at={m.created_at} className="absolute top-3 right-3 z-20" />
+                    <div className="relative aspect-[3/4] sm:aspect-[16/10] w-full bg-white/5 overflow-hidden">
+                      {m.poster_url || m.backdrop_url ? (
+                        <img
+                          src={m.backdrop_url || m.poster_url || ""}
+                          alt={m.title}
+                          loading="lazy"
+                          decoding="async"
+                          className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-700"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-6xl">🎬</div>
+                      )}
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/55 to-transparent" />
+                      <div className="absolute inset-x-0 bottom-0 p-5 md:p-6">
+                        <div className="text-[11px] text-white/70 font-medium">
+                          Ajouté le <span className="text-cyan-neon">{date}</span>
+                        </div>
+                        <h3 className="text-display text-2xl md:text-3xl font-extrabold mt-1 uppercase tracking-tight drop-shadow-lg">
+                          {m.title}
+                        </h3>
+                        {m.description && (
+                          <p className="text-sm text-white/80 mt-2 line-clamp-3 max-w-2xl">
+                            {m.description}
+                          </p>
+                        )}
+                        <div className="flex flex-wrap gap-2 mt-3">
+                          {cat && (
+                            <span className="pill-border px-3 h-7 inline-flex items-center gap-1.5 text-[11px] font-semibold bg-black/40 backdrop-blur">
+                              🎭 {cat}
+                            </span>
+                          )}
+                          {m.quality && (
+                            <span className="pill-border px-3 h-7 inline-flex items-center gap-1.5 text-[11px] font-semibold bg-black/40 backdrop-blur text-cyan-neon">
+                              ✨ {m.quality}
+                            </span>
+                          )}
+                          {m.release_year && (
+                            <span className="pill-border px-3 h-7 inline-flex items-center text-[11px] font-semibold bg-black/40 backdrop-blur">
+                              {m.release_year}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </Link>
+                );
+              })}
             </div>
           )}
         </section>
+
 
         {/* Latest downloads */}
         <section>
