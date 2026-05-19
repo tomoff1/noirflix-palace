@@ -38,8 +38,8 @@ function Index() {
 
   useEffect(() => {
     if (!user) return;
-    supabase.from("movies").select("*").order("created_at", { ascending: false }).limit(5)
-      .then(({ data }) => setFilms((data as Movie[]) ?? []));
+    supabase.from("movies").select("*, categories(name)").order("created_at", { ascending: false }).limit(5)
+      .then(({ data }) => setFilms((data as unknown as Movie[]) ?? []));
     supabase.from("downloads").select("*").order("created_at", { ascending: false }).limit(3)
       .then(({ data }) => setDownloads((data as DownloadItem[]) ?? []));
   }, [user]);
