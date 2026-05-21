@@ -1,5 +1,5 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { Logo } from "@/components/Logo";
 import {
@@ -218,7 +218,7 @@ export function PillNavbar() {
         )}
 
         {mobileOpen && user && (
-          <nav className="mt-2 glass-strong rounded-3xl p-3 shadow-pop animate-fade-in">
+          <nav className="mt-2 glass-strong rounded-3xl p-3 shadow-pop animate-fade-in max-h-[calc(100dvh-6rem)] overflow-y-auto overscroll-contain pb-5">
             <div className="px-3 py-2 text-xs text-white/60">
               {greeting}, <span className="text-white font-semibold">{displayName}</span>
             </div>
@@ -227,32 +227,36 @@ export function PillNavbar() {
                 const Icon = l.icon;
                 const active = l.to === "/" ? pathname === "/" : pathname.startsWith(l.to);
                 return (
-                  <li key={l.to}>
-                    <Link
-                      to={l.to}
-                      className={`flex items-center gap-3 pill px-4 py-3 text-sm font-medium transition-all ${
-                        active ? "gradient-cyber text-white shadow-neon" : "bg-white/5 hover:bg-white/10"
-                      }`}
-                    >
-                      <Icon className="h-4 w-4" />
-                      <span className="flex-1">{l.label}</span>
-                      <ChevronRight className="h-4 w-4 opacity-60" />
-                    </Link>
-                  </li>
+                  <Fragment key={l.to}>
+                    <li>
+                      <Link
+                        to={l.to}
+                        className={`flex items-center gap-3 pill px-4 py-3 text-sm font-medium transition-all ${
+                          active ? "gradient-cyber text-white shadow-neon" : "bg-white/5 hover:bg-white/10"
+                        }`}
+                      >
+                        <Icon className="h-4 w-4" />
+                        <span className="flex-1">{l.label}</span>
+                        <ChevronRight className="h-4 w-4 opacity-60" />
+                      </Link>
+                    </li>
+                    {l.to === "/browse" && (
+                      <li>
+                        <a
+                          href={REPLIT_CATALOG_URL}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex items-center gap-3 pill px-4 py-3 text-sm font-medium bg-white/5 hover:bg-white/10"
+                        >
+                          <Clapperboard className="h-4 w-4" />
+                          <span className="flex-1">Catalogue Films</span>
+                          <ExternalLink className="h-4 w-4 opacity-60" />
+                        </a>
+                      </li>
+                    )}
+                  </Fragment>
                 );
               })}
-              <li>
-                <a
-                  href={REPLIT_CATALOG_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-3 pill px-4 py-3 text-sm font-medium bg-white/5 hover:bg-white/10"
-                >
-                  <Clapperboard className="h-4 w-4" />
-                  <span className="flex-1">Catalogue Films</span>
-                  <ExternalLink className="h-4 w-4 opacity-60" />
-                </a>
-              </li>
               {isAdmin && (
                 <li>
                   <Link to="/admin" className="flex items-center gap-3 pill px-4 py-3 text-sm font-semibold bg-white/5 hover:bg-white/10 text-pink-neon">
