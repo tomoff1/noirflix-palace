@@ -1135,9 +1135,93 @@ function Admin() {
 
           {/* SECURITY */}
           <TabsContent value="security">
+            {/* DDoS / Traffic */}
+            <Card className="p-6 gradient-card border-primary/30 mb-6">
+              <h2 className="text-2xl text-display mb-4 flex items-center gap-2">
+                <Flame className="h-6 w-6 text-primary" /> Trafic & Détection DDoS
+              </h2>
+
+              {ddosStats && ddosStats.suspect_count > 0 && (
+                <div className="mb-4 p-3 bg-destructive/10 border border-destructive/40 rounded text-sm text-destructive font-semibold flex items-center gap-2">
+                  <AlertTriangle className="h-5 w-5" />
+                  {ddosStats.suspect_count} IP(s) suspecte(s) détectée(s) — potentiel DDoS / brute-force HTTP
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+                <StatCard icon={<Activity className="h-5 w-5" />} label="Requêtes / h" value={ddosStats?.total_requests ?? 0} />
+                <StatCard icon={<Globe className="h-5 w-5" />} label="IPs uniques / h" value={ddosStats?.unique_ips ?? 0} />
+                <StatCard icon={<Flame className="h-5 w-5" />} label="Suspectes" value={ddosStats?.suspect_count ?? 0} />
+                <StatCard icon={<Shield className="h-5 w-5" />} label="Codes 200" value={ddosStats?.status_codes?.find((s: any) => s.response_status === 200)?.n ?? 0} />
+              </div>
+
+              <div className="grid md:grid-cols-2 gap-4 mb-4">
+                <div>
+                  <h3 className="text-sm font-semibold mb-2 text-muted-foreground">Requêtes par minute (dernière heure)</h3>
+                  <SignupChart data={(ddosStats?.requests_per_minute ?? []).map((d: any) => ({ day: new Date(d.minute).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }), n: d.n }))} />
+                </div>
+                <div>
+                  <h3 className="text-sm font-semibold mb-2 text-muted-foreground">Codes HTTP</h3>
+                  <div className="space-y-1">
+                    {(ddosStats?.status_codes ?? []).map((s: any) => (
+                      <div key={s.response_status} className="flex justify-between text-sm">
+                        <span className="font-mono">{s.response_status ?? "—"}</span>
+                        <span>{s.n}</span>
+                      </div>
+                    ))}
+                    {(!ddosStats?.status_codes || ddosStats.status_codes.length === 0) && <p className="text-sm text-muted-foreground">Aucune donnée.</p>}
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid md:grid-cols-2 gap-4">
+                <div>
+                  <h3 className="text-sm font-semibold mb-2 text-muted-foreground">Top 20 IPs (dernière heure)</h3>
+                  <div className="space-y-1 max-h-60 overflow-y-auto">
+                    {(ddosStats?.top_ips ?? []).map((ip: any) => (
+                      <div key={ip.ip_address} className="flex justify-between text-sm p-2 bg-secondary/30 rounded">
+                        <span className="font-mono">{ip.ip_address ?? "Inconnue"}</span>
+                        <span className="text-primary font-bold">{ip.n}</span>
+                      </div>
+                    ))}
+                    {(!ddosStats?.top_ips || ddosStats.top_ips.length === 0) && <p className="text-sm text-muted-foreground">Aucune donnée.</p>}
+                  </div>
+                </div>
+                <div>
+                  <h3 className="text-sm font-semibold mb-2 text-muted-foreground">Top 20 chemins (dernière heure)</h3>
+                  <div className="space-y-1 max-h-60 overflow-y-auto">
+                    {(ddosStats?.top_paths ?? []).map((p: any) => (
+                      <div key={p.path} className="flex justify-between text-sm p-2 bg-secondary/30 rounded">
+                        <span className="truncate max-w-[200px] font-mono text-xs">{p.path}</span>
+                        <span className="text-primary font-bold">{p.n}</span>
+                      </div>
+                    ))}
+                    {(!ddosStats?.top_paths || ddosStats.top_paths.length === 0) && <p className="text-sm text-muted-foreground">Aucune donnée.</p>}
+                  </div>
+                </div>
+              </div>
+
+              {ddosSuspects.length > 0 && (
+                <div className="mt-6">
+                  <h3 className="text-sm font-semibold mb-2 text-destructive flex items-center gap-2">
+                    <AlertTriangle className="h-4 w-4" /> IPs suspectes (DDoS)
+                  </h3>
+                  <div className="space-y-1">
+                    {ddosSuspects.map((sus) => (
+                      <div key={sus.ip_address} className="flex justify-between text-sm p-2 bg-destructive/10 border border-destructive/30 rounded">
+                        <span className="font-mono">{sus.ip_address}</span>
+                        <span className="font-bold">{sus.request_count} req / {Math.max(1, Math.round((new Date(sus.last_seen).getTime() - new Date(sus.first_seen).getTime()) / 1000 / 60))} min</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </Card>
+
+            {/* Login attempts */}
             <Card className="p-6 gradient-card border-primary/30">
               <h2 className="text-2xl text-display mb-4 flex items-center gap-2">
-                <AlertTriangle className="h-6 w-6 text-primary" /> Tentatives suspectes
+                <AlertTriangle className="h-6 w-6 text-primary" /> Tentatives de connexion suspectes
               </h2>
               {suspicious.length === 0 ? (
                 <p className="text-sm text-muted-foreground mb-4">Aucune activité suspecte (5+ échecs/heure).</p>
