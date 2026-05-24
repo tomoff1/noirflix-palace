@@ -44,6 +44,8 @@ function Admin() {
   const [logs, setLogs] = useState<any[]>([]);
   const [suspicious, setSuspicious] = useState<any[]>([]);
   const [recentAttempts, setRecentAttempts] = useState<any[]>([]);
+  const [ddosStats, setDdosStats] = useState<any>(null);
+  const [ddosSuspects, setDdosSuspects] = useState<any[]>([]);
   const [users, setUsers] = useState<any[]>([]);
   const [comments, setComments] = useState<any[]>([]);
   const [selectedComments, setSelectedComments] = useState<Set<string>>(new Set());
