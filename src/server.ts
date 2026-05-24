@@ -2,6 +2,7 @@ import "./lib/error-capture";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
+import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -71,6 +72,35 @@ export default {
     try {
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
+
+      // Log HTTP request for DDoS / security analysis
+      try {
+        const url = new URL(request.url);
+        const path = url.pathname;
+        if (!path.match(/\.(css|js|svg|png|jpg|jpeg|gif|woff2|ico|json|map|txt|xml|webmanifest)$/)) {
+          const ip = request.headers.get("cf-connecting-ip") ||
+                     request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+                     null;
+          const logPromise = (async () => {
+            try {
+              await supabaseAdmin.from("request_logs").insert({
+                ip_address: ip,
+                user_agent: request.headers.get("user-agent")?.slice(0, 300) || null,
+                path,
+                method: request.method,
+                response_status: response.status,
+              });
+            } catch {}
+          })();
+
+          if (typeof (ctx as any)?.waitUntil === "function") {
+            (ctx as any).waitUntil(logPromise);
+          }
+        }
+      } catch {
+        // never break the response
+      }
+
       return await normalizeCatastrophicSsrResponse(response);
     } catch (error) {
       console.error(error);

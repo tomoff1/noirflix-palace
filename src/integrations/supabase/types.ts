@@ -575,6 +575,36 @@ export type Database = {
         }
         Relationships: []
       }
+      request_logs: {
+        Row: {
+          created_at: string | null
+          id: string
+          ip_address: string | null
+          method: string | null
+          path: string | null
+          response_status: number | null
+          user_agent: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          ip_address?: string | null
+          method?: string | null
+          path?: string | null
+          response_status?: number | null
+          user_agent?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          ip_address?: string | null
+          method?: string | null
+          path?: string | null
+          response_status?: number | null
+          user_agent?: string | null
+        }
+        Relationships: []
+      }
       series: {
         Row: {
           backdrop_url: string | null
@@ -896,6 +926,15 @@ export type Database = {
         Args: { _body: string; _kind?: string; _link?: string; _title: string }
         Returns: number
       }
+      ddos_suspect_ips: {
+        Args: { _threshold?: number; _window_minutes?: number }
+        Returns: {
+          first_seen: string
+          ip_address: string
+          last_seen: string
+          request_count: number
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -913,6 +952,7 @@ export type Database = {
         }[]
       }
       referral_count: { Args: { _user_id: string }; Returns: number }
+      request_stats_last_hour: { Args: never; Returns: Json }
       suspicious_login_emails: {
         Args: never
         Returns: {
