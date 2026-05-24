@@ -197,7 +197,7 @@ function Admin() {
   };
 
   const reload = async () => {
-    const [{ data: c }, { data: m }, { data: l }, { data: s }, { data: a }, statsRes, advRes, usersRes, { data: cm }, { data: dl }, { data: rq }, { data: nf }] = await Promise.all([
+    const [{ data: c }, { data: m }, { data: l }, { data: s }, { data: a }, statsRes, advRes, usersRes, { data: cm }, { data: dl }, { data: rq }, { data: nf }, ddosRes, suspectRes] = await Promise.all([
       supabase.from("categories").select("*").order("name"),
       supabase.from("movies").select("*, categories(name)").order("created_at", { ascending: false }),
       supabase.rpc("admin_logs_with_names", { _limit: 200 }),
@@ -210,6 +210,8 @@ function Admin() {
       supabase.from("downloads").select("*").order("created_at", { ascending: false }),
       supabase.from("film_requests").select("*, profiles(display_name)").order("created_at", { ascending: false }).limit(100),
       supabase.from("notifications").select("*").order("created_at", { ascending: false }).limit(50),
+      supabase.rpc("request_stats_last_hour"),
+      supabase.rpc("ddos_suspect_ips", { _threshold: 200, _window_minutes: 5 }),
     ]);
     setCats(c ?? []); setMovies(m ?? []); setLogs(l ?? []);
     setSuspicious(s ?? []); setRecentAttempts(a ?? []);
@@ -218,6 +220,8 @@ function Admin() {
     setUsers(usersRes.data ?? []);
     setComments(cm ?? []);
     setDownloads(dl ?? []); setRequests(rq ?? []); setNotifs(nf ?? []);
+    setDdosStats(ddosRes.data ?? null);
+    setDdosSuspects(suspectRes ?? []);
   };
 
   useEffect(() => {
