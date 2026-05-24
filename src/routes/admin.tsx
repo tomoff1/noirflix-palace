@@ -221,7 +221,7 @@ function Admin() {
     setComments(cm ?? []);
     setDownloads(dl ?? []); setRequests(rq ?? []); setNotifs(nf ?? []);
     setDdosStats(ddosRes.data ?? null);
-    setDdosSuspects(suspectRes ?? []);
+    setDdosSuspects((suspectRes as any)?.data ?? []);
   };
 
   useEffect(() => {
