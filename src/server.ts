@@ -81,13 +81,17 @@ export default {
           const ip = request.headers.get("cf-connecting-ip") ||
                      request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
                      null;
-          const logPromise = supabaseAdmin.from("request_logs").insert({
-            ip_address: ip,
-            user_agent: request.headers.get("user-agent")?.slice(0, 300) || null,
-            path,
-            method: request.method,
-            response_status: response.status,
-          }).catch(() => {});
+          const logPromise = (async () => {
+            try {
+              await supabaseAdmin.from("request_logs").insert({
+                ip_address: ip,
+                user_agent: request.headers.get("user-agent")?.slice(0, 300) || null,
+                path,
+                method: request.method,
+                response_status: response.status,
+              });
+            } catch {}
+          })();
 
           if (typeof (ctx as any)?.waitUntil === "function") {
             (ctx as any).waitUntil(logPromise);
