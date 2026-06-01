@@ -1674,7 +1674,7 @@ function Admin() {
   );
 }
 
-function StatCard({ icon, label, value }: { icon: React.ReactNode; label: string; value: number }) {
+function StatCard({ icon, label, value }: { icon: React.ReactNode; label: string; value: number | string }) {
   return (
     <Card className="p-4 gradient-card">
       <div className="flex items-center gap-2 text-muted-foreground text-xs mb-1">{icon}{label}</div>
