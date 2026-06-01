@@ -47,6 +47,13 @@ function Admin() {
   const [recentAttempts, setRecentAttempts] = useState<any[]>([]);
   const [ddosStats, setDdosStats] = useState<any>(null);
   const [ddosSuspects, setDdosSuspects] = useState<any[]>([]);
+  const [stressBusy, setStressBusy] = useState(false);
+  const [stressRes, setStressRes] = useState<any>(null);
+  const [stressCfg, setStressCfg] = useState({ concurrency: 10, durationSec: 5 });
+  const [auditBusy, setAuditBusy] = useState(false);
+  const [auditRes, setAuditRes] = useState<any>(null);
+  const runStress = useServerFn(stressTest);
+  const runAudit = useServerFn(securityAudit);
   const [users, setUsers] = useState<any[]>([]);
   const [comments, setComments] = useState<any[]>([]);
   const [selectedComments, setSelectedComments] = useState<Set<string>>(new Set());
