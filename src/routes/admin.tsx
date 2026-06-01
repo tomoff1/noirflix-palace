@@ -23,6 +23,7 @@ import { CastManager } from "@/components/CastManager";
 import { useServerFn } from "@tanstack/react-start";
 import { adminChat, generateMovieMeta, moderateComment, telegramNotify } from "@/lib/admin-ai.functions";
 import { runIptvImport, iptvStats } from "@/lib/iptv-import.functions";
+import { stressTest, securityAudit } from "@/lib/security-test.functions";
 
 export const Route = createFileRoute("/admin")({ component: Admin });
 
@@ -46,6 +47,13 @@ function Admin() {
   const [recentAttempts, setRecentAttempts] = useState<any[]>([]);
   const [ddosStats, setDdosStats] = useState<any>(null);
   const [ddosSuspects, setDdosSuspects] = useState<any[]>([]);
+  const [stressBusy, setStressBusy] = useState(false);
+  const [stressRes, setStressRes] = useState<any>(null);
+  const [stressCfg, setStressCfg] = useState({ concurrency: 10, durationSec: 5 });
+  const [auditBusy, setAuditBusy] = useState(false);
+  const [auditRes, setAuditRes] = useState<any>(null);
+  const runStress = useServerFn(stressTest);
+  const runAudit = useServerFn(securityAudit);
   const [users, setUsers] = useState<any[]>([]);
   const [comments, setComments] = useState<any[]>([]);
   const [selectedComments, setSelectedComments] = useState<Set<string>>(new Set());
@@ -1249,6 +1257,156 @@ function Admin() {
                 ))}
               </div>
             </Card>
+
+            {/* STRESS TEST */}
+            <Card className="p-6 gradient-card border-primary/30">
+              <h2 className="text-2xl text-display mb-2 flex items-center gap-2">
+                <Flame className="h-6 w-6 text-primary" /> Test de charge / Capacité
+              </h2>
+              <p className="text-xs text-muted-foreground mb-4">
+                Simule du trafic intense sur ton propre site pour estimer à partir de combien de requêtes il tombe. Autorisé uniquement sur tes domaines.
+              </p>
+              <div className="grid sm:grid-cols-3 gap-3 mb-4">
+                <div>
+                  <Label className="text-xs">Connexions simultanées</Label>
+                  <Input type="number" min={1} max={50} value={stressCfg.concurrency}
+                    onChange={(e) => setStressCfg({ ...stressCfg, concurrency: Math.min(50, Math.max(1, parseInt(e.target.value || "1"))) })} />
+                </div>
+                <div>
+                  <Label className="text-xs">Durée (sec)</Label>
+                  <Input type="number" min={2} max={20} value={stressCfg.durationSec}
+                    onChange={(e) => setStressCfg({ ...stressCfg, durationSec: Math.min(20, Math.max(2, parseInt(e.target.value || "2"))) })} />
+                </div>
+                <div className="flex items-end">
+                  <Button
+                    disabled={stressBusy}
+                    className="w-full"
+                    onClick={async () => {
+                      setStressBusy(true); setStressRes(null);
+                      try {
+                        const url = window.location.origin + "/";
+                        const r = await runStress({ data: { url, concurrency: stressCfg.concurrency, durationSec: stressCfg.durationSec } });
+                        setStressRes(r);
+                        toast.success("Test terminé");
+                      } catch (e: any) {
+                        toast.error(e?.message ?? "Erreur");
+                      } finally { setStressBusy(false); }
+                    }}>
+                    <Flame className="h-4 w-4 mr-1" />
+                    {stressBusy ? "Test en cours…" : "Lancer le test"}
+                  </Button>
+                </div>
+              </div>
+
+              {stressRes && (
+                <div className="space-y-4">
+                  <div className={`p-4 rounded-lg border ${
+                    stressRes.health === "sain" ? "bg-green-500/10 border-green-500/40" :
+                    stressRes.health === "lent" ? "bg-yellow-500/10 border-yellow-500/40" :
+                    stressRes.health === "dégradé" ? "bg-orange-500/10 border-orange-500/40" :
+                    "bg-destructive/10 border-destructive/40"
+                  }`}>
+                    <div className="text-xs uppercase tracking-wider opacity-70">État du site sous charge</div>
+                    <div className="text-2xl font-bold capitalize">{stressRes.health}</div>
+                  </div>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    <StatCard icon={<Activity className="h-5 w-5" />} label="Req/sec" value={stressRes.rps} />
+                    <StatCard icon={<Activity className="h-5 w-5" />} label="Total" value={stressRes.total} />
+                    <StatCard icon={<Shield className="h-5 w-5" />} label="OK" value={stressRes.ok} />
+                    <StatCard icon={<AlertTriangle className="h-5 w-5" />} label="Erreurs" value={`${stressRes.errors} (${stressRes.errorRate}%)`} />
+                    <StatCard icon={<Activity className="h-5 w-5" />} label="Latence moy" value={`${stressRes.avgMs} ms`} />
+                    <StatCard icon={<Activity className="h-5 w-5" />} label="P95" value={`${stressRes.p95} ms`} />
+                    <StatCard icon={<Activity className="h-5 w-5" />} label="P99" value={`${stressRes.p99} ms`} />
+                    <StatCard icon={<Activity className="h-5 w-5" />} label="Max" value={`${stressRes.max} ms`} />
+                  </div>
+                  <div className="p-4 rounded-lg bg-secondary/30 border border-primary/20">
+                    <div className="text-sm font-semibold mb-1">🎯 Estimation point de rupture</div>
+                    <p className="text-xs text-muted-foreground mb-2">
+                      Basée sur la latence moyenne observée à {stressCfg.concurrency} connexions parallèles.
+                    </p>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <div className="text-xs text-muted-foreground">Capacité estimée</div>
+                        <div className="text-xl font-bold text-primary">~{stressRes.maxConcurrentEstimate} connexions/s</div>
+                      </div>
+                      <div>
+                        <div className="text-xs text-muted-foreground">Pour KO le site (~)</div>
+                        <div className="text-xl font-bold text-destructive">~{stressRes.reqToKO} req/s</div>
+                      </div>
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-xs font-semibold mb-1 text-muted-foreground">Codes HTTP</div>
+                    <div className="flex flex-wrap gap-2">
+                      {Object.entries(stressRes.statusCodes).map(([code, n]: any) => (
+                        <span key={code} className={`px-2 py-1 rounded text-xs font-mono ${
+                          code.startsWith("2") ? "bg-green-500/20 text-green-400" :
+                          code.startsWith("4") ? "bg-yellow-500/20 text-yellow-400" :
+                          "bg-destructive/20 text-destructive"
+                        }`}>{code}: {n}</span>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </Card>
+
+            {/* AUDIT SÉCURITÉ */}
+            <Card className="p-6 gradient-card border-primary/30">
+              <h2 className="text-2xl text-display mb-2 flex items-center gap-2">
+                <ShieldCheck className="h-6 w-6 text-primary" /> Audit de sécurité
+              </h2>
+              <p className="text-xs text-muted-foreground mb-4">
+                Vérifie HTTPS, headers de sécurité, exposition de routes sensibles, comptes admin et tentatives suspectes.
+              </p>
+              <Button
+                disabled={auditBusy}
+                className="mb-4"
+                onClick={async () => {
+                  setAuditBusy(true); setAuditRes(null);
+                  try {
+                    const r = await runAudit({ data: { url: window.location.origin } });
+                    setAuditRes(r);
+                  } catch (e: any) { toast.error(e?.message ?? "Erreur"); }
+                  finally { setAuditBusy(false); }
+                }}>
+                <ShieldCheck className="h-4 w-4 mr-1" />
+                {auditBusy ? "Audit en cours…" : "Lancer l'audit"}
+              </Button>
+
+              {auditRes && (
+                <div className="space-y-3">
+                  <div className={`p-4 rounded-lg border text-center ${
+                    auditRes.score >= 80 ? "bg-green-500/10 border-green-500/40" :
+                    auditRes.score >= 50 ? "bg-yellow-500/10 border-yellow-500/40" :
+                    "bg-destructive/10 border-destructive/40"
+                  }`}>
+                    <div className="text-xs uppercase tracking-wider opacity-70">Score sécurité</div>
+                    <div className="text-4xl font-bold">{auditRes.score}/100</div>
+                    <div className="text-xs opacity-70">{auditRes.checks.filter((c: any) => c.status === "ok").length} / {auditRes.total} checks OK</div>
+                  </div>
+                  <div className="space-y-1">
+                    {auditRes.checks.map((c: any, i: number) => (
+                      <div key={i} className={`p-3 rounded border flex items-start gap-3 ${
+                        c.status === "ok" ? "bg-green-500/5 border-green-500/30" :
+                        c.status === "warn" ? "bg-yellow-500/5 border-yellow-500/30" :
+                        "bg-destructive/5 border-destructive/30"
+                      }`}>
+                        <div className="shrink-0">
+                          {c.status === "ok" ? <Check className="h-4 w-4 text-green-500" /> :
+                           c.status === "warn" ? <AlertTriangle className="h-4 w-4 text-yellow-500" /> :
+                           <X className="h-4 w-4 text-destructive" />}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="text-sm font-semibold">{c.name}</div>
+                          <div className="text-xs text-muted-foreground font-mono truncate">{c.detail}</div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </Card>
           </TabsContent>
 
           {/* AI ASSISTANT */}
@@ -1516,7 +1674,7 @@ function Admin() {
   );
 }
 
-function StatCard({ icon, label, value }: { icon: React.ReactNode; label: string; value: number }) {
+function StatCard({ icon, label, value }: { icon: React.ReactNode; label: string; value: number | string }) {
   return (
     <Card className="p-4 gradient-card">
       <div className="flex items-center gap-2 text-muted-foreground text-xs mb-1">{icon}{label}</div>
