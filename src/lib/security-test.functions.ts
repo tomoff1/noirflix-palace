@@ -19,8 +19,8 @@ export const stressTest = createServerFn({ method: "POST" })
   .inputValidator((input) =>
     z.object({
       url: z.string().url(),
-      concurrency: z.number().min(1).max(50),
-      durationSec: z.number().min(2).max(20),
+      concurrency: z.number().min(1).max(500),
+      durationSec: z.number().min(2).max(60),
     }).parse(input),
   )
   .handler(async ({ data, context }) => {

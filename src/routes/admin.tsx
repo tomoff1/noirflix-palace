@@ -1269,13 +1269,13 @@ function Admin() {
               <div className="grid sm:grid-cols-3 gap-3 mb-4">
                 <div>
                   <Label className="text-xs">Connexions simultanées</Label>
-                  <Input type="number" min={1} max={50} value={stressCfg.concurrency}
-                    onChange={(e) => setStressCfg({ ...stressCfg, concurrency: Math.min(50, Math.max(1, parseInt(e.target.value || "1"))) })} />
+                  <Input type="number" min={1} max={500} value={stressCfg.concurrency}
+                    onChange={(e) => setStressCfg({ ...stressCfg, concurrency: Math.min(500, Math.max(1, parseInt(e.target.value || "1"))) })} />
                 </div>
                 <div>
                   <Label className="text-xs">Durée (sec)</Label>
-                  <Input type="number" min={2} max={20} value={stressCfg.durationSec}
-                    onChange={(e) => setStressCfg({ ...stressCfg, durationSec: Math.min(20, Math.max(2, parseInt(e.target.value || "2"))) })} />
+                  <Input type="number" min={2} max={60} value={stressCfg.durationSec}
+                    onChange={(e) => setStressCfg({ ...stressCfg, durationSec: Math.min(60, Math.max(2, parseInt(e.target.value || "2"))) })} />
                 </div>
                 <div className="flex items-end">
                   <Button
