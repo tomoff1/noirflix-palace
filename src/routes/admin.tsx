@@ -23,6 +23,7 @@ import { CastManager } from "@/components/CastManager";
 import { useServerFn } from "@tanstack/react-start";
 import { adminChat, generateMovieMeta, moderateComment, telegramNotify } from "@/lib/admin-ai.functions";
 import { runIptvImport, iptvStats } from "@/lib/iptv-import.functions";
+import { stressTest, securityAudit } from "@/lib/security-test.functions";
 
 export const Route = createFileRoute("/admin")({ component: Admin });
 
