@@ -163,9 +163,7 @@ export const securityAudit = createServerFn({ method: "POST" })
       checks.push({ name: "Page /admin protégée", status: "ok", detail: "Non accessible directement" });
     }
 
-    // 5. DB: tables sans RLS
-    const { data: tables } = await supabaseAdmin.rpc("admin_dashboard_stats" as any).select?.() ?? { data: null };
-    void tables;
+    // 5. (placeholder pour futurs checks DB)
 
     // 6. Comptes admin
     const { count: adminCount } = await supabaseAdmin
