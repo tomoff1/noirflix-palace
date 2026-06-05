@@ -47,6 +47,8 @@ function Admin() {
   const [recentAttempts, setRecentAttempts] = useState<any[]>([]);
   const [ddosStats, setDdosStats] = useState<any>(null);
   const [ddosSuspects, setDdosSuspects] = useState<any[]>([]);
+  const [liveDdos, setLiveDdos] = useState(true);
+  const [ddosUpdatedAt, setDdosUpdatedAt] = useState<Date | null>(null);
   const [stressBusy, setStressBusy] = useState(false);
   const [stressRes, setStressRes] = useState<any>(null);
   const [stressCfg, setStressCfg] = useState({ concurrency: 10, durationSec: 5 });
