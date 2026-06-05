@@ -232,7 +232,24 @@ function Admin() {
     setDownloads(dl ?? []); setRequests(rq ?? []); setNotifs(nf ?? []);
     setDdosStats(ddosRes.data ?? null);
     setDdosSuspects((suspectRes as any)?.data ?? []);
+    setDdosUpdatedAt(new Date());
   };
+
+  // Live refresh DDoS stats every 5s when enabled
+  useEffect(() => {
+    if (!isAdmin || !liveDdos) return;
+    const tick = async () => {
+      const [ddosRes, suspectRes] = await Promise.all([
+        supabase.rpc("request_stats_last_hour"),
+        supabase.rpc("ddos_suspect_ips", { _threshold: 200, _window_minutes: 5 }),
+      ]);
+      setDdosStats(ddosRes.data ?? null);
+      setDdosSuspects((suspectRes as any)?.data ?? []);
+      setDdosUpdatedAt(new Date());
+    };
+    const id = setInterval(tick, 5000);
+    return () => clearInterval(id);
+  }, [isAdmin, liveDdos]);
 
   useEffect(() => {
     if (loading) return;
