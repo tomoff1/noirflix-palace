@@ -1164,9 +1164,26 @@ function Admin() {
           <TabsContent value="security">
             {/* DDoS / Traffic */}
             <Card className="p-6 gradient-card border-primary/30 mb-6">
-              <h2 className="text-2xl text-display mb-4 flex items-center gap-2">
-                <Flame className="h-6 w-6 text-primary" /> Trafic & Détection DDoS
-              </h2>
+              <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
+                <h2 className="text-2xl text-display flex items-center gap-2">
+                  <Flame className="h-6 w-6 text-primary" /> Trafic & Détection DDoS
+                </h2>
+                <div className="flex items-center gap-2 text-xs">
+                  <span className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-full border ${liveDdos ? "border-green-500/50 bg-green-500/10 text-green-400" : "border-white/20 bg-white/5 text-white/60"}`}>
+                    <span className={`h-2 w-2 rounded-full ${liveDdos ? "bg-green-400 animate-pulse" : "bg-white/40"}`} />
+                    {liveDdos ? "LIVE · 5s" : "Pause"}
+                  </span>
+                  {ddosUpdatedAt && (
+                    <span className="text-white/40">MAJ {ddosUpdatedAt.toLocaleTimeString("fr-FR")}</span>
+                  )}
+                  <button
+                    onClick={() => setLiveDdos((v) => !v)}
+                    className="pill-border px-3 py-1 hover:bg-white/10 transition-colors"
+                  >
+                    {liveDdos ? "Pause" : "Reprendre"}
+                  </button>
+                </div>
+              </div>
 
               {ddosStats && ddosStats.suspect_count > 0 && (
                 <div className="mb-4 p-3 bg-destructive/10 border border-destructive/40 rounded text-sm text-destructive font-semibold flex items-center gap-2">
