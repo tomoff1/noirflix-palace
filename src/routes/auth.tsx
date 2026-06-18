@@ -98,7 +98,12 @@ function AuthPage() {
             </form>
           </TabsContent>
           <TabsContent value="signup">
-            <form onSubmit={signUp} className="space-y-4">
+            <form onSubmit={signUp} className="space-y-4" autoComplete="off">
+              <input
+                type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true"
+                value={website} onChange={(e) => setWebsite(e.target.value)}
+                style={{ position: "absolute", left: "-9999px", width: 1, height: 1, opacity: 0 }}
+              />
               <div><Label>Nom d'affichage</Label><Input required value={name} onChange={(e) => setName(e.target.value)} /></div>
               <div><Label>Email</Label><Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
               <div><Label>Mot de passe</Label><Input type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} /></div>
