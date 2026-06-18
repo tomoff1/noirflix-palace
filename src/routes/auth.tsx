@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
 import { Button } from "@/components/ui/button";
@@ -12,6 +13,10 @@ import { Film } from "lucide-react";
 export const Route = createFileRoute("/auth")({
   component: AuthPage,
 });
+
+const EmailSchema = z.string().trim().email("Email invalide").max(254);
+const PasswordSchema = z.string().min(8, "Mot de passe : 8 caractères min").max(128);
+const NameSchema = z.string().trim().min(1, "Nom requis").max(60).regex(/^[^<>]*$/, "Caractères interdits");
 
 function AuthPage() {
   const navigate = useNavigate();
