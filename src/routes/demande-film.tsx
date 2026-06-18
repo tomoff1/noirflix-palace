@@ -4,6 +4,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import { MailPlus, Clock, CheckCircle2, XCircle } from "lucide-react";
+import { z } from "zod";
+import { submitFilmRequest } from "@/lib/film-request.functions";
 
 export const Route = createFileRoute("/demande-film")({
   head: () => ({ meta: [{ title: "Demande de film — NoirFlix" }] }),
@@ -12,11 +14,19 @@ export const Route = createFileRoute("/demande-film")({
 
 type Req = { id: string; title: string; year: number | null; note: string | null; status: string; created_at: string };
 
+const ClientSchema = z.object({
+  title: z.string().trim().min(1, "Titre requis").max(200, "Max 200 caractères"),
+  year: z.string().regex(/^\d{0,4}$/, "Année invalide").optional(),
+  note: z.string().max(500, "Max 500 caractères").optional(),
+});
+
 function Page() {
   const { user } = useAuth();
   const [title, setTitle] = useState("");
   const [year, setYear] = useState("");
   const [note, setNote] = useState("");
+  const [website, setWebsite] = useState(""); // honeypot
+  const [formLoadedAt] = useState(() => Date.now());
   const [list, setList] = useState<Req[]>([]);
   const [loading, setLoading] = useState(false);
 
@@ -30,16 +40,27 @@ function Page() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return toast.error("Connecte-toi");
-    if (!title.trim()) return;
+    if (website) return; // honeypot
+    if (Date.now() - formLoadedAt < 1500) return toast.error("Trop rapide, réessaie.");
+    const parsed = ClientSchema.safeParse({ title, year, note });
+    if (!parsed.success) return toast.error(parsed.error.issues[0]?.message ?? "Données invalides");
     setLoading(true);
-    const { error } = await supabase.from("film_requests").insert({
-      user_id: user.id, title: title.trim().slice(0, 200),
-      year: year ? Number(year) : null, note: note.trim().slice(0, 500) || null,
-    });
-    setLoading(false);
-    if (error) return toast.error(error.message);
-    toast.success("Demande envoyée !");
-    setTitle(""); setYear(""); setNote(""); refresh();
+    try {
+      await submitFilmRequest({
+        data: {
+          title: parsed.data.title,
+          year: parsed.data.year ? Number(parsed.data.year) : null,
+          note: parsed.data.note?.trim() || null,
+          website: "",
+        },
+      });
+      toast.success("Demande envoyée !");
+      setTitle(""); setYear(""); setNote(""); refresh();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Erreur");
+    } finally {
+      setLoading(false);
+    }
   };
 
   if (!user) {
