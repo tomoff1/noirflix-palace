@@ -89,7 +89,19 @@ function Page() {
         </h1>
       </header>
 
-      <form onSubmit={submit} className="glass rounded-3xl p-5 md:p-6 space-y-4">
+      <form onSubmit={submit} className="glass rounded-3xl p-5 md:p-6 space-y-4" autoComplete="off">
+        {/* Honeypot anti-spam — invisible to humans, filled by bots */}
+        <input
+          type="text"
+          name="website"
+          tabIndex={-1}
+          autoComplete="off"
+          value={website}
+          onChange={(e) => setWebsite(e.target.value)}
+          style={{ position: "absolute", left: "-9999px", width: 1, height: 1, opacity: 0 }}
+          aria-hidden="true"
+        />
+
         <div>
           <label className="text-xs text-white/60 font-semibold uppercase tracking-wider">Titre du film *</label>
           <input value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={200}
