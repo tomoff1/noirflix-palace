@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
 import { Button } from "@/components/ui/button";
@@ -13,22 +14,31 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
 });
 
+const EmailSchema = z.string().trim().email("Email invalide").max(254);
+const PasswordSchema = z.string().min(8, "Mot de passe : 8 caractères min").max(128);
+const NameSchema = z.string().trim().min(1, "Nom requis").max(60).regex(/^[^<>]*$/, "Caractères interdits");
+
 function AuthPage() {
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
+  const [website, setWebsite] = useState(""); // honeypot
+  const [loadedAt] = useState(() => Date.now());
   const [loading, setLoading] = useState(false);
 
   const signIn = async (e: React.FormEvent) => {
     e.preventDefault();
+    const e1 = EmailSchema.safeParse(email);
+    if (!e1.success) return toast.error(e1.error.issues[0].message);
+    if (!password) return toast.error("Mot de passe requis");
     setLoading(true);
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { error } = await supabase.auth.signInWithPassword({ email: e1.data, password });
     setLoading(false);
     fetch("/api/public/log-login", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ email, success: !error }),
+      body: JSON.stringify({ email: e1.data, success: !error }),
     }).catch(() => {});
     if (error) return toast.error(error.message);
     toast.success("Connecté !");
@@ -37,12 +47,18 @@ function AuthPage() {
 
   const signUp = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (website) return; // honeypot
+    if (Date.now() - loadedAt < 1500) return toast.error("Trop rapide, réessaie.");
+    const parsed = z.object({ email: EmailSchema, password: PasswordSchema, name: NameSchema })
+      .safeParse({ email, password, name });
+    if (!parsed.success) return toast.error(parsed.error.issues[0].message);
     setLoading(true);
     const { error } = await supabase.auth.signUp({
-      email, password,
+      email: parsed.data.email,
+      password: parsed.data.password,
       options: {
         emailRedirectTo: `${window.location.origin}/`,
-        data: { display_name: name },
+        data: { display_name: parsed.data.name },
       },
     });
     setLoading(false);
@@ -82,7 +98,12 @@ function AuthPage() {
             </form>
           </TabsContent>
           <TabsContent value="signup">
-            <form onSubmit={signUp} className="space-y-4">
+            <form onSubmit={signUp} className="space-y-4" autoComplete="off">
+              <input
+                type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true"
+                value={website} onChange={(e) => setWebsite(e.target.value)}
+                style={{ position: "absolute", left: "-9999px", width: 1, height: 1, opacity: 0 }}
+              />
               <div><Label>Nom d'affichage</Label><Input required value={name} onChange={(e) => setName(e.target.value)} /></div>
               <div><Label>Email</Label><Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
               <div><Label>Mot de passe</Label><Input type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} /></div>

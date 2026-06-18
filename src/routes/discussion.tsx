@@ -53,11 +53,16 @@ function Page() {
 
   useEffect(() => { bottom.current?.scrollIntoView({ behavior: "smooth" }); }, [msgs]);
 
+  const lastSentRef = useRef(0);
   const send = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return toast.error("Connecte-toi");
-    const t = text.trim();
+    const now = Date.now();
+    if (now - lastSentRef.current < 1500) return toast.error("Doucement…");
+    const t = text.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, "").trim();
     if (!t) return;
+    if (t.length > 500) return toast.error("Message trop long (max 500)");
+    lastSentRef.current = now;
     setText("");
     const { error } = await supabase.from("chat_messages").insert({ user_id: user.id, content: t.slice(0, 500) });
     if (error) toast.error(error.message);
