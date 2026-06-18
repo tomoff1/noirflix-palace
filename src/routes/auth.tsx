@@ -29,13 +29,16 @@ function AuthPage() {
 
   const signIn = async (e: React.FormEvent) => {
     e.preventDefault();
+    const e1 = EmailSchema.safeParse(email);
+    if (!e1.success) return toast.error(e1.error.issues[0].message);
+    if (!password) return toast.error("Mot de passe requis");
     setLoading(true);
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { error } = await supabase.auth.signInWithPassword({ email: e1.data, password });
     setLoading(false);
     fetch("/api/public/log-login", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ email, success: !error }),
+      body: JSON.stringify({ email: e1.data, success: !error }),
     }).catch(() => {});
     if (error) return toast.error(error.message);
     toast.success("Connecté !");
@@ -44,12 +47,18 @@ function AuthPage() {
 
   const signUp = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (website) return; // honeypot
+    if (Date.now() - loadedAt < 1500) return toast.error("Trop rapide, réessaie.");
+    const parsed = z.object({ email: EmailSchema, password: PasswordSchema, name: NameSchema })
+      .safeParse({ email, password, name });
+    if (!parsed.success) return toast.error(parsed.error.issues[0].message);
     setLoading(true);
     const { error } = await supabase.auth.signUp({
-      email, password,
+      email: parsed.data.email,
+      password: parsed.data.password,
       options: {
         emailRedirectTo: `${window.location.origin}/`,
-        data: { display_name: name },
+        data: { display_name: parsed.data.name },
       },
     });
     setLoading(false);
