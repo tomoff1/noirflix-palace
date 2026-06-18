@@ -67,15 +67,53 @@ async function normalizeCatastrophicSsrResponse(response: Response): Promise<Res
   return brandedErrorResponse();
 }
 
+// Content Security Policy — restrictive but compatible with Supabase, Lovable preview, YouTube embeds, fonts
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://*.lovable.app https://*.lovable.dev https://*.supabase.co https://www.youtube.com https://www.gstatic.com https://challenges.cloudflare.com",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' data: https://fonts.gstatic.com",
+  "img-src 'self' data: blob: https:",
+  "media-src 'self' blob: https:",
+  "connect-src 'self' https: wss:",
+  "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://challenges.cloudflare.com",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+  "upgrade-insecure-requests",
+].join("; ");
+
+function applySecurityHeaders(response: Response, isHtml: boolean): Response {
+  const headers = new Headers(response.headers);
+  headers.set("X-Frame-Options", "DENY");
+  headers.set("X-Content-Type-Options", "nosniff");
+  headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+  headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()");
+  headers.set("Strict-Transport-Security", "max-age=63072000; includeSubDomains; preload");
+  headers.set("Cross-Origin-Opener-Policy", "same-origin");
+  headers.set("X-XSS-Protection", "0");
+  if (isHtml) headers.set("Content-Security-Policy", CSP);
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
+
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
+      // Force HTTPS (Cloudflare sets x-forwarded-proto; fallback to URL protocol)
+      const url = new URL(request.url);
+      const proto = request.headers.get("x-forwarded-proto") || url.protocol.replace(":", "");
+      const isLocal = url.hostname === "localhost" || url.hostname === "127.0.0.1";
+      if (!isLocal && proto !== "https") {
+        url.protocol = "https:";
+        return Response.redirect(url.toString(), 301);
+      }
+
       const handler = await getServerEntry();
-      const response = await handler.fetch(request, env, ctx);
+      const rawResponse = await handler.fetch(request, env, ctx);
 
       // Log HTTP request for DDoS / security analysis
       try {
-        const url = new URL(request.url);
         const path = url.pathname;
         if (!path.match(/\.(css|js|svg|png|jpg|jpeg|gif|woff2|ico|json|map|txt|xml|webmanifest)$/)) {
           const ip = request.headers.get("cf-connecting-ip") ||
@@ -88,7 +126,7 @@ export default {
                 user_agent: request.headers.get("user-agent")?.slice(0, 300) || null,
                 path,
                 method: request.method,
-                response_status: response.status,
+                response_status: rawResponse.status,
               });
             } catch {}
           })();
@@ -101,10 +139,12 @@ export default {
         // never break the response
       }
 
-      return await normalizeCatastrophicSsrResponse(response);
+      const normalized = await normalizeCatastrophicSsrResponse(rawResponse);
+      const ct = normalized.headers.get("content-type") ?? "";
+      return applySecurityHeaders(normalized, ct.includes("text/html"));
     } catch (error) {
       console.error(error);
-      return brandedErrorResponse();
+      return applySecurityHeaders(brandedErrorResponse(), true);
     }
   },
 };
