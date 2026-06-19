@@ -23,7 +23,7 @@ function genId() {
 }
 
 async function enqueue(
-  supabase: ReturnType<typeof createClient>,
+  supabase: any,
   templateName: string,
   to: string,
   data: Record<string, any>,

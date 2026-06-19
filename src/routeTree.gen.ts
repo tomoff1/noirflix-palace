@@ -9,6 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as UnsubscribeRouteImport } from './routes/unsubscribe'
 import { Route as TelechargementsRouteImport } from './routes/telechargements'
 import { Route as SupportRouteImport } from './routes/support'
 import { Route as SeriesRouteImport } from './routes/series'
@@ -40,6 +41,7 @@ import { Route as LovableEmailSuppressionRouteImport } from './routes/lovable/em
 import { Route as ApiPublicVideoProxyRouteImport } from './routes/api/public/video-proxy'
 import { Route as ApiPublicUploadVideoChunkRouteImport } from './routes/api/public/upload-video-chunk'
 import { Route as ApiPublicLogLoginRouteImport } from './routes/api/public/log-login'
+import { Route as ApiPublicContactRouteImport } from './routes/api/public/contact'
 import { Route as LovableEmailTransactionalSendRouteImport } from './routes/lovable/email/transactional/send'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 import { Route as LovableEmailQueueProcessRouteImport } from './routes/lovable/email/queue/process'
@@ -48,6 +50,11 @@ import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/em
 import { Route as ApiPublicVideoIdRouteImport } from './routes/api/public/video/$id'
 import { Route as ApiPublicTelegramWebhookRouteImport } from './routes/api/public/telegram/webhook'
 
+const UnsubscribeRoute = UnsubscribeRouteImport.update({
+  id: '/unsubscribe',
+  path: '/unsubscribe',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TelechargementsRoute = TelechargementsRouteImport.update({
   id: '/telechargements',
   path: '/telechargements',
@@ -204,6 +211,11 @@ const ApiPublicLogLoginRoute = ApiPublicLogLoginRouteImport.update({
   path: '/api/public/log-login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicContactRoute = ApiPublicContactRouteImport.update({
+  id: '/api/public/contact',
+  path: '/api/public/contact',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LovableEmailTransactionalSendRoute =
   LovableEmailTransactionalSendRouteImport.update({
     id: '/lovable/email/transactional/send',
@@ -264,6 +276,7 @@ export interface FileRoutesByFullPath {
   '/series': typeof SeriesRouteWithChildren
   '/support': typeof SupportRoute
   '/telechargements': typeof TelechargementsRoute
+  '/unsubscribe': typeof UnsubscribeRoute
   '/email/unsubscribe': typeof EmailUnsubscribeRoute
   '/legal/cookies': typeof LegalCookiesRoute
   '/legal/privacy': typeof LegalPrivacyRoute
@@ -272,6 +285,7 @@ export interface FileRoutesByFullPath {
   '/movie/$id': typeof MovieIdRoute
   '/series/$id': typeof SeriesIdRoute
   '/watch/$id': typeof WatchIdRoute
+  '/api/public/contact': typeof ApiPublicContactRoute
   '/api/public/log-login': typeof ApiPublicLogLoginRoute
   '/api/public/upload-video-chunk': typeof ApiPublicUploadVideoChunkRoute
   '/api/public/video-proxy': typeof ApiPublicVideoProxyRoute
@@ -304,6 +318,7 @@ export interface FileRoutesByTo {
   '/series': typeof SeriesRouteWithChildren
   '/support': typeof SupportRoute
   '/telechargements': typeof TelechargementsRoute
+  '/unsubscribe': typeof UnsubscribeRoute
   '/email/unsubscribe': typeof EmailUnsubscribeRoute
   '/legal/cookies': typeof LegalCookiesRoute
   '/legal/privacy': typeof LegalPrivacyRoute
@@ -312,6 +327,7 @@ export interface FileRoutesByTo {
   '/movie/$id': typeof MovieIdRoute
   '/series/$id': typeof SeriesIdRoute
   '/watch/$id': typeof WatchIdRoute
+  '/api/public/contact': typeof ApiPublicContactRoute
   '/api/public/log-login': typeof ApiPublicLogLoginRoute
   '/api/public/upload-video-chunk': typeof ApiPublicUploadVideoChunkRoute
   '/api/public/video-proxy': typeof ApiPublicVideoProxyRoute
@@ -345,6 +361,7 @@ export interface FileRoutesById {
   '/series': typeof SeriesRouteWithChildren
   '/support': typeof SupportRoute
   '/telechargements': typeof TelechargementsRoute
+  '/unsubscribe': typeof UnsubscribeRoute
   '/email/unsubscribe': typeof EmailUnsubscribeRoute
   '/legal/cookies': typeof LegalCookiesRoute
   '/legal/privacy': typeof LegalPrivacyRoute
@@ -353,6 +370,7 @@ export interface FileRoutesById {
   '/movie/$id': typeof MovieIdRoute
   '/series/$id': typeof SeriesIdRoute
   '/watch/$id': typeof WatchIdRoute
+  '/api/public/contact': typeof ApiPublicContactRoute
   '/api/public/log-login': typeof ApiPublicLogLoginRoute
   '/api/public/upload-video-chunk': typeof ApiPublicUploadVideoChunkRoute
   '/api/public/video-proxy': typeof ApiPublicVideoProxyRoute
@@ -387,6 +405,7 @@ export interface FileRouteTypes {
     | '/series'
     | '/support'
     | '/telechargements'
+    | '/unsubscribe'
     | '/email/unsubscribe'
     | '/legal/cookies'
     | '/legal/privacy'
@@ -395,6 +414,7 @@ export interface FileRouteTypes {
     | '/movie/$id'
     | '/series/$id'
     | '/watch/$id'
+    | '/api/public/contact'
     | '/api/public/log-login'
     | '/api/public/upload-video-chunk'
     | '/api/public/video-proxy'
@@ -427,6 +447,7 @@ export interface FileRouteTypes {
     | '/series'
     | '/support'
     | '/telechargements'
+    | '/unsubscribe'
     | '/email/unsubscribe'
     | '/legal/cookies'
     | '/legal/privacy'
@@ -435,6 +456,7 @@ export interface FileRouteTypes {
     | '/movie/$id'
     | '/series/$id'
     | '/watch/$id'
+    | '/api/public/contact'
     | '/api/public/log-login'
     | '/api/public/upload-video-chunk'
     | '/api/public/video-proxy'
@@ -467,6 +489,7 @@ export interface FileRouteTypes {
     | '/series'
     | '/support'
     | '/telechargements'
+    | '/unsubscribe'
     | '/email/unsubscribe'
     | '/legal/cookies'
     | '/legal/privacy'
@@ -475,6 +498,7 @@ export interface FileRouteTypes {
     | '/movie/$id'
     | '/series/$id'
     | '/watch/$id'
+    | '/api/public/contact'
     | '/api/public/log-login'
     | '/api/public/upload-video-chunk'
     | '/api/public/video-proxy'
@@ -508,12 +532,14 @@ export interface RootRouteChildren {
   SeriesRoute: typeof SeriesRouteWithChildren
   SupportRoute: typeof SupportRoute
   TelechargementsRoute: typeof TelechargementsRoute
+  UnsubscribeRoute: typeof UnsubscribeRoute
   EmailUnsubscribeRoute: typeof EmailUnsubscribeRoute
   LegalCookiesRoute: typeof LegalCookiesRoute
   LegalPrivacyRoute: typeof LegalPrivacyRoute
   LegalTermsRoute: typeof LegalTermsRoute
   MovieIdRoute: typeof MovieIdRoute
   WatchIdRoute: typeof WatchIdRoute
+  ApiPublicContactRoute: typeof ApiPublicContactRoute
   ApiPublicLogLoginRoute: typeof ApiPublicLogLoginRoute
   ApiPublicUploadVideoChunkRoute: typeof ApiPublicUploadVideoChunkRoute
   ApiPublicVideoProxyRoute: typeof ApiPublicVideoProxyRoute
@@ -529,6 +555,13 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/unsubscribe': {
+      id: '/unsubscribe'
+      path: '/unsubscribe'
+      fullPath: '/unsubscribe'
+      preLoaderRoute: typeof UnsubscribeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/telechargements': {
       id: '/telechargements'
       path: '/telechargements'
@@ -746,6 +779,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicLogLoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/contact': {
+      id: '/api/public/contact'
+      path: '/api/public/contact'
+      fullPath: '/api/public/contact'
+      preLoaderRoute: typeof ApiPublicContactRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/lovable/email/transactional/send': {
       id: '/lovable/email/transactional/send'
       path: '/lovable/email/transactional/send'
@@ -841,12 +881,14 @@ const rootRouteChildren: RootRouteChildren = {
   SeriesRoute: SeriesRouteWithChildren,
   SupportRoute: SupportRoute,
   TelechargementsRoute: TelechargementsRoute,
+  UnsubscribeRoute: UnsubscribeRoute,
   EmailUnsubscribeRoute: EmailUnsubscribeRoute,
   LegalCookiesRoute: LegalCookiesRoute,
   LegalPrivacyRoute: LegalPrivacyRoute,
   LegalTermsRoute: LegalTermsRoute,
   MovieIdRoute: MovieIdRoute,
   WatchIdRoute: WatchIdRoute,
+  ApiPublicContactRoute: ApiPublicContactRoute,
   ApiPublicLogLoginRoute: ApiPublicLogLoginRoute,
   ApiPublicUploadVideoChunkRoute: ApiPublicUploadVideoChunkRoute,
   ApiPublicVideoProxyRoute: ApiPublicVideoProxyRoute,
