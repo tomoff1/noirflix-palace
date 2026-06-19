@@ -1,13 +1,14 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
+import { Mail, Scale } from "lucide-react";
 
 export const Route = createFileRoute("/legal/terms")({
   component: TermsPage,
   head: () => ({
     meta: [
-      { title: "Conditions d'utilisation — REDFLIX" },
-      { name: "description", content: "Conditions générales d'utilisation de REDFLIX." },
+      { title: "Conditions d'utilisation — NoirFlix" },
+      { name: "description", content: "Conditions générales d'utilisation de NoirFlix : règles, droits et responsabilités." },
     ],
   }),
 });
@@ -16,42 +17,51 @@ function TermsPage() {
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
-      <main className="max-w-3xl mx-auto px-4 md:px-10 pt-32 pb-20 prose-invert">
-        <h1 className="text-display text-4xl md:text-5xl tracking-wide mb-2">
-          <span className="text-primary text-glow-red">CONDITIONS</span> D'UTILISATION
+      <main className="max-w-3xl mx-auto px-4 md:px-10 pt-32 pb-20">
+        <div className="inline-flex items-center gap-2 tag mb-3"><Scale className="h-3.5 w-3.5" /> Légal</div>
+        <h1 className="text-display text-4xl md:text-5xl font-extrabold mb-2">
+          Conditions <span className="text-gradient-neon">d'utilisation</span>
         </h1>
-        <p className="text-sm text-muted-foreground mb-10">Dernière mise à jour : {new Date().toLocaleDateString("fr-FR")}</p>
+        <p className="text-sm text-white/50 mb-10">En vigueur au {new Date().toLocaleDateString("fr-FR")}</p>
 
-        <div className="space-y-8 text-sm leading-relaxed text-muted-foreground">
-          <section>
-            <h2 className="text-foreground text-xl mb-2 font-semibold">1. Objet</h2>
-            <p>Les présentes conditions régissent l'accès et l'utilisation de la plateforme REDFLIX, service de streaming de films, séries et documentaires.</p>
+        <div className="space-y-6 text-sm leading-relaxed text-white/70">
+          <section className="glass rounded-2xl p-5">
+            <h2 className="text-white text-lg mb-2 font-semibold">1. Objet</h2>
+            <p>Les présentes conditions régissent l'accès et l'utilisation de la plateforme <strong>NoirFlix</strong> (noirflixhub.life), service en ligne de streaming, téléchargements, communauté et divertissement.</p>
           </section>
-          <section>
-            <h2 className="text-foreground text-xl mb-2 font-semibold">2. Compte utilisateur</h2>
-            <p>L'utilisateur s'engage à fournir des informations exactes lors de la création de son compte et à préserver la confidentialité de ses identifiants. Tout usage du compte est sous sa responsabilité.</p>
+          <section className="glass rounded-2xl p-5">
+            <h2 className="text-white text-lg mb-2 font-semibold">2. Compte utilisateur</h2>
+            <p>Tu t'engages à fournir des informations exactes lors de la création de ton compte, à préserver la confidentialité de tes identifiants et à signaler toute utilisation non autorisée. Tout usage du compte reste sous ta responsabilité.</p>
           </section>
-          <section>
-            <h2 className="text-foreground text-xl mb-2 font-semibold">3. Contenu</h2>
-            <p>Les contenus mis à disposition sur REDFLIX sont protégés par le droit d'auteur. Toute reproduction, redistribution ou téléchargement non autorisé est strictement interdit.</p>
+          <section className="glass rounded-2xl p-5">
+            <h2 className="text-white text-lg mb-2 font-semibold">3. Contenu</h2>
+            <p>Les contenus mis à disposition sur NoirFlix sont protégés par le droit d'auteur. Toute reproduction, redistribution ou téléchargement non autorisé en dehors des fonctions prévues est interdit.</p>
           </section>
-          <section>
-            <h2 className="text-foreground text-xl mb-2 font-semibold">4. Comportement</h2>
-            <p>L'utilisateur s'engage à ne publier aucun contenu (commentaire, avis) illégal, haineux, diffamatoire ou contraire aux bonnes mœurs. REDFLIX se réserve le droit de modérer et supprimer tout contenu inapproprié.</p>
+          <section className="glass rounded-2xl p-5">
+            <h2 className="text-white text-lg mb-2 font-semibold">4. Comportement</h2>
+            <p>Aucun contenu illégal, haineux, diffamatoire, à caractère sexuel non consenti ou contraire aux bonnes mœurs n'est toléré. L'équipe NoirFlix modère et peut suspendre tout compte qui enfreint ces règles.</p>
           </section>
-          <section>
-            <h2 className="text-foreground text-xl mb-2 font-semibold">5. Responsabilité</h2>
-            <p>REDFLIX met tout en œuvre pour assurer la disponibilité du service mais ne garantit pas une absence totale d'interruption. Le service est fourni "en l'état".</p>
+          <section className="glass rounded-2xl p-5">
+            <h2 className="text-white text-lg mb-2 font-semibold">5. Disponibilité</h2>
+            <p>NoirFlix met tout en œuvre pour assurer la disponibilité du service mais ne garantit pas une absence totale d'interruption (maintenance, incident, force majeure). Le service est fourni « en l'état ».</p>
           </section>
-          <section>
-            <h2 className="text-foreground text-xl mb-2 font-semibold">6. Modification</h2>
-            <p>REDFLIX se réserve le droit de modifier les présentes conditions à tout moment. Les utilisateurs seront informés des changements significatifs.</p>
+          <section className="glass rounded-2xl p-5">
+            <h2 className="text-white text-lg mb-2 font-semibold">6. Codes & partages</h2>
+            <p>Les codes et accès partagés via le support sont à usage strictement personnel. Toute revente ou diffusion massive entraîne la suspension immédiate du compte.</p>
           </section>
-          <section>
-            <h2 className="text-foreground text-xl mb-2 font-semibold">7. Contact</h2>
-            <p>Pour toute question relative à ces conditions, contactez-nous via les canaux indiqués sur le site.</p>
+          <section className="glass rounded-2xl p-5">
+            <h2 className="text-white text-lg mb-2 font-semibold">7. Évolution des conditions</h2>
+            <p>NoirFlix peut modifier ces conditions à tout moment. Tu seras informé(e) par email ou via le site des changements significatifs.</p>
+          </section>
+          <section className="glass rounded-2xl p-5">
+            <h2 className="text-white text-lg mb-2 font-semibold">8. Contact</h2>
+            <p>Pour toute question juridique ou réclamation, écris-nous à <a href="mailto:contact@noirflixhub.life" className="text-cyan-neon hover:underline">contact@noirflixhub.life</a> ou via le <Link to="/support" className="text-pink-neon hover:underline">formulaire de support</Link>.</p>
           </section>
         </div>
+
+        <a href="mailto:contact@noirflixhub.life" className="mt-10 inline-flex items-center gap-2 pill gradient-cyber px-5 py-3 text-sm font-semibold text-white">
+          <Mail className="h-4 w-4" /> Une question ? contact@noirflixhub.life
+        </a>
       </main>
       <Footer />
     </div>

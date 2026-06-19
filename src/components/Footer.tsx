@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Logo } from "@/components/Logo";
-import { Github, Twitter, Instagram, Heart } from "lucide-react";
+import { Github, Twitter, Instagram, Heart, Mail, MessageCircle } from "lucide-react";
 
 export function Footer() {
   return (
@@ -12,6 +12,9 @@ export function Footer() {
             <p className="text-sm text-white/60 mt-4 max-w-md leading-relaxed">
               NoirFlix — films, téléchargements, communauté et détente. Une plateforme tout-en-un, rapide et sécurisée.
             </p>
+            <a href="mailto:contact@noirflixhub.life" className="mt-4 inline-flex items-center gap-2 text-sm text-white/80 hover:text-cyan-neon transition-colors">
+              <Mail className="h-4 w-4" /> contact@noirflixhub.life
+            </a>
             <div className="flex items-center gap-2 mt-5">
               {[Twitter, Instagram, Github].map((Icon, i) => (
                 <a key={i} href="#" aria-label="social" className="h-10 w-10 pill glass-strong inline-flex items-center justify-center hover:bg-white/10 transition-colors">
