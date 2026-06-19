@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { LifeBuoy, Mail, MessageCircle, Send, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
+import { LifeBuoy, Mail, MessageCircle, Send, CheckCircle2, AlertCircle, Loader2, Flag, Zap } from "lucide-react";
 import { useState } from "react";
+import { ReportDialog } from "@/components/ReportDialog";
 
 export const Route = createFileRoute("/support")({
   head: () => ({ meta: [{ title: "Support — NoirFlix" }] }),
@@ -27,6 +28,15 @@ function Page() {
   const [form, setForm] = useState({ name: "", email: "", subject: "", message: "", category: CATEGORIES[0], website: "" });
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
   const [errorMsg, setErrorMsg] = useState("");
+  const [reportOpen, setReportOpen] = useState(false);
+
+  const mailtoHref = () => {
+    const subject = encodeURIComponent(form.subject || `[${form.category}] Demande NoirFlix`);
+    const body = encodeURIComponent(
+      `Bonjour,\n\n${form.message || "Décris ici ton message…"}\n\n— ${form.name || "Ton prénom"}`
+    );
+    return `mailto:contact@noirflixhub.life?subject=${subject}&body=${body}`;
+  };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -61,22 +71,33 @@ function Page() {
         <p className="text-white/60 mt-2 text-sm">Demande un code, signale un bug ou pose ta question — réponse sous 24-48h.</p>
       </header>
 
-      <div className="grid sm:grid-cols-2 gap-3 mb-8">
-        <a href="mailto:contact@noirflixhub.life" className="glass rounded-2xl p-5 hover:bg-white/10 transition-colors">
+
+      <div className="grid sm:grid-cols-3 gap-3 mb-8">
+        <a href="mailto:contact@noirflixhub.life?subject=Demande%20NoirFlix" className="glass rounded-2xl p-5 hover:bg-white/10 transition-colors">
           <Mail className="h-5 w-5 mb-2 text-cyan-neon" />
-          <div className="font-semibold">Email direct</div>
-          <div className="text-xs text-white/60">contact@noirflixhub.life</div>
+          <div className="font-semibold text-sm">Email direct</div>
+          <div className="text-[11px] text-white/60 break-all">contact@noirflixhub.life</div>
         </a>
         <a href="/discussion" className="glass rounded-2xl p-5 hover:bg-white/10 transition-colors">
           <MessageCircle className="h-5 w-5 mb-2 text-pink-neon" />
-          <div className="font-semibold">Chat communautaire</div>
-          <div className="text-xs text-white/60">Pose ta question en direct</div>
+          <div className="font-semibold text-sm">Chat / Messages</div>
+          <div className="text-[11px] text-white/60">Pose ta question en direct</div>
         </a>
+        <button onClick={() => setReportOpen(true)} className="glass rounded-2xl p-5 hover:bg-white/10 transition-colors text-left">
+          <Flag className="h-5 w-5 mb-2 text-red-400" />
+          <div className="font-semibold text-sm">Signaler</div>
+          <div className="text-[11px] text-white/60">Bug, abus, membre…</div>
+        </button>
       </div>
 
       <section className="glass rounded-3xl p-6 md:p-8 mb-10">
-        <h2 className="text-display text-xl font-bold mb-1">Nous contacter</h2>
-        <p className="text-xs text-white/60 mb-5">On te répond directement par email à l'adresse que tu indiques.</p>
+        <div className="flex items-start justify-between gap-3 mb-1">
+          <h2 className="text-display text-xl font-bold">Nous contacter</h2>
+          <a href={mailtoHref()} className="pill glass-strong px-3 h-9 inline-flex items-center gap-1.5 text-[11px] font-semibold hover:bg-white/10 shrink-0" title="Ouvrir dans ton appli mail">
+            <Zap className="h-3.5 w-3.5 text-cyan-neon" /> Envoyer via mon mail
+          </a>
+        </div>
+        <p className="text-xs text-white/60 mb-5">On te répond directement par email à l'adresse que tu indiques (réponse sous 24–48h).</p>
 
         {status === "sent" ? (
           <div className="rounded-2xl bg-emerald-500/10 border border-emerald-500/30 p-5 text-center">
@@ -118,8 +139,8 @@ function Page() {
                 <span className="text-red-200">{errorMsg}</span>
               </div>
             )}
-            <button disabled={status === "sending"} className="w-full rounded-full bg-gradient-to-r from-pink-neon to-cyan-neon text-black font-semibold py-3 hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-2">
-              {status === "sending" ? <><Loader2 className="h-4 w-4 animate-spin" /> Envoi…</> : <><Send className="h-4 w-4" /> Envoyer</>}
+            <button disabled={status === "sending"} className="w-full rounded-full bg-gradient-to-r from-pink-neon to-cyan-neon text-black font-bold text-base py-4 hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-2 shadow-[0_8px_30px_-8px_rgba(236,72,153,0.6)]">
+              {status === "sending" ? <><Loader2 className="h-5 w-5 animate-spin" /> Envoi en cours…</> : <><Send className="h-5 w-5" /> Envoyer le message</>}
             </button>
           </form>
         )}
@@ -137,6 +158,8 @@ function Page() {
           </details>
         ))}
       </div>
+
+      <ReportDialog open={reportOpen} onClose={() => setReportOpen(false)} targetType="bug" />
     </main>
   );
 }

@@ -2,8 +2,9 @@ import { createFileRoute, Link, useParams } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { ArrowLeft, Send, Shield } from "lucide-react";
+import { ArrowLeft, Flag, Send, Shield } from "lucide-react";
 import { toast } from "sonner";
+import { ReportDialog } from "@/components/ReportDialog";
 
 export const Route = createFileRoute("/messages/$userId")({
   head: () => ({ meta: [{ title: "Conversation — NoirFlix" }] }),
@@ -20,6 +21,7 @@ function Page() {
   const [other, setOther] = useState<Profile | null>(null);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
   const bottom = useRef<HTMLDivElement>(null);
   const lastSent = useRef(0);
 
@@ -111,7 +113,18 @@ function Page() {
           <div className="font-semibold text-sm truncate">{other?.display_name || "Utilisateur"}</div>
           <div className="text-[11px] text-white/40 inline-flex items-center gap-1"><Shield className="h-3 w-3" /> Conversation privée</div>
         </div>
+        <button onClick={() => setReportOpen(true)} title="Signaler ce membre" className="pill glass-strong h-10 w-10 inline-flex items-center justify-center hover:bg-red-500/20 hover:text-red-400 shrink-0">
+          <Flag className="h-4 w-4" />
+        </button>
       </header>
+
+      <ReportDialog
+        open={reportOpen}
+        onClose={() => setReportOpen(false)}
+        targetType="user"
+        targetId={otherId}
+        targetLabel={other?.display_name || "Utilisateur"}
+      />
 
       <div className="glass rounded-3xl flex-1 p-3 md:p-4 overflow-y-auto space-y-2 min-h-0">
         {msgs.length === 0 && (
