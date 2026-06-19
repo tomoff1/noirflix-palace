@@ -71,18 +71,6 @@ function Page() {
         <p className="text-white/60 mt-2 text-sm">Demande un code, signale un bug ou pose ta question — réponse sous 24-48h.</p>
       </header>
 
-      <div className="grid sm:grid-cols-2 gap-3 mb-8">
-        <a href="mailto:contact@noirflixhub.life" className="glass rounded-2xl p-5 hover:bg-white/10 transition-colors">
-          <Mail className="h-5 w-5 mb-2 text-cyan-neon" />
-          <div className="font-semibold">Email direct</div>
-          <div className="text-xs text-white/60">contact@noirflixhub.life</div>
-        </a>
-        <a href="/discussion" className="glass rounded-2xl p-5 hover:bg-white/10 transition-colors">
-          <MessageCircle className="h-5 w-5 mb-2 text-pink-neon" />
-          <div className="font-semibold">Chat communautaire</div>
-          <div className="text-xs text-white/60">Pose ta question en direct</div>
-        </a>
-      </div>
 
       <div className="grid sm:grid-cols-3 gap-3 mb-8">
         <a href="mailto:contact@noirflixhub.life?subject=Demande%20NoirFlix" className="glass rounded-2xl p-5 hover:bg-white/10 transition-colors">
