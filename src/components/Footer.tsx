@@ -34,6 +34,7 @@ export function Footer() {
               <li><Link to="/browse" className="hover:text-white">Films</Link></li>
               <li><Link to="/telechargements" className="hover:text-white">Téléchargements</Link></li>
               <li><Link to="/discussion" className="hover:text-white">Discussion</Link></li>
+              <li><Link to="/messages" className="hover:text-white">Messages privés</Link></li>
               <li><Link to="/quiz" className="hover:text-white">Détente</Link></li>
             </ul>
           </div>

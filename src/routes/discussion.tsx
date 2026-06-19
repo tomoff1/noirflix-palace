@@ -87,9 +87,15 @@ function Page() {
           const name = profiles[m.user_id]?.display_name ?? "Anonyme";
           return (
             <div key={m.id} className={`flex gap-2 ${me ? "flex-row-reverse" : ""}`}>
-              <div className="h-8 w-8 rounded-full gradient-cyber flex items-center justify-center text-xs font-bold text-white shrink-0">
-                {name[0]?.toUpperCase()}
-              </div>
+              {me ? (
+                <div className="h-8 w-8 rounded-full gradient-cyber flex items-center justify-center text-xs font-bold text-white shrink-0">
+                  {name[0]?.toUpperCase()}
+                </div>
+              ) : (
+                <Link to="/messages/$userId" params={{ userId: m.user_id }} className="h-8 w-8 rounded-full gradient-cyber flex items-center justify-center text-xs font-bold text-white shrink-0 hover:scale-110 transition-transform" title={`Message privé à ${name}`}>
+                  {name[0]?.toUpperCase()}
+                </Link>
+              )}
               <div className={`max-w-[75%] ${me ? "items-end" : "items-start"} flex flex-col`}>
                 <div className="text-[10px] text-white/40 mb-0.5 px-1">{name} · {new Date(m.created_at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</div>
                 <div className={`px-4 py-2 rounded-2xl text-sm break-words ${me ? "gradient-cyber text-white" : "glass-strong"}`}>{m.content}</div>
