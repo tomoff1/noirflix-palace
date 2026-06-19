@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Logo } from "@/components/Logo";
-import { Github, Twitter, Instagram, Heart } from "lucide-react";
+import { Github, Twitter, Instagram, Heart, Mail, MessageCircle } from "lucide-react";
 
 export function Footer() {
   return (
