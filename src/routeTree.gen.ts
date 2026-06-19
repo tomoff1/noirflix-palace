@@ -38,6 +38,7 @@ import { Route as LegalCookiesRouteImport } from './routes/legal.cookies'
 import { Route as ApiPublicVideoProxyRouteImport } from './routes/api/public/video-proxy'
 import { Route as ApiPublicUploadVideoChunkRouteImport } from './routes/api/public/upload-video-chunk'
 import { Route as ApiPublicLogLoginRouteImport } from './routes/api/public/log-login'
+import { Route as LovableEmailQueueProcessRouteImport } from './routes/lovable/email/queue/process'
 import { Route as ApiPublicVideoIdRouteImport } from './routes/api/public/video/$id'
 import { Route as ApiPublicTelegramWebhookRouteImport } from './routes/api/public/telegram/webhook'
 
@@ -187,6 +188,12 @@ const ApiPublicLogLoginRoute = ApiPublicLogLoginRouteImport.update({
   path: '/api/public/log-login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LovableEmailQueueProcessRoute =
+  LovableEmailQueueProcessRouteImport.update({
+    id: '/lovable/email/queue/process',
+    path: '/lovable/email/queue/process',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicVideoIdRoute = ApiPublicVideoIdRouteImport.update({
   id: '/api/public/video/$id',
   path: '/api/public/video/$id',
@@ -231,6 +238,7 @@ export interface FileRoutesByFullPath {
   '/api/public/video-proxy': typeof ApiPublicVideoProxyRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
   '/api/public/video/$id': typeof ApiPublicVideoIdRoute
+  '/lovable/email/queue/process': typeof LovableEmailQueueProcessRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -264,6 +272,7 @@ export interface FileRoutesByTo {
   '/api/public/video-proxy': typeof ApiPublicVideoProxyRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
   '/api/public/video/$id': typeof ApiPublicVideoIdRoute
+  '/lovable/email/queue/process': typeof LovableEmailQueueProcessRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -298,6 +307,7 @@ export interface FileRoutesById {
   '/api/public/video-proxy': typeof ApiPublicVideoProxyRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
   '/api/public/video/$id': typeof ApiPublicVideoIdRoute
+  '/lovable/email/queue/process': typeof LovableEmailQueueProcessRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -333,6 +343,7 @@ export interface FileRouteTypes {
     | '/api/public/video-proxy'
     | '/api/public/telegram/webhook'
     | '/api/public/video/$id'
+    | '/lovable/email/queue/process'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -366,6 +377,7 @@ export interface FileRouteTypes {
     | '/api/public/video-proxy'
     | '/api/public/telegram/webhook'
     | '/api/public/video/$id'
+    | '/lovable/email/queue/process'
   id:
     | '__root__'
     | '/'
@@ -399,6 +411,7 @@ export interface FileRouteTypes {
     | '/api/public/video-proxy'
     | '/api/public/telegram/webhook'
     | '/api/public/video/$id'
+    | '/lovable/email/queue/process'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -431,6 +444,7 @@ export interface RootRouteChildren {
   ApiPublicVideoProxyRoute: typeof ApiPublicVideoProxyRoute
   ApiPublicTelegramWebhookRoute: typeof ApiPublicTelegramWebhookRoute
   ApiPublicVideoIdRoute: typeof ApiPublicVideoIdRoute
+  LovableEmailQueueProcessRoute: typeof LovableEmailQueueProcessRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -638,6 +652,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicLogLoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/lovable/email/queue/process': {
+      id: '/lovable/email/queue/process'
+      path: '/lovable/email/queue/process'
+      fullPath: '/lovable/email/queue/process'
+      preLoaderRoute: typeof LovableEmailQueueProcessRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/video/$id': {
       id: '/api/public/video/$id'
       path: '/api/public/video/$id'
@@ -708,6 +729,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicVideoProxyRoute: ApiPublicVideoProxyRoute,
   ApiPublicTelegramWebhookRoute: ApiPublicTelegramWebhookRoute,
   ApiPublicVideoIdRoute: ApiPublicVideoIdRoute,
+  LovableEmailQueueProcessRoute: LovableEmailQueueProcessRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
