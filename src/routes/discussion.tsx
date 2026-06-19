@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { MessageSquare, Send } from "lucide-react";
+import { MessageSquare, Send, Inbox } from "lucide-react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/discussion")({
@@ -70,9 +70,14 @@ function Page() {
 
   return (
     <main className="pt-24 pb-4 px-3 md:px-6 max-w-3xl mx-auto h-screen flex flex-col">
-      <header className="mb-3 shrink-0">
-        <div className="inline-flex items-center gap-2 tag mb-2"><MessageSquare className="h-3.5 w-3.5" /> Discussion</div>
-        <h1 className="text-display text-2xl md:text-3xl font-extrabold"><span className="text-gradient-neon">Chat global</span></h1>
+      <header className="mb-3 shrink-0 flex items-end justify-between gap-3">
+        <div>
+          <div className="inline-flex items-center gap-2 tag mb-2"><MessageSquare className="h-3.5 w-3.5" /> Discussion</div>
+          <h1 className="text-display text-2xl md:text-3xl font-extrabold"><span className="text-gradient-neon">Chat global</span></h1>
+        </div>
+        <Link to="/messages" className="pill glass-strong px-4 h-10 inline-flex items-center gap-2 text-xs font-semibold hover:bg-white/10 shrink-0">
+          <Inbox className="h-3.5 w-3.5" /> Messages privés
+        </Link>
       </header>
 
       <div className="glass rounded-3xl flex-1 p-3 md:p-4 overflow-y-auto space-y-2 min-h-0">
