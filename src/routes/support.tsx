@@ -158,6 +158,8 @@ function Page() {
           </details>
         ))}
       </div>
+
+      <ReportDialog open={reportOpen} onClose={() => setReportOpen(false)} targetType="bug" />
     </main>
   );
 }
