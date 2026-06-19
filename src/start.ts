@@ -4,8 +4,9 @@ import { attachSupabaseAuth } from "@/integrations/supabase/auth-attacher";
 import { renderErrorPage } from "./lib/error-page";
 
 const errorMiddleware = createMiddleware().server(async ({ request, next }) => {
-  // Bypass middleware for /lovable/* server routes (webhooks, cron, previews)
-  if (new URL(request.url).pathname.startsWith("/lovable/")) {
+  // Bypass middleware for /lovable/* server routes and unsubscribe API
+  const _p = new URL(request.url).pathname;
+  if (_p.startsWith("/lovable/") || _p === "/email/unsubscribe") {
     return next();
   }
   try {
