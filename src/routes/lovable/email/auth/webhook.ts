@@ -31,7 +31,7 @@ const EMAIL_TEMPLATES: Record<string, React.ComponentType<any>> = {
 }
 
 // Configuration
-const SITE_NAME = "noirflix-palace"
+const SITE_NAME = "NOIRFLIX"
 const SENDER_DOMAIN = "notify.noirflixhub.life"
 const ROOT_DOMAIN = "noirflixhub.life"
 const FROM_DOMAIN = "noirflixhub.life"

@@ -18,7 +18,7 @@ const EMAIL_TEMPLATES: Record<string, React.ComponentType<any>> = {
 }
 
 // Configuration
-const SITE_NAME = "noirflix-palace"
+const SITE_NAME = "NOIRFLIX"
 const ROOT_DOMAIN = "noirflixhub.life"
 
 // Sample data for preview mode ONLY (not used in actual email sending).

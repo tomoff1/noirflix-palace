@@ -44,7 +44,7 @@ const h1 = {
 }
 const text = {
   fontSize: '14px',
-  color: '#55575d',
+  color: '#374151',
   lineHeight: '1.5',
   margin: '0 0 25px',
 }
