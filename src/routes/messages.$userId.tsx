@@ -2,8 +2,9 @@ import { createFileRoute, Link, useParams } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { ArrowLeft, Send, Shield } from "lucide-react";
+import { ArrowLeft, Flag, Send, Shield } from "lucide-react";
 import { toast } from "sonner";
+import { ReportDialog } from "@/components/ReportDialog";
 
 export const Route = createFileRoute("/messages/$userId")({
   head: () => ({ meta: [{ title: "Conversation — NoirFlix" }] }),
