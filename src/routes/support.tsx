@@ -139,8 +139,8 @@ function Page() {
                 <span className="text-red-200">{errorMsg}</span>
               </div>
             )}
-            <button disabled={status === "sending"} className="w-full rounded-full bg-gradient-to-r from-pink-neon to-cyan-neon text-black font-semibold py-3 hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-2">
-              {status === "sending" ? <><Loader2 className="h-4 w-4 animate-spin" /> Envoi…</> : <><Send className="h-4 w-4" /> Envoyer</>}
+            <button disabled={status === "sending"} className="w-full rounded-full bg-gradient-to-r from-pink-neon to-cyan-neon text-black font-bold text-base py-4 hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-2 shadow-[0_8px_30px_-8px_rgba(236,72,153,0.6)]">
+              {status === "sending" ? <><Loader2 className="h-5 w-5 animate-spin" /> Envoi en cours…</> : <><Send className="h-5 w-5" /> Envoyer le message</>}
             </button>
           </form>
         )}
