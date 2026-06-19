@@ -16,6 +16,7 @@ import { Route as SeriesRouteImport } from './routes/series'
 import { Route as RecommandationsRouteImport } from './routes/recommandations'
 import { Route as QuizRouteImport } from './routes/quiz'
 import { Route as ProfilRouteImport } from './routes/profil'
+import { Route as MessagesRouteImport } from './routes/messages'
 import { Route as MesListesRouteImport } from './routes/mes-listes'
 import { Route as MesConnexionsRouteImport } from './routes/mes-connexions'
 import { Route as LiveRouteImport } from './routes/live'
@@ -32,6 +33,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as WatchIdRouteImport } from './routes/watch.$id'
 import { Route as SeriesIdRouteImport } from './routes/series.$id'
 import { Route as MovieIdRouteImport } from './routes/movie.$id'
+import { Route as MessagesUserIdRouteImport } from './routes/messages.$userId'
 import { Route as MesListesIdRouteImport } from './routes/mes-listes.$id'
 import { Route as LegalTermsRouteImport } from './routes/legal.terms'
 import { Route as LegalPrivacyRouteImport } from './routes/legal.privacy'
@@ -83,6 +85,11 @@ const QuizRoute = QuizRouteImport.update({
 const ProfilRoute = ProfilRouteImport.update({
   id: '/profil',
   path: '/profil',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MessagesRoute = MessagesRouteImport.update({
+  id: '/messages',
+  path: '/messages',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MesListesRoute = MesListesRouteImport.update({
@@ -164,6 +171,11 @@ const MovieIdRoute = MovieIdRouteImport.update({
   id: '/movie/$id',
   path: '/movie/$id',
   getParentRoute: () => rootRouteImport,
+} as any)
+const MessagesUserIdRoute = MessagesUserIdRouteImport.update({
+  id: '/$userId',
+  path: '/$userId',
+  getParentRoute: () => MessagesRoute,
 } as any)
 const MesListesIdRoute = MesListesIdRouteImport.update({
   id: '/$id',
@@ -270,6 +282,7 @@ export interface FileRoutesByFullPath {
   '/live': typeof LiveRoute
   '/mes-connexions': typeof MesConnexionsRoute
   '/mes-listes': typeof MesListesRouteWithChildren
+  '/messages': typeof MessagesRouteWithChildren
   '/profil': typeof ProfilRoute
   '/quiz': typeof QuizRoute
   '/recommandations': typeof RecommandationsRoute
@@ -282,6 +295,7 @@ export interface FileRoutesByFullPath {
   '/legal/privacy': typeof LegalPrivacyRoute
   '/legal/terms': typeof LegalTermsRoute
   '/mes-listes/$id': typeof MesListesIdRoute
+  '/messages/$userId': typeof MessagesUserIdRoute
   '/movie/$id': typeof MovieIdRoute
   '/series/$id': typeof SeriesIdRoute
   '/watch/$id': typeof WatchIdRoute
@@ -312,6 +326,7 @@ export interface FileRoutesByTo {
   '/live': typeof LiveRoute
   '/mes-connexions': typeof MesConnexionsRoute
   '/mes-listes': typeof MesListesRouteWithChildren
+  '/messages': typeof MessagesRouteWithChildren
   '/profil': typeof ProfilRoute
   '/quiz': typeof QuizRoute
   '/recommandations': typeof RecommandationsRoute
@@ -324,6 +339,7 @@ export interface FileRoutesByTo {
   '/legal/privacy': typeof LegalPrivacyRoute
   '/legal/terms': typeof LegalTermsRoute
   '/mes-listes/$id': typeof MesListesIdRoute
+  '/messages/$userId': typeof MessagesUserIdRoute
   '/movie/$id': typeof MovieIdRoute
   '/series/$id': typeof SeriesIdRoute
   '/watch/$id': typeof WatchIdRoute
@@ -355,6 +371,7 @@ export interface FileRoutesById {
   '/live': typeof LiveRoute
   '/mes-connexions': typeof MesConnexionsRoute
   '/mes-listes': typeof MesListesRouteWithChildren
+  '/messages': typeof MessagesRouteWithChildren
   '/profil': typeof ProfilRoute
   '/quiz': typeof QuizRoute
   '/recommandations': typeof RecommandationsRoute
@@ -367,6 +384,7 @@ export interface FileRoutesById {
   '/legal/privacy': typeof LegalPrivacyRoute
   '/legal/terms': typeof LegalTermsRoute
   '/mes-listes/$id': typeof MesListesIdRoute
+  '/messages/$userId': typeof MessagesUserIdRoute
   '/movie/$id': typeof MovieIdRoute
   '/series/$id': typeof SeriesIdRoute
   '/watch/$id': typeof WatchIdRoute
@@ -399,6 +417,7 @@ export interface FileRouteTypes {
     | '/live'
     | '/mes-connexions'
     | '/mes-listes'
+    | '/messages'
     | '/profil'
     | '/quiz'
     | '/recommandations'
@@ -411,6 +430,7 @@ export interface FileRouteTypes {
     | '/legal/privacy'
     | '/legal/terms'
     | '/mes-listes/$id'
+    | '/messages/$userId'
     | '/movie/$id'
     | '/series/$id'
     | '/watch/$id'
@@ -441,6 +461,7 @@ export interface FileRouteTypes {
     | '/live'
     | '/mes-connexions'
     | '/mes-listes'
+    | '/messages'
     | '/profil'
     | '/quiz'
     | '/recommandations'
@@ -453,6 +474,7 @@ export interface FileRouteTypes {
     | '/legal/privacy'
     | '/legal/terms'
     | '/mes-listes/$id'
+    | '/messages/$userId'
     | '/movie/$id'
     | '/series/$id'
     | '/watch/$id'
@@ -483,6 +505,7 @@ export interface FileRouteTypes {
     | '/live'
     | '/mes-connexions'
     | '/mes-listes'
+    | '/messages'
     | '/profil'
     | '/quiz'
     | '/recommandations'
@@ -495,6 +518,7 @@ export interface FileRouteTypes {
     | '/legal/privacy'
     | '/legal/terms'
     | '/mes-listes/$id'
+    | '/messages/$userId'
     | '/movie/$id'
     | '/series/$id'
     | '/watch/$id'
@@ -526,6 +550,7 @@ export interface RootRouteChildren {
   LiveRoute: typeof LiveRoute
   MesConnexionsRoute: typeof MesConnexionsRoute
   MesListesRoute: typeof MesListesRouteWithChildren
+  MessagesRoute: typeof MessagesRouteWithChildren
   ProfilRoute: typeof ProfilRoute
   QuizRoute: typeof QuizRoute
   RecommandationsRoute: typeof RecommandationsRoute
@@ -602,6 +627,13 @@ declare module '@tanstack/react-router' {
       path: '/profil'
       fullPath: '/profil'
       preLoaderRoute: typeof ProfilRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/messages': {
+      id: '/messages'
+      path: '/messages'
+      fullPath: '/messages'
+      preLoaderRoute: typeof MessagesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/mes-listes': {
@@ -715,6 +747,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/movie/$id'
       preLoaderRoute: typeof MovieIdRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/messages/$userId': {
+      id: '/messages/$userId'
+      path: '/$userId'
+      fullPath: '/messages/$userId'
+      preLoaderRoute: typeof MessagesUserIdRouteImport
+      parentRoute: typeof MessagesRoute
     }
     '/mes-listes/$id': {
       id: '/mes-listes/$id'
@@ -850,6 +889,18 @@ const MesListesRouteWithChildren = MesListesRoute._addFileChildren(
   MesListesRouteChildren,
 )
 
+interface MessagesRouteChildren {
+  MessagesUserIdRoute: typeof MessagesUserIdRoute
+}
+
+const MessagesRouteChildren: MessagesRouteChildren = {
+  MessagesUserIdRoute: MessagesUserIdRoute,
+}
+
+const MessagesRouteWithChildren = MessagesRoute._addFileChildren(
+  MessagesRouteChildren,
+)
+
 interface SeriesRouteChildren {
   SeriesIdRoute: typeof SeriesIdRoute
 }
@@ -875,6 +926,7 @@ const rootRouteChildren: RootRouteChildren = {
   LiveRoute: LiveRoute,
   MesConnexionsRoute: MesConnexionsRoute,
   MesListesRoute: MesListesRouteWithChildren,
+  MessagesRoute: MessagesRouteWithChildren,
   ProfilRoute: ProfilRoute,
   QuizRoute: QuizRoute,
   RecommandationsRoute: RecommandationsRoute,

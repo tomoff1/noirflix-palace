@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { MessageSquare, Send } from "lucide-react";
+import { MessageSquare, Send, Inbox } from "lucide-react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/discussion")({
@@ -70,9 +70,14 @@ function Page() {
 
   return (
     <main className="pt-24 pb-4 px-3 md:px-6 max-w-3xl mx-auto h-screen flex flex-col">
-      <header className="mb-3 shrink-0">
-        <div className="inline-flex items-center gap-2 tag mb-2"><MessageSquare className="h-3.5 w-3.5" /> Discussion</div>
-        <h1 className="text-display text-2xl md:text-3xl font-extrabold"><span className="text-gradient-neon">Chat global</span></h1>
+      <header className="mb-3 shrink-0 flex items-end justify-between gap-3">
+        <div>
+          <div className="inline-flex items-center gap-2 tag mb-2"><MessageSquare className="h-3.5 w-3.5" /> Discussion</div>
+          <h1 className="text-display text-2xl md:text-3xl font-extrabold"><span className="text-gradient-neon">Chat global</span></h1>
+        </div>
+        <Link to="/messages" className="pill glass-strong px-4 h-10 inline-flex items-center gap-2 text-xs font-semibold hover:bg-white/10 shrink-0">
+          <Inbox className="h-3.5 w-3.5" /> Messages privés
+        </Link>
       </header>
 
       <div className="glass rounded-3xl flex-1 p-3 md:p-4 overflow-y-auto space-y-2 min-h-0">
@@ -82,9 +87,15 @@ function Page() {
           const name = profiles[m.user_id]?.display_name ?? "Anonyme";
           return (
             <div key={m.id} className={`flex gap-2 ${me ? "flex-row-reverse" : ""}`}>
-              <div className="h-8 w-8 rounded-full gradient-cyber flex items-center justify-center text-xs font-bold text-white shrink-0">
-                {name[0]?.toUpperCase()}
-              </div>
+              {me ? (
+                <div className="h-8 w-8 rounded-full gradient-cyber flex items-center justify-center text-xs font-bold text-white shrink-0">
+                  {name[0]?.toUpperCase()}
+                </div>
+              ) : (
+                <Link to="/messages/$userId" params={{ userId: m.user_id }} className="h-8 w-8 rounded-full gradient-cyber flex items-center justify-center text-xs font-bold text-white shrink-0 hover:scale-110 transition-transform" title={`Message privé à ${name}`}>
+                  {name[0]?.toUpperCase()}
+                </Link>
+              )}
               <div className={`max-w-[75%] ${me ? "items-end" : "items-start"} flex flex-col`}>
                 <div className="text-[10px] text-white/40 mb-0.5 px-1">{name} · {new Date(m.created_at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</div>
                 <div className={`px-4 py-2 rounded-2xl text-sm break-words ${me ? "gradient-cyber text-white" : "glass-strong"}`}>{m.content}</div>
