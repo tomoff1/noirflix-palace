@@ -70,9 +70,47 @@ function AuthPage() {
     });
     setLoading(false);
     if (error) return toast.error(error.message);
-    toast.success("Compte créé ! Vous êtes connecté.");
+    setOtpStep(true);
+    setResendCooldown(45);
+    const t = setInterval(() => {
+      setResendCooldown((s) => {
+        if (s <= 1) { clearInterval(t); return 0; }
+        return s - 1;
+      });
+    }, 1000);
+    toast.success("Code envoyé par email ✉️");
+  };
+
+  const verifyCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const c = OtpSchema.safeParse(otpCode);
+    if (!c.success) return toast.error(c.error.issues[0].message);
+    setLoading(true);
+    const { error } = await supabase.auth.verifyOtp({
+      email,
+      token: c.data,
+      type: "signup",
+    });
+    setLoading(false);
+    if (error) return toast.error("Code invalide ou expiré");
+    toast.success("Email confirmé 🎉");
     navigate({ to: "/" });
   };
+
+  const resendCode = async () => {
+    if (resendCooldown > 0) return;
+    const { error } = await supabase.auth.resend({ type: "signup", email });
+    if (error) return toast.error(error.message);
+    toast.success("Nouveau code envoyé");
+    setResendCooldown(45);
+    const t = setInterval(() => {
+      setResendCooldown((s) => {
+        if (s <= 1) { clearInterval(t); return 0; }
+        return s - 1;
+      });
+    }, 1000);
+  };
+
 
   const google = async () => {
     const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin });
