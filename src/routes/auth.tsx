@@ -29,6 +29,10 @@ function AuthPage() {
   const [website, setWebsite] = useState(""); // honeypot
   const [loadedAt] = useState(() => Date.now());
   const [loading, setLoading] = useState(false);
+  const [otpStep, setOtpStep] = useState(false);
+  const [otpCode, setOtpCode] = useState("");
+  const [resendCooldown, setResendCooldown] = useState(0);
+
 
   const signIn = async (e: React.FormEvent) => {
     e.preventDefault();
