@@ -17,6 +17,9 @@ export const Route = createFileRoute("/auth")({
 const EmailSchema = z.string().trim().email("Email invalide").max(254);
 const PasswordSchema = z.string().min(8, "Mot de passe : 8 caractères min").max(128);
 const NameSchema = z.string().trim().min(1, "Nom requis").max(60).regex(/^[^<>]*$/, "Caractères interdits");
+const OtpSchema = z.string().trim().regex(/^\d{6}$/, "Code à 6 chiffres");
+
+
 
 function AuthPage() {
   const navigate = useNavigate();
