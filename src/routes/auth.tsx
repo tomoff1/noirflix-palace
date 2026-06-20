@@ -17,6 +17,9 @@ export const Route = createFileRoute("/auth")({
 const EmailSchema = z.string().trim().email("Email invalide").max(254);
 const PasswordSchema = z.string().min(8, "Mot de passe : 8 caractères min").max(128);
 const NameSchema = z.string().trim().min(1, "Nom requis").max(60).regex(/^[^<>]*$/, "Caractères interdits");
+const OtpSchema = z.string().trim().regex(/^\d{6}$/, "Code à 6 chiffres");
+
+
 
 function AuthPage() {
   const navigate = useNavigate();
@@ -26,6 +29,10 @@ function AuthPage() {
   const [website, setWebsite] = useState(""); // honeypot
   const [loadedAt] = useState(() => Date.now());
   const [loading, setLoading] = useState(false);
+  const [otpStep, setOtpStep] = useState(false);
+  const [otpCode, setOtpCode] = useState("");
+  const [resendCooldown, setResendCooldown] = useState(0);
+
 
   const signIn = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -63,9 +70,47 @@ function AuthPage() {
     });
     setLoading(false);
     if (error) return toast.error(error.message);
-    toast.success("Compte créé ! Vous êtes connecté.");
+    setOtpStep(true);
+    setResendCooldown(45);
+    const t = setInterval(() => {
+      setResendCooldown((s) => {
+        if (s <= 1) { clearInterval(t); return 0; }
+        return s - 1;
+      });
+    }, 1000);
+    toast.success("Code envoyé par email ✉️");
+  };
+
+  const verifyCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const c = OtpSchema.safeParse(otpCode);
+    if (!c.success) return toast.error(c.error.issues[0].message);
+    setLoading(true);
+    const { error } = await supabase.auth.verifyOtp({
+      email,
+      token: c.data,
+      type: "signup",
+    });
+    setLoading(false);
+    if (error) return toast.error("Code invalide ou expiré");
+    toast.success("Email confirmé 🎉");
     navigate({ to: "/" });
   };
+
+  const resendCode = async () => {
+    if (resendCooldown > 0) return;
+    const { error } = await supabase.auth.resend({ type: "signup", email });
+    if (error) return toast.error(error.message);
+    toast.success("Nouveau code envoyé");
+    setResendCooldown(45);
+    const t = setInterval(() => {
+      setResendCooldown((s) => {
+        if (s <= 1) { clearInterval(t); return 0; }
+        return s - 1;
+      });
+    }, 1000);
+  };
+
 
   const google = async () => {
     const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin });
@@ -85,34 +130,76 @@ function AuthPage() {
             <span className="text-primary">RED</span>FLIX
           </h1>
         </Link>
-        <Tabs defaultValue="signin">
-          <TabsList className="grid w-full grid-cols-2 mb-6">
-            <TabsTrigger value="signin">Connexion</TabsTrigger>
-            <TabsTrigger value="signup">Inscription</TabsTrigger>
-          </TabsList>
-          <TabsContent value="signin">
-            <form onSubmit={signIn} className="space-y-4">
-              <div><Label>Email</Label><Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
-              <div><Label>Mot de passe</Label><Input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} /></div>
-              <Button type="submit" className="w-full shadow-red" disabled={loading}>Se connecter</Button>
+        {otpStep ? (
+          <div className="space-y-4">
+            <div className="text-center">
+              <h2 className="text-xl font-bold">Vérifie ton email</h2>
+              <p className="text-sm text-muted-foreground mt-1">
+                Un code à 6 chiffres a été envoyé à<br />
+                <span className="text-foreground font-medium break-all">{email}</span>
+              </p>
+            </div>
+            <form onSubmit={verifyCode} className="space-y-4">
+              <div>
+                <Label>Code de confirmation</Label>
+                <Input
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  pattern="\d{6}"
+                  maxLength={6}
+                  required
+                  value={otpCode}
+                  onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ""))}
+                  className="text-center text-2xl tracking-[0.5em] font-mono"
+                  placeholder="••••••"
+                />
+              </div>
+              <Button type="submit" className="w-full shadow-red" disabled={loading || otpCode.length !== 6}>
+                Vérifier
+              </Button>
             </form>
-          </TabsContent>
-          <TabsContent value="signup">
-            <form onSubmit={signUp} className="space-y-4" autoComplete="off">
-              <input
-                type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true"
-                value={website} onChange={(e) => setWebsite(e.target.value)}
-                style={{ position: "absolute", left: "-9999px", width: 1, height: 1, opacity: 0 }}
-              />
-              <div><Label>Nom d'affichage</Label><Input required value={name} onChange={(e) => setName(e.target.value)} /></div>
-              <div><Label>Email</Label><Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
-              <div><Label>Mot de passe</Label><Input type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} /></div>
-              <Button type="submit" className="w-full shadow-red" disabled={loading}>Créer un compte</Button>
-            </form>
-          </TabsContent>
-        </Tabs>
-        <div className="my-6 flex items-center gap-3"><div className="h-px bg-border flex-1" /><span className="text-xs text-muted-foreground">OU</span><div className="h-px bg-border flex-1" /></div>
-        <Button variant="secondary" className="w-full" onClick={google}>Continuer avec Google</Button>
+            <div className="flex items-center justify-between text-xs">
+              <button type="button" onClick={() => { setOtpStep(false); setOtpCode(""); }} className="text-muted-foreground hover:text-foreground">
+                ← Modifier l'email
+              </button>
+              <button type="button" onClick={resendCode} disabled={resendCooldown > 0} className="text-primary hover:underline disabled:opacity-50 disabled:no-underline">
+                {resendCooldown > 0 ? `Renvoyer (${resendCooldown}s)` : "Renvoyer le code"}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <>
+            <Tabs defaultValue="signin">
+              <TabsList className="grid w-full grid-cols-2 mb-6">
+                <TabsTrigger value="signin">Connexion</TabsTrigger>
+                <TabsTrigger value="signup">Inscription</TabsTrigger>
+              </TabsList>
+              <TabsContent value="signin">
+                <form onSubmit={signIn} className="space-y-4">
+                  <div><Label>Email</Label><Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
+                  <div><Label>Mot de passe</Label><Input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} /></div>
+                  <Button type="submit" className="w-full shadow-red" disabled={loading}>Se connecter</Button>
+                </form>
+              </TabsContent>
+              <TabsContent value="signup">
+                <form onSubmit={signUp} className="space-y-4" autoComplete="off">
+                  <input
+                    type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true"
+                    value={website} onChange={(e) => setWebsite(e.target.value)}
+                    style={{ position: "absolute", left: "-9999px", width: 1, height: 1, opacity: 0 }}
+                  />
+                  <div><Label>Nom d'affichage</Label><Input required value={name} onChange={(e) => setName(e.target.value)} /></div>
+                  <div><Label>Email</Label><Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
+                  <div><Label>Mot de passe</Label><Input type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} /></div>
+                  <Button type="submit" className="w-full shadow-red" disabled={loading}>Créer un compte</Button>
+                </form>
+              </TabsContent>
+            </Tabs>
+            <div className="my-6 flex items-center gap-3"><div className="h-px bg-border flex-1" /><span className="text-xs text-muted-foreground">OU</span><div className="h-px bg-border flex-1" /></div>
+            <Button variant="secondary" className="w-full" onClick={google}>Continuer avec Google</Button>
+          </>
+        )}
+
       </div>
     </div>
   );
