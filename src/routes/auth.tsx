@@ -130,34 +130,76 @@ function AuthPage() {
             <span className="text-primary">RED</span>FLIX
           </h1>
         </Link>
-        <Tabs defaultValue="signin">
-          <TabsList className="grid w-full grid-cols-2 mb-6">
-            <TabsTrigger value="signin">Connexion</TabsTrigger>
-            <TabsTrigger value="signup">Inscription</TabsTrigger>
-          </TabsList>
-          <TabsContent value="signin">
-            <form onSubmit={signIn} className="space-y-4">
-              <div><Label>Email</Label><Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
-              <div><Label>Mot de passe</Label><Input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} /></div>
-              <Button type="submit" className="w-full shadow-red" disabled={loading}>Se connecter</Button>
+        {otpStep ? (
+          <div className="space-y-4">
+            <div className="text-center">
+              <h2 className="text-xl font-bold">Vérifie ton email</h2>
+              <p className="text-sm text-muted-foreground mt-1">
+                Un code à 6 chiffres a été envoyé à<br />
+                <span className="text-foreground font-medium break-all">{email}</span>
+              </p>
+            </div>
+            <form onSubmit={verifyCode} className="space-y-4">
+              <div>
+                <Label>Code de confirmation</Label>
+                <Input
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  pattern="\d{6}"
+                  maxLength={6}
+                  required
+                  value={otpCode}
+                  onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ""))}
+                  className="text-center text-2xl tracking-[0.5em] font-mono"
+                  placeholder="••••••"
+                />
+              </div>
+              <Button type="submit" className="w-full shadow-red" disabled={loading || otpCode.length !== 6}>
+                Vérifier
+              </Button>
             </form>
-          </TabsContent>
-          <TabsContent value="signup">
-            <form onSubmit={signUp} className="space-y-4" autoComplete="off">
-              <input
-                type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true"
-                value={website} onChange={(e) => setWebsite(e.target.value)}
-                style={{ position: "absolute", left: "-9999px", width: 1, height: 1, opacity: 0 }}
-              />
-              <div><Label>Nom d'affichage</Label><Input required value={name} onChange={(e) => setName(e.target.value)} /></div>
-              <div><Label>Email</Label><Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
-              <div><Label>Mot de passe</Label><Input type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} /></div>
-              <Button type="submit" className="w-full shadow-red" disabled={loading}>Créer un compte</Button>
-            </form>
-          </TabsContent>
-        </Tabs>
-        <div className="my-6 flex items-center gap-3"><div className="h-px bg-border flex-1" /><span className="text-xs text-muted-foreground">OU</span><div className="h-px bg-border flex-1" /></div>
-        <Button variant="secondary" className="w-full" onClick={google}>Continuer avec Google</Button>
+            <div className="flex items-center justify-between text-xs">
+              <button type="button" onClick={() => { setOtpStep(false); setOtpCode(""); }} className="text-muted-foreground hover:text-foreground">
+                ← Modifier l'email
+              </button>
+              <button type="button" onClick={resendCode} disabled={resendCooldown > 0} className="text-primary hover:underline disabled:opacity-50 disabled:no-underline">
+                {resendCooldown > 0 ? `Renvoyer (${resendCooldown}s)` : "Renvoyer le code"}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <>
+            <Tabs defaultValue="signin">
+              <TabsList className="grid w-full grid-cols-2 mb-6">
+                <TabsTrigger value="signin">Connexion</TabsTrigger>
+                <TabsTrigger value="signup">Inscription</TabsTrigger>
+              </TabsList>
+              <TabsContent value="signin">
+                <form onSubmit={signIn} className="space-y-4">
+                  <div><Label>Email</Label><Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
+                  <div><Label>Mot de passe</Label><Input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} /></div>
+                  <Button type="submit" className="w-full shadow-red" disabled={loading}>Se connecter</Button>
+                </form>
+              </TabsContent>
+              <TabsContent value="signup">
+                <form onSubmit={signUp} className="space-y-4" autoComplete="off">
+                  <input
+                    type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true"
+                    value={website} onChange={(e) => setWebsite(e.target.value)}
+                    style={{ position: "absolute", left: "-9999px", width: 1, height: 1, opacity: 0 }}
+                  />
+                  <div><Label>Nom d'affichage</Label><Input required value={name} onChange={(e) => setName(e.target.value)} /></div>
+                  <div><Label>Email</Label><Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
+                  <div><Label>Mot de passe</Label><Input type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} /></div>
+                  <Button type="submit" className="w-full shadow-red" disabled={loading}>Créer un compte</Button>
+                </form>
+              </TabsContent>
+            </Tabs>
+            <div className="my-6 flex items-center gap-3"><div className="h-px bg-border flex-1" /><span className="text-xs text-muted-foreground">OU</span><div className="h-px bg-border flex-1" /></div>
+            <Button variant="secondary" className="w-full" onClick={google}>Continuer avec Google</Button>
+          </>
+        )}
+
       </div>
     </div>
   );
