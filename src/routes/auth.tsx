@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { Film } from "lucide-react";
+import { Logo } from "@/components/Logo";
 
 export const Route = createFileRoute("/auth")({
   component: AuthPage,
@@ -17,7 +17,7 @@ export const Route = createFileRoute("/auth")({
 const EmailSchema = z.string().trim().email("Email invalide").max(254);
 const PasswordSchema = z.string().min(8, "Mot de passe : 8 caractères min").max(128);
 const NameSchema = z.string().trim().min(1, "Nom requis").max(60).regex(/^[^<>]*$/, "Caractères interdits");
-const OtpSchema = z.string().trim().regex(/^\d{6}$/, "Code à 6 chiffres");
+const OtpSchema = z.string().trim().regex(/^\d{6,8}$/, "Entre le code complet reçu par email");
 
 
 
@@ -60,6 +60,7 @@ function AuthPage() {
       .safeParse({ email, password, name });
     if (!parsed.success) return toast.error(parsed.error.issues[0].message);
     setLoading(true);
+    setEmail(parsed.data.email);
     const { error } = await supabase.auth.signUp({
       email: parsed.data.email,
       password: parsed.data.password,
@@ -86,8 +87,10 @@ function AuthPage() {
     const c = OtpSchema.safeParse(otpCode);
     if (!c.success) return toast.error(c.error.issues[0].message);
     setLoading(true);
+    const verifiedEmail = EmailSchema.safeParse(email);
+    if (!verifiedEmail.success) return toast.error(verifiedEmail.error.issues[0].message);
     const { error } = await supabase.auth.verifyOtp({
-      email,
+      email: verifiedEmail.data,
       token: c.data,
       type: "signup",
     });
@@ -124,18 +127,15 @@ function AuthPage() {
       <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=1920')] bg-cover bg-center opacity-20" />
       <div className="absolute inset-0 bg-gradient-to-b from-background/90 to-background" />
       <div className="relative w-full max-w-md gradient-card p-8 rounded-lg shadow-card border border-border">
-        <Link to="/" className="flex flex-col items-center mb-6">
-          <Film className="h-10 w-10 text-primary" />
-          <h1 className="text-display text-4xl font-bold mt-2 tracking-wider">
-            <span className="text-primary">RED</span>FLIX
-          </h1>
+        <Link to="/" className="flex justify-center mb-6">
+          <Logo size={44} />
         </Link>
         {otpStep ? (
           <div className="space-y-4">
             <div className="text-center">
               <h2 className="text-xl font-bold">Vérifie ton email</h2>
               <p className="text-sm text-muted-foreground mt-1">
-                Un code à 6 chiffres a été envoyé à<br />
+                Saisis le code complet reçu à<br />
                 <span className="text-foreground font-medium break-all">{email}</span>
               </p>
             </div>
@@ -145,16 +145,16 @@ function AuthPage() {
                 <Input
                   inputMode="numeric"
                   autoComplete="one-time-code"
-                  pattern="\d{6}"
-                  maxLength={6}
+                  pattern="\d{6,8}"
+                  maxLength={8}
                   required
                   value={otpCode}
-                  onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ""))}
-                  className="text-center text-2xl tracking-[0.5em] font-mono"
+                  onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 8))}
+                  className="text-center text-2xl tracking-[0.35em] font-mono"
                   placeholder="••••••"
                 />
               </div>
-              <Button type="submit" className="w-full shadow-red" disabled={loading || otpCode.length !== 6}>
+              <Button type="submit" className="w-full shadow-red" disabled={loading || otpCode.length < 6}>
                 Vérifier
               </Button>
             </form>
