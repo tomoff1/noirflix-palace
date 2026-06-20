@@ -9,6 +9,7 @@ import {
   Html,
   Link,
   Preview,
+  Section,
   Text,
 } from '@react-email/components'
 
@@ -17,6 +18,7 @@ interface SignupEmailProps {
   siteUrl: string
   recipient: string
   confirmationUrl: string
+  token?: string
 }
 
 export const SignupEmail = ({
@@ -24,32 +26,35 @@ export const SignupEmail = ({
   siteUrl,
   recipient,
   confirmationUrl,
+  token,
 }: SignupEmailProps) => (
-  <Html lang="en" dir="ltr">
+  <Html lang="fr" dir="ltr">
     <Head />
-    <Preview>Confirm your email for {siteName}</Preview>
+    <Preview>Ton code de confirmation {siteName}{token ? ` : ${token}` : ''}</Preview>
     <Body style={main}>
       <Container style={container}>
-        <Heading style={h1}>Confirm your email</Heading>
+        <Heading style={h1}>Confirme ton email</Heading>
         <Text style={text}>
-          Thanks for signing up for{' '}
+          Bienvenue sur{' '}
           <Link href={siteUrl} style={link}>
             <strong>{siteName}</strong>
-          </Link>
-          !
+          </Link>{' '}! Pour activer ton compte ({recipient}), saisis ce code sur la page d'inscription :
         </Text>
-        <Text style={text}>
-          Please confirm your email address (
-          <Link href={`mailto:${recipient}`} style={link}>
-            {recipient}
-          </Link>
-          ) by clicking the button below:
-        </Text>
+
+        {token ? (
+          <Section style={codeBox}>
+            <Text style={codeText}>{token}</Text>
+            <Text style={codeHint}>Ce code expire dans 60 minutes.</Text>
+          </Section>
+        ) : null}
+
+        <Text style={text}>Ou clique sur le bouton ci-dessous :</Text>
         <Button style={button} href={confirmationUrl}>
-          Verify Email
+          Confirmer mon email
         </Button>
+
         <Text style={footer}>
-          If you didn't create an account, you can safely ignore this email.
+          Si tu n'as pas créé de compte, ignore ce message.
         </Text>
       </Container>
     </Body>
@@ -70,9 +75,30 @@ const text = {
   fontSize: '14px',
   color: '#374151',
   lineHeight: '1.5',
-  margin: '0 0 25px',
+  margin: '0 0 20px',
 }
 const link = { color: 'inherit', textDecoration: 'underline' }
+const codeBox = {
+  background: '#fef2f2',
+  border: '1px solid #fecaca',
+  borderRadius: '12px',
+  padding: '20px',
+  textAlign: 'center' as const,
+  margin: '0 0 25px',
+}
+const codeText = {
+  fontSize: '34px',
+  fontWeight: 'bold' as const,
+  letterSpacing: '8px',
+  color: '#dc2626',
+  margin: '0 0 8px',
+  fontFamily: 'monospace',
+}
+const codeHint = {
+  fontSize: '12px',
+  color: '#6b7280',
+  margin: 0,
+}
 const button = {
   backgroundColor: '#dc2626',
   color: '#ffffff',
