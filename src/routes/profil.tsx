@@ -4,7 +4,8 @@ import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { PillNavbar } from "@/components/PillNavbar";
 import { Footer } from "@/components/Footer";
-import { User, Image as ImageIcon, Globe, Lock, Save, Calendar, BadgeCheck, Upload, Trophy, Sparkles } from "lucide-react";
+import { User, Image as ImageIcon, Globe, Lock, Save, Calendar, BadgeCheck, Upload, Trophy, Sparkles, Bell } from "lucide-react";
+import { PushNotificationToggle } from "@/components/PushNotificationToggle";
 import { toast } from "sonner";
 
 const BADGE_INFO: Record<string, { icon: string; label: string; desc: string }> = {
@@ -21,7 +22,7 @@ export const Route = createFileRoute("/profil")({
   component: ProfilePage,
 });
 
-type Tab = "infos" | "avatar" | "socials" | "security";
+type Tab = "infos" | "avatar" | "socials" | "notifications" | "security";
 
 type ProfileRow = {
   id: string;
@@ -216,11 +217,12 @@ function ProfilePage() {
         </section>
 
         {/* Tabs */}
-        <nav className="grid grid-cols-2 md:grid-cols-4 gap-2">
+        <nav className="grid grid-cols-2 md:grid-cols-5 gap-2">
           {([
             { id: "infos", label: "Infos", icon: User },
             { id: "avatar", label: "Avatar", icon: ImageIcon },
-            { id: "socials", label: "Réseaux sociaux", icon: Globe },
+            { id: "socials", label: "Réseaux", icon: Globe },
+            { id: "notifications", label: "Notifs", icon: Bell },
             { id: "security", label: "Sécurité", icon: Lock },
           ] as const).map((t) => {
             const I = t.icon;
@@ -313,6 +315,14 @@ function ProfilePage() {
               </button>
             </>
           )}
+          {tab === "notifications" && (
+            <>
+              <h2 className="text-display text-xl font-bold">Notifications push</h2>
+              <p className="text-sm text-white/60">Reçois des alertes directement sur ton appareil, même quand NoirFlix est fermé.</p>
+              <PushNotificationToggle />
+            </>
+          )}
+
 
           {tab === "security" && (
             <>
