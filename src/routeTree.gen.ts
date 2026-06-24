@@ -51,6 +51,7 @@ import { Route as LovableEmailAuthWebhookRouteImport } from './routes/lovable/em
 import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/email/auth/preview'
 import { Route as ApiPublicVideoIdRouteImport } from './routes/api/public/video/$id'
 import { Route as ApiPublicTelegramWebhookRouteImport } from './routes/api/public/telegram/webhook'
+import { Route as ApiPublicPushDispatchRouteImport } from './routes/api/public/push.dispatch'
 
 const UnsubscribeRoute = UnsubscribeRouteImport.update({
   id: '/unsubscribe',
@@ -267,6 +268,11 @@ const ApiPublicTelegramWebhookRoute =
     path: '/api/public/telegram/webhook',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicPushDispatchRoute = ApiPublicPushDispatchRouteImport.update({
+  id: '/api/public/push/dispatch',
+  path: '/api/public/push/dispatch',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -304,6 +310,7 @@ export interface FileRoutesByFullPath {
   '/api/public/upload-video-chunk': typeof ApiPublicUploadVideoChunkRoute
   '/api/public/video-proxy': typeof ApiPublicVideoProxyRoute
   '/lovable/email/suppression': typeof LovableEmailSuppressionRoute
+  '/api/public/push/dispatch': typeof ApiPublicPushDispatchRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
   '/api/public/video/$id': typeof ApiPublicVideoIdRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
@@ -348,6 +355,7 @@ export interface FileRoutesByTo {
   '/api/public/upload-video-chunk': typeof ApiPublicUploadVideoChunkRoute
   '/api/public/video-proxy': typeof ApiPublicVideoProxyRoute
   '/lovable/email/suppression': typeof LovableEmailSuppressionRoute
+  '/api/public/push/dispatch': typeof ApiPublicPushDispatchRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
   '/api/public/video/$id': typeof ApiPublicVideoIdRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
@@ -393,6 +401,7 @@ export interface FileRoutesById {
   '/api/public/upload-video-chunk': typeof ApiPublicUploadVideoChunkRoute
   '/api/public/video-proxy': typeof ApiPublicVideoProxyRoute
   '/lovable/email/suppression': typeof LovableEmailSuppressionRoute
+  '/api/public/push/dispatch': typeof ApiPublicPushDispatchRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
   '/api/public/video/$id': typeof ApiPublicVideoIdRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
@@ -439,6 +448,7 @@ export interface FileRouteTypes {
     | '/api/public/upload-video-chunk'
     | '/api/public/video-proxy'
     | '/lovable/email/suppression'
+    | '/api/public/push/dispatch'
     | '/api/public/telegram/webhook'
     | '/api/public/video/$id'
     | '/lovable/email/auth/preview'
@@ -483,6 +493,7 @@ export interface FileRouteTypes {
     | '/api/public/upload-video-chunk'
     | '/api/public/video-proxy'
     | '/lovable/email/suppression'
+    | '/api/public/push/dispatch'
     | '/api/public/telegram/webhook'
     | '/api/public/video/$id'
     | '/lovable/email/auth/preview'
@@ -527,6 +538,7 @@ export interface FileRouteTypes {
     | '/api/public/upload-video-chunk'
     | '/api/public/video-proxy'
     | '/lovable/email/suppression'
+    | '/api/public/push/dispatch'
     | '/api/public/telegram/webhook'
     | '/api/public/video/$id'
     | '/lovable/email/auth/preview'
@@ -569,6 +581,7 @@ export interface RootRouteChildren {
   ApiPublicUploadVideoChunkRoute: typeof ApiPublicUploadVideoChunkRoute
   ApiPublicVideoProxyRoute: typeof ApiPublicVideoProxyRoute
   LovableEmailSuppressionRoute: typeof LovableEmailSuppressionRoute
+  ApiPublicPushDispatchRoute: typeof ApiPublicPushDispatchRoute
   ApiPublicTelegramWebhookRoute: typeof ApiPublicTelegramWebhookRoute
   ApiPublicVideoIdRoute: typeof ApiPublicVideoIdRoute
   LovableEmailAuthPreviewRoute: typeof LovableEmailAuthPreviewRoute
@@ -874,6 +887,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicTelegramWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/push/dispatch': {
+      id: '/api/public/push/dispatch'
+      path: '/api/public/push/dispatch'
+      fullPath: '/api/public/push/dispatch'
+      preLoaderRoute: typeof ApiPublicPushDispatchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -945,6 +965,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicUploadVideoChunkRoute: ApiPublicUploadVideoChunkRoute,
   ApiPublicVideoProxyRoute: ApiPublicVideoProxyRoute,
   LovableEmailSuppressionRoute: LovableEmailSuppressionRoute,
+  ApiPublicPushDispatchRoute: ApiPublicPushDispatchRoute,
   ApiPublicTelegramWebhookRoute: ApiPublicTelegramWebhookRoute,
   ApiPublicVideoIdRoute: ApiPublicVideoIdRoute,
   LovableEmailAuthPreviewRoute: LovableEmailAuthPreviewRoute,
