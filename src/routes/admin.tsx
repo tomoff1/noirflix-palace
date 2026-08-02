@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { TmdbImportPanel } from "@/components/TmdbImportPanel";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import {
   Trash2, Shield, ScrollText, AlertTriangle, BarChart3, Users, Tag, Film,
@@ -783,6 +784,7 @@ function Admin() {
             <TabsTrigger value="logs"><ScrollText className="h-4 w-4 mr-1" />Journal</TabsTrigger>
             <TabsTrigger value="live"><Sparkles className="h-4 w-4 mr-1" />Live & Export</TabsTrigger>
             <TabsTrigger value="iptv"><DLIcon className="h-4 w-4 mr-1" />Import IPTV</TabsTrigger>
+            <TabsTrigger value="tmdb"><Sparkles className="h-4 w-4 mr-1" />Import TMDB</TabsTrigger>
           </TabsList>
 
           {/* DASHBOARD */}
@@ -1703,6 +1705,11 @@ function Admin() {
           {/* IMPORT IPTV */}
           <TabsContent value="iptv">
             <IptvImportPanel />
+          </TabsContent>
+
+          {/* IMPORT TMDB */}
+          <TabsContent value="tmdb">
+            <TmdbImportPanel />
           </TabsContent>
         </Tabs>
       </div>
