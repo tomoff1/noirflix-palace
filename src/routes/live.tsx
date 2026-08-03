@@ -182,8 +182,11 @@ function LivePage() {
           <div className="text-muted-foreground">Chargement…</div>
         ) : filtered.length === 0 ? (
           <div className="text-muted-foreground">
-            Aucune chaîne. Lance un import depuis l'admin → onglet Import IPTV.
+            {mode === "direct"
+              ? "Aucune chaîne renvoyée par la source directe."
+              : "Aucune chaîne. Lance un import depuis l'admin → onglet Import IPTV, ou passe en mode Direct."}
           </div>
+
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
             {filtered.map((c) => (
