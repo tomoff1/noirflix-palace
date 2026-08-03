@@ -89,13 +89,44 @@ function LivePage() {
     <div className="min-h-screen bg-background">
       <Navbar />
       <main className="container mx-auto px-4 pt-24 pb-16">
-        <div className="flex items-center gap-3 mb-6">
+        <div className="flex flex-wrap items-center gap-3 mb-6">
           <Tv className="h-7 w-7 text-primary" />
           <h1 className="text-3xl font-bold">Live TV</h1>
           <span className="text-sm text-muted-foreground">
             {channels.length} chaînes
           </span>
+          <div className="ml-auto flex items-center gap-2">
+            <div className="inline-flex rounded-full border border-border p-1">
+              <button
+                onClick={() => setMode("db")}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition ${mode === "db" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
+              >
+                <Database className="h-3.5 w-3.5" /> Catalogue
+              </button>
+              <button
+                onClick={() => setMode("direct")}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition ${mode === "direct" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
+              >
+                <Radio className="h-3.5 w-3.5" /> Direct
+              </button>
+            </div>
+            <button
+              onClick={() => (mode === "db" ? void loadDb() : void loadDirect())}
+              disabled={loading}
+              aria-label="Rafraîchir la liste des chaînes"
+              className="rounded-full border border-border p-2 text-muted-foreground hover:text-foreground disabled:opacity-50"
+            >
+              <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+            </button>
+          </div>
         </div>
+
+        {directError && (
+          <div className="mb-6 rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm">
+            Source directe indisponible : {directError}
+          </div>
+        )}
+
 
         {current && (
           <div className="mb-8 rounded-2xl overflow-hidden border border-border bg-card">
