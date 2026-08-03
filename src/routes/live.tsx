@@ -1,10 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { Navbar } from "@/components/Navbar";
 import { Input } from "@/components/ui/input";
-import { Tv, Search } from "lucide-react";
+import { Tv, Search, Database, Radio, RefreshCw } from "lucide-react";
 import { SmartVideoPlayer } from "@/components/SmartVideoPlayer";
+import { listLiveChannelsDirect } from "@/lib/iptv-live.functions";
 
 export const Route = createFileRoute("/live")({
   component: LivePage,
@@ -30,20 +32,44 @@ function LivePage() {
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<string>("all");
   const [current, setCurrent] = useState<Channel | null>(null);
+  const [mode, setMode] = useState<"db" | "direct">("db");
+  const [directError, setDirectError] = useState<string | null>(null);
+  const fetchDirect = useServerFn(listLiveChannelsDirect);
 
   const mediaSrc = (url: string) => `/api/public/video-proxy?u=${encodeURIComponent(url)}`;
 
-  useEffect(() => {
-    (async () => {
-      const { data } = await supabase
-        .from("live_channels")
-        .select("id, name, logo_url, stream_url, category")
-        .order("name", { ascending: true })
-        .limit(2000);
-      setChannels((data as Channel[]) || []);
-      setLoading(false);
-    })();
+  const loadDb = useCallback(async () => {
+    setLoading(true);
+    setDirectError(null);
+    const { data } = await supabase
+      .from("live_channels")
+      .select("id, name, logo_url, stream_url, category")
+      .order("name", { ascending: true })
+      .limit(2000);
+    setChannels((data as Channel[]) || []);
+    setLoading(false);
   }, []);
+
+  const loadDirect = useCallback(async () => {
+    setLoading(true);
+    setDirectError(null);
+    try {
+      const res = await fetchDirect({ data: { limit: 1500 } });
+      if (!res.ok) setDirectError(res.error ?? "Source IPTV injoignable");
+      setChannels(res.channels as Channel[]);
+    } catch (e) {
+      setDirectError(String((e as Error)?.message ?? e));
+      setChannels([]);
+    }
+    setLoading(false);
+  }, [fetchDirect]);
+
+  useEffect(() => {
+    setCurrent(null);
+    if (mode === "db") void loadDb();
+    else void loadDirect();
+  }, [mode, loadDb, loadDirect]);
+
 
   const categories = useMemo(() => {
     const s = new Set<string>();
@@ -63,13 +89,44 @@ function LivePage() {
     <div className="min-h-screen bg-background">
       <Navbar />
       <main className="container mx-auto px-4 pt-24 pb-16">
-        <div className="flex items-center gap-3 mb-6">
+        <div className="flex flex-wrap items-center gap-3 mb-6">
           <Tv className="h-7 w-7 text-primary" />
           <h1 className="text-3xl font-bold">Live TV</h1>
           <span className="text-sm text-muted-foreground">
             {channels.length} chaînes
           </span>
+          <div className="ml-auto flex items-center gap-2">
+            <div className="inline-flex rounded-full border border-border p-1">
+              <button
+                onClick={() => setMode("db")}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition ${mode === "db" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
+              >
+                <Database className="h-3.5 w-3.5" /> Catalogue
+              </button>
+              <button
+                onClick={() => setMode("direct")}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition ${mode === "direct" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
+              >
+                <Radio className="h-3.5 w-3.5" /> Direct
+              </button>
+            </div>
+            <button
+              onClick={() => (mode === "db" ? void loadDb() : void loadDirect())}
+              disabled={loading}
+              aria-label="Rafraîchir la liste des chaînes"
+              className="rounded-full border border-border p-2 text-muted-foreground hover:text-foreground disabled:opacity-50"
+            >
+              <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+            </button>
+          </div>
         </div>
+
+        {directError && (
+          <div className="mb-6 rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm">
+            Source directe indisponible : {directError}
+          </div>
+        )}
+
 
         {current && (
           <div className="mb-8 rounded-2xl overflow-hidden border border-border bg-card">
@@ -125,8 +182,11 @@ function LivePage() {
           <div className="text-muted-foreground">Chargement…</div>
         ) : filtered.length === 0 ? (
           <div className="text-muted-foreground">
-            Aucune chaîne. Lance un import depuis l'admin → onglet Import IPTV.
+            {mode === "direct"
+              ? "Aucune chaîne renvoyée par la source directe."
+              : "Aucune chaîne. Lance un import depuis l'admin → onglet Import IPTV, ou passe en mode Direct."}
           </div>
+
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
             {filtered.map((c) => (

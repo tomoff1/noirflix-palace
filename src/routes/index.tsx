@@ -8,7 +8,7 @@ import { LiveTicker } from "@/components/LiveTicker";
 import { PresencePanel } from "@/components/PresencePanel";
 import { DownloadCard, type DownloadItem } from "@/components/DownloadCard";
 import { Logo } from "@/components/Logo";
-import { Play, Film, Download, MessageSquare, Gamepad2, MailPlus, ArrowRight, Sparkles, Gift, Clapperboard } from "lucide-react";
+import { Play, Film, Download, MessageSquare, Gamepad2, MailPlus, ArrowRight, Sparkles, Gift, Clapperboard, Flame, Eye } from "lucide-react";
 import { NewBadge } from "@/components/NewBadge";
 
 export const Route = createFileRoute("/")({
@@ -34,15 +34,19 @@ function Index() {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
   const [films, setFilms] = useState<Movie[]>([]);
+  const [topFilms, setTopFilms] = useState<Movie[]>([]);
   const [downloads, setDownloads] = useState<DownloadItem[]>([]);
 
   useEffect(() => {
     if (!user) return;
     supabase.from("movies").select("*, categories(name)").order("created_at", { ascending: false }).limit(5)
       .then(({ data }) => setFilms((data as unknown as Movie[]) ?? []));
+    supabase.from("movies").select("*, categories(name)").order("views_count", { ascending: false }).limit(10)
+      .then(({ data }) => setTopFilms(((data as unknown as Movie[]) ?? []).filter((m) => (m.views_count ?? 0) > 0)));
     supabase.from("downloads").select("*").order("created_at", { ascending: false }).limit(3)
       .then(({ data }) => setDownloads((data as DownloadItem[]) ?? []));
   }, [user]);
+
 
   if (loading) {
     return <div className="min-h-screen flex items-center justify-center"><Film className="h-10 w-10 text-violet-neon animate-pulse" /></div>;
@@ -136,10 +140,61 @@ function Index() {
         {/* Presence */}
         <PresencePanel />
 
+        {/* Most watched */}
+        {topFilms.length > 0 && (
+          <section>
+            <div className="flex items-end justify-between mb-3 gap-3">
+              <div>
+                <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-pink-neon mb-1">Tendances</div>
+                <h2 className="text-display text-xl md:text-2xl font-bold inline-flex items-center gap-2">
+                  <Flame className="h-5 w-5 text-pink-neon" /> Les plus regardés
+                </h2>
+              </div>
+              <Link to="/browse" className="pill-border px-4 h-10 text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-white/10 transition-colors whitespace-nowrap">
+                Tout voir <ArrowRight className="h-3 w-3" />
+              </Link>
+            </div>
+            <div className="flex gap-4 overflow-x-auto pb-3 -mx-4 px-4 md:mx-0 md:px-0 snap-x snap-mandatory">
+              {topFilms.map((m, i) => (
+                <Link
+                  key={m.id}
+                  to="/movie/$id"
+                  params={{ id: m.id }}
+                  className="group relative shrink-0 w-[150px] sm:w-[170px] snap-start"
+                >
+                  <div className="relative aspect-[2/3] rounded-2xl overflow-hidden glass-strong shadow-pop">
+                    {m.poster_url || m.backdrop_url ? (
+                      <img
+                        src={m.poster_url || m.backdrop_url || ""}
+                        alt={`Affiche du film ${m.title}`}
+                        loading="lazy"
+                        decoding="async"
+                        className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-500"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-5xl">🎬</div>
+                    )}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-transparent" />
+                    <span className="absolute top-2 left-2 text-display text-3xl font-extrabold text-gradient-neon drop-shadow-lg leading-none">
+                      {i + 1}
+                    </span>
+                    <span className="absolute bottom-2 left-2 pill-border px-2 h-6 inline-flex items-center gap-1 text-[10px] font-semibold bg-black/60 backdrop-blur">
+                      <Eye className="h-3 w-3 text-cyan-neon" /> {m.views_count.toLocaleString("fr-FR")}
+                    </span>
+                  </div>
+                  <div className="mt-2 text-sm font-semibold line-clamp-2 leading-snug">{m.title}</div>
+                  {m.release_year && <div className="text-[11px] text-white/40">{m.release_year}</div>}
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+
         {/* Latest films — full-width poster cards */}
         <section>
           <div className="flex items-end justify-between mb-3 gap-3">
             <div>
+
               <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-cyan-neon mb-1">À regarder</div>
               <h2 className="text-display text-xl md:text-2xl font-bold inline-flex items-center gap-2">
                 <Clapperboard className="h-5 w-5 text-cyan-neon" /> Derniers films ajoutés
