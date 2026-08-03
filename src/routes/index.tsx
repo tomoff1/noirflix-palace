@@ -34,15 +34,19 @@ function Index() {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
   const [films, setFilms] = useState<Movie[]>([]);
+  const [topFilms, setTopFilms] = useState<Movie[]>([]);
   const [downloads, setDownloads] = useState<DownloadItem[]>([]);
 
   useEffect(() => {
     if (!user) return;
     supabase.from("movies").select("*, categories(name)").order("created_at", { ascending: false }).limit(5)
       .then(({ data }) => setFilms((data as unknown as Movie[]) ?? []));
+    supabase.from("movies").select("*, categories(name)").order("views_count", { ascending: false }).limit(10)
+      .then(({ data }) => setTopFilms(((data as unknown as Movie[]) ?? []).filter((m) => (m.views_count ?? 0) > 0)));
     supabase.from("downloads").select("*").order("created_at", { ascending: false }).limit(3)
       .then(({ data }) => setDownloads((data as DownloadItem[]) ?? []));
   }, [user]);
+
 
   if (loading) {
     return <div className="min-h-screen flex items-center justify-center"><Film className="h-10 w-10 text-violet-neon animate-pulse" /></div>;
