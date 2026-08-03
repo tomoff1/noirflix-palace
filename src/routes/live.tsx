@@ -32,20 +32,44 @@ function LivePage() {
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<string>("all");
   const [current, setCurrent] = useState<Channel | null>(null);
+  const [mode, setMode] = useState<"db" | "direct">("db");
+  const [directError, setDirectError] = useState<string | null>(null);
+  const fetchDirect = useServerFn(listLiveChannelsDirect);
 
   const mediaSrc = (url: string) => `/api/public/video-proxy?u=${encodeURIComponent(url)}`;
 
-  useEffect(() => {
-    (async () => {
-      const { data } = await supabase
-        .from("live_channels")
-        .select("id, name, logo_url, stream_url, category")
-        .order("name", { ascending: true })
-        .limit(2000);
-      setChannels((data as Channel[]) || []);
-      setLoading(false);
-    })();
+  const loadDb = useCallback(async () => {
+    setLoading(true);
+    setDirectError(null);
+    const { data } = await supabase
+      .from("live_channels")
+      .select("id, name, logo_url, stream_url, category")
+      .order("name", { ascending: true })
+      .limit(2000);
+    setChannels((data as Channel[]) || []);
+    setLoading(false);
   }, []);
+
+  const loadDirect = useCallback(async () => {
+    setLoading(true);
+    setDirectError(null);
+    try {
+      const res = await fetchDirect({ data: { limit: 1500 } });
+      if (!res.ok) setDirectError(res.error ?? "Source IPTV injoignable");
+      setChannels(res.channels as Channel[]);
+    } catch (e) {
+      setDirectError(String((e as Error)?.message ?? e));
+      setChannels([]);
+    }
+    setLoading(false);
+  }, [fetchDirect]);
+
+  useEffect(() => {
+    setCurrent(null);
+    if (mode === "db") void loadDb();
+    else void loadDirect();
+  }, [mode, loadDb, loadDirect]);
+
 
   const categories = useMemo(() => {
     const s = new Set<string>();
