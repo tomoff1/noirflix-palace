@@ -1,10 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { Navbar } from "@/components/Navbar";
 import { Input } from "@/components/ui/input";
-import { Tv, Search } from "lucide-react";
+import { Tv, Search, Database, Radio, RefreshCw } from "lucide-react";
 import { SmartVideoPlayer } from "@/components/SmartVideoPlayer";
+import { listLiveChannelsDirect } from "@/lib/iptv-live.functions";
 
 export const Route = createFileRoute("/live")({
   component: LivePage,
