@@ -10,7 +10,7 @@ export const Route = createFileRoute("/api/public/video-proxy")({
         const rawUrl = url.searchParams.get("u");
         if (!rawUrl) return withCors(new Response(null, { status: 400 }));
         try {
-          return await proxyRemoteMedia(request, rawUrl, { restrictToIptvHost: true });
+          return await proxyRemoteMedia(request, rawUrl, { restrictToIptvHost: false });
         } catch {
           return withCors(new Response(null, { status: 502 }));
         }
@@ -20,7 +20,7 @@ export const Route = createFileRoute("/api/public/video-proxy")({
         const rawUrl = url.searchParams.get("u");
         if (!rawUrl) return withCors(new Response("Missing URL", { status: 400 }));
         try {
-          return await proxyRemoteMedia(request, rawUrl, { restrictToIptvHost: true });
+          return await proxyRemoteMedia(request, rawUrl, { restrictToIptvHost: false });
         } catch {
           return withCors(new Response("Proxy vidéo indisponible", { status: 502 }));
         }
