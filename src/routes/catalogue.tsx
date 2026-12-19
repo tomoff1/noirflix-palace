@@ -16,7 +16,7 @@ function Catalogue() {
       {loading && <p className="text-sm opacity-60">Chargement…</p>}
       <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-4">
         {films.map((f) => (
-          <Link key={f.id || f.source_id} to="/film/$id" params={{ id: String(f.source_id) }} className="group">
+          <Link key={f.id || f.source_id} to="/film/$id" params={{ id: String(f.source_id || f.id) }} className="group">
             <div className="aspect-[2/3] rounded-lg overflow-hidden bg-neutral-800">
               {(f.poster_url || f.poster || f.thumbnail) && (<img src={f.poster_url || f.poster || f.thumbnail} alt="" loading="lazy" className="w-full h-full object-cover group-hover:opacity-80" />)}
             </div>

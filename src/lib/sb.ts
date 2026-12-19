@@ -16,10 +16,11 @@ export async function fetchFilms(limit = 48, offset = 0) {
   }
   return [];
 }
-export async function fetchFilm(sourceId: string) {
+export async function fetchFilm(key: string) {
+  const champ = key.includes("-") ? "id" : "source_id";
   for (const l of LISTS) {
     const base = l.split("&").filter((p) => !p.startsWith("order")).join("&");
-    const r = await sb(`movies?${base}&source_id=eq.${encodeURIComponent(sourceId)}&limit=1`);
+    const r = await sb(`movies?${base}&${champ}=eq.${encodeURIComponent(key)}&limit=1`);
     if (r.ok) { const rows = (await r.json()) as any[]; if (rows[0]) return rows[0]; }
   }
   return null;
